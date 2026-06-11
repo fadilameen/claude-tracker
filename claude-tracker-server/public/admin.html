@@ -303,6 +303,14 @@ tbody tr:hover td{background:oklch(0.72 0.22 295/0.04)}
 
 <script>
 function esc(s){const d=document.createElement('div');d.textContent=String(s??'');return d.innerHTML}
+function userAvatar(u,size,accentColor){
+  const sz=size||32;const fs=Math.round(sz*0.34);
+  const initial=(u.name||u.email||'?')[0].toUpperCase();
+  const bg=accentColor?`linear-gradient(135deg,${accentColor},oklch(0.78 0.16 200))`:`linear-gradient(135deg,oklch(0.72 0.22 295),oklch(0.78 0.16 200))`;
+  const base=`width:${sz}px;height:${sz}px;border-radius:50%;flex-shrink:0;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:${fs}px;font-weight:700;color:oklch(0.13 0.02 270)`;
+  if(u.avatar){return`<div style="${base};background:${bg}"><img src="${esc(u.avatar)}" alt="${esc(initial)}" style="width:100%;height:100%;object-fit:cover"></div>`;}
+  return`<div style="${base};background:${bg}">${initial}</div>`;
+}
 function fmt(n){n=n||0;if(n>=1e9)return(n/1e9).toFixed(2)+'B';if(n>=1e6)return(n/1e6).toFixed(2)+'M';if(n>=1e3)return(n/1e3).toFixed(1)+'K';return n.toLocaleString()}
 function fmtFull(n){return(n||0).toLocaleString()}
 function fmtCost(c){if(!c)return'—';return'$'+c.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}
@@ -405,7 +413,7 @@ function renderTopSpenders(users){
     return`<div style="padding:8px 0;border-bottom:1px solid oklch(0.30 0.03 270/0.5)">
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:5px">
         <div style="width:20px;height:20px;border-radius:5px;background:${TCOL[i]}22;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:${TCOL[i]};flex-shrink:0">${i+1}</div>
-        <div style="width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,${TCOL[i]},oklch(0.78 0.16 200));display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:oklch(0.13 0.02 270);flex-shrink:0">${(u.name||u.email||'?')[0].toUpperCase()}</div>
+        ${userAvatar(u,26,TCOL[i])}
         <span style="font-size:13px;font-weight:500;flex:1">${esc(u.name||u.email)}</span>
         <span style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--muted-foreground)">${fmt(tok)}</span>
       </div>
@@ -437,7 +445,7 @@ function filterEngineers(q){
   document.getElementById('engineers-body').innerHTML=shown.map(u=>{
     const t=u.totals_alltime||{},tw=u.totals_week||{},td=u.totals_today||{};
     return`<tr>
-      <td><div style="display:flex;align-items:center;gap:10px"><div style="width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,oklch(0.72 0.22 295),oklch(0.78 0.16 200));display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:oklch(0.13 0.02 270);flex-shrink:0">${(u.name||u.email||'?')[0].toUpperCase()}</div><div><div style="font-weight:500">${esc(u.name||u.email)}</div><div style="font-size:11px;color:var(--muted-foreground)">${esc(u.email)}</div></div></div></td>
+      <td><div style="display:flex;align-items:center;gap:10px">${userAvatar(u,32)}<div><div style="font-weight:500">${esc(u.name||u.email)}</div><div style="font-size:11px;color:var(--muted-foreground)">${esc(u.email)}</div></div></div></td>
       <td class="num">${fmt(t.total_tokens||0)}</td>
       <td class="num">${fmt(t.api_calls||0)}</td>
       <td class="num">${fmt(tw.total_tokens||0)}</td>
