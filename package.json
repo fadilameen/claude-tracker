@@ -6,12 +6,17 @@
   "bin": {
     "claude-tracker": "./bin/claude-tracker.js"
   },
+  "files": [
+    "bin/",
+    "lib/",
+    "assets/"
+  ],
   "dependencies": {
     "axios": "^1.6.0",
     "node-notifier": "^10.0.1"
   },
   "engines": {
-    "node": ">=12.10.0"
+    "node": ">=18.0.0"
   },
   "license": "MIT"
 }
