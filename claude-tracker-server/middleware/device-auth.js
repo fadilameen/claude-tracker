@@ -3,7 +3,7 @@
 const { getDb } = require('../db/database');
 
 function requireDeviceAuth(req, res, next) {
-  const apiKey = req.body && req.body.api_key;
+  const apiKey = (req.body && req.body.api_key) || req.headers['x-api-key'] || req.query.api_key;
   if (!apiKey) return res.status(401).json({ error: 'Missing api_key' });
 
   const db = getDb();

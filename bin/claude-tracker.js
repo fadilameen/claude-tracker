@@ -1,6 +1,17 @@
 #!/usr/bin/env node
 'use strict';
 
+// Version guard — must run before any modern syntax is parsed by require()
+const [major, minor] = process.versions.node.split('.').map(Number);
+if (major < 12 || (major === 12 && minor < 10)) {
+  process.stderr.write(
+    'claude-tracker requires Node.js >= 12.10.0\n' +
+    'Current version: ' + process.versions.node + '\n' +
+    'Install a newer version: https://github.com/nvm-sh/nvm\n'
+  );
+  process.exit(1);
+}
+
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
@@ -63,12 +74,11 @@ function runUninstall() {
 
   // Remove cron entry
   if (process.platform === 'darwin') {
-    const plistPath = path.join(os.homedir(), 'Library', 'LaunchAgents', 'com.claudetracker.plist');
-    try {
-      execSync(`launchctl unload "${plistPath}" 2>/dev/null`);
-      fs.unlinkSync(plistPath);
-      console.log('LaunchAgent removed.');
-    } catch (_) {}
+    for (const label of ['com.claudetracker.plist', 'com.claudetracker.poll.plist']) {
+      const plistPath = path.join(os.homedir(), 'Library', 'LaunchAgents', label);
+      try { execSync(`launchctl unload "${plistPath}" 2>/dev/null`); fs.unlinkSync(plistPath); } catch (_) {}
+    }
+    console.log('LaunchAgents removed.');
   } else {
     try {
       let cron = execSync('crontab -l 2>/dev/null', { encoding: 'utf8' });
@@ -83,7 +93,14 @@ function runUninstall() {
 
   // Remove config dir
   if (fs.existsSync(CONFIG_DIR)) {
-    fs.rmSync(CONFIG_DIR, { recursive: true, force: true });
+    // fs.rmSync added Node 14.14; rmdirSync recursive added Node 12.10
+    if (typeof fs.rmSync === 'function') {
+      fs.rmSync(CONFIG_DIR, { recursive: true, force: true });
+    } else {
+      try { fs.rmdirSync(CONFIG_DIR, { recursive: true }); } catch (_) {
+        execSync(`rm -rf "${CONFIG_DIR}"`);
+      }
+    }
     console.log('Config directory removed.');
   }
 
@@ -101,6 +118,11 @@ function runUninstall() {
       case 'sync':
         await runSync();
         break;
+      case 'poll': {
+        const { pollOnce } = require('../lib/poller');
+        await pollOnce();
+        break;
+      }
       case 'status':
         await runStatus();
         break;
@@ -108,7 +130,7 @@ function runUninstall() {
         runUninstall();
         break;
       default:
-        console.log('Usage: claude-tracker <setup|sync|status|uninstall>');
+        console.log('Usage: claude-tracker <setup|sync|poll|status|uninstall>');
         process.exit(command ? 1 : 0);
     }
   } catch (err) {

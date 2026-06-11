@@ -36,6 +36,8 @@ app.use('/api/report', require('./routes/report'));
 app.use('/api/devices', require('./routes/devices'));
 app.use('/api/stats', require('./routes/api'));
 app.use('/api/usage', require('./routes/data'));
+app.use('/api/commands', require('./routes/commands'));
+app.use('/api/events', require('./routes/events'));
 
 // Static files
 app.use(express.static(path.join(__dirname, 'public')));

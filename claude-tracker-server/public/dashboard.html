@@ -582,9 +582,67 @@ tbody tr:hover td{background:oklch(0.72 0.22 295/0.04)}
       <div class="table-foot" id="project-cost-foot"></div>
     </section>
 
+    <!-- My Devices -->
+    <section class="glass-card section-card">
+      <header>
+        <div><h3>My Devices</h3><p>Registered devices syncing to this dashboard</p></div>
+        <button class="export-btn" onclick="openAddDevice()" style="display:flex;align-items:center;gap:6px;padding:6px 14px;border-radius:8px;background:oklch(0.72 0.22 295/0.15);border:1px solid oklch(0.72 0.22 295/0.35);color:var(--primary);font-size:12px;font-weight:500;cursor:pointer;font-family:inherit">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Add Device
+        </button>
+      </header>
+      <div id="my-devices-list"><div style="color:var(--muted-foreground);font-size:13px;padding:12px 0">Loading…</div></div>
+    </section>
+
   </div><!-- /content -->
 </main>
 </div><!-- /app -->
+
+<!-- Add Device Modal -->
+<div id="add-device-modal" style="display:none;position:fixed;inset:0;z-index:100;background:oklch(0 0 0/0.6);backdrop-filter:blur(4px);align-items:center;justify-content:center">
+  <div class="glass-card" style="width:100%;max-width:480px;padding:28px;margin:16px">
+    <div id="add-device-form">
+      <h3 style="margin-bottom:4px">Add a Device</h3>
+      <p style="font-size:12px;color:var(--muted-foreground);margin-bottom:20px">Each device gets a unique API key. Run <code style="font-family:'JetBrains Mono',monospace;font-size:11px;background:var(--surface-2);padding:1px 5px;border-radius:4px">npx claude-tracker setup</code> on the device and paste the key when prompted.</p>
+      <label style="font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.07em;color:var(--muted-foreground);display:block;margin-bottom:6px">Device Name</label>
+      <input id="new-device-name" type="text" placeholder="e.g. work-laptop, home-pc" autocomplete="off"
+        style="width:100%;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:9px 12px;font-size:13px;color:var(--foreground);font-family:inherit;outline:none;margin-bottom:16px"
+        onfocus="this.style.borderColor='oklch(0.72 0.22 295/0.6)'" onblur="this.style.borderColor='oklch(0.30 0.03 270)'"
+        onkeydown="if(event.key==='Enter')createDevice()">
+      <div id="add-device-err" style="font-size:12px;color:var(--destructive);min-height:16px;margin-bottom:8px"></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end">
+        <button onclick="closeAddDevice()" style="padding:7px 16px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--muted-foreground);font-size:13px;cursor:pointer;font-family:inherit">Cancel</button>
+        <button id="btn-create-device" onclick="createDevice()" style="padding:7px 16px;border-radius:8px;border:1px solid oklch(0.72 0.22 295/0.4);background:oklch(0.72 0.22 295/0.15);color:var(--primary);font-size:13px;font-weight:500;cursor:pointer;font-family:inherit">Create Device</button>
+      </div>
+    </div>
+    <div id="add-device-key" style="display:none">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:16px">
+        <div style="width:32px;height:32px;border-radius:50%;background:oklch(0.78 0.17 155/0.15);border:1px solid oklch(0.78 0.17 155/0.3);display:flex;align-items:center;justify-content:center;flex-shrink:0">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="oklch(0.78 0.17 155)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+        <div><div style="font-size:14px;font-weight:600">Device created</div><div style="font-size:12px;color:var(--muted-foreground)">Copy this key — it won't be shown again.</div></div>
+      </div>
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:12px 14px;margin-bottom:16px">
+        <div style="font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted-foreground);margin-bottom:6px">API Key</div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <code id="new-api-key-display" style="font-family:'JetBrains Mono',monospace;font-size:13px;word-break:break-all;flex:1"></code>
+          <button id="btn-copy-key" onclick="copyApiKey()" title="Copy" style="flex-shrink:0;padding:5px 10px;border-radius:6px;border:1px solid var(--border);background:var(--surface-2);color:var(--muted-foreground);font-size:11px;cursor:pointer;font-family:inherit;transition:all .15s">Copy</button>
+        </div>
+      </div>
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:12px 14px;margin-bottom:20px">
+        <div style="font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted-foreground);margin-bottom:8px">Next steps on your device</div>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--accent);line-height:1.8">
+          <div>npm install -g claude-tracker</div>
+          <div>claude-tracker setup</div>
+          <div style="color:var(--muted-foreground)"># paste the API key above when prompted</div>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:flex-end">
+        <button onclick="closeAddDevice()" style="padding:7px 16px;border-radius:8px;border:1px solid var(--border);background:oklch(0.72 0.22 295/0.15);color:var(--primary);font-size:13px;font-weight:500;cursor:pointer;font-family:inherit">Done</button>
+      </div>
+    </div>
+  </div>
+</div>
 
 <script>
 function esc(s){const d=document.createElement('div');d.textContent=String(s??'');return d.innerHTML}
@@ -871,7 +929,7 @@ function renderStatCards(t,trend){
     {label:'Estimated Cost',value:fmtCostBig(t.cost),sub:'API pricing',icon:IC.cost,accent:'primary',extra:trendHtml},
     {label:'Total Tokens',value:fmt(totalIO),sub:`${fmt(t.input)} in · ${fmt(t.output)} out`,icon:IC.tokens,accent:'accent'},
     {label:'Sessions',value:t.sessions.toLocaleString(),sub:`${fmt(t.turns)} turns`,icon:IC.sessions,accent:'success'},
-    {label:'Turns',value:fmt(t.turns),sub:rl.toLowerCase(),icon:IC.turns,accent:'warning'},
+    {label:'Team Rank',value:_myRank?`#${_myRank}`:'—',sub:_totalEngineers?`of ${_totalEngineers} engineers`:'sync to see rank',icon:IC.turns,accent:'warning'},
   ];
   document.getElementById('stat-grid').innerHTML=cards.map(c=>`
     <div class="glass-card stat-card">
@@ -1200,6 +1258,100 @@ async function loadData(){
   }catch(e){console.error(e);}
 }
 
+// ── Device management ──────────────────────────────────────────────
+let _newApiKey='';
+
+async function loadDevices(){
+  try{
+    const r=await fetch('/api/devices');
+    if(!r.ok)return;
+    const devs=await r.json();
+    const el=document.getElementById('my-devices-list');
+    if(!devs.length){
+      el.innerHTML=`<div style="color:var(--muted-foreground);font-size:13px;padding:12px 0">No devices yet. Click <strong style="color:var(--foreground)">Add Device</strong> to register this machine.</div>`;
+      return;
+    }
+    const ICmac=`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>`;
+    const ICterm=`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>`;
+    const ICcomp=`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>`;
+    el.innerHTML=devs.map(d=>{
+      const plat=(d.platform||'').toLowerCase();
+      const icon=plat.includes('darwin')?ICmac:plat.includes('linux')?ICterm:ICcomp;
+      const lastSeen=d.last_seen?new Date(d.last_seen):null;
+      const isOnline=lastSeen&&(Date.now()-lastSeen.getTime()<300000);
+      const ago=lastSeen?timeSince(lastSeen):'never synced';
+      return`<div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid oklch(0.30 0.03 270/0.5)">
+        <div style="width:32px;height:32px;border-radius:8px;background:var(--surface-2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;flex-shrink:0;color:var(--muted-foreground)">${icon}</div>
+        <div style="flex:1;min-width:0">
+          <div style="font-size:13px;font-weight:500">${esc(d.device_name||d.hostname||'Unknown')}</div>
+          <div style="font-size:11px;color:var(--muted-foreground)">${esc(d.platform||'—')} · ${ago}</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
+          <span style="display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted-foreground)">
+            <span style="width:6px;height:6px;border-radius:50%;background:${isOnline?'oklch(0.78 0.17 155)':'oklch(0.50 0.03 270)'}"></span>
+            ${isOnline?'Online':'Offline'}
+          </span>
+          ${d.is_active?`<button onclick="revokeMyDevice(${d.id},this)" style="padding:3px 10px;border-radius:6px;border:1px solid oklch(0.68 0.22 25/0.35);background:oklch(0.68 0.22 25/0.08);color:oklch(0.68 0.22 25);font-size:11px;cursor:pointer;font-family:inherit">Revoke</button>`:'<span style="font-size:11px;color:var(--muted-foreground)">Revoked</span>'}
+        </div>
+      </div>`;
+    }).join('')+'<div style="height:1px"></div>';
+  }catch(e){console.error(e);}
+}
+
+function openAddDevice(){
+  document.getElementById('add-device-form').style.display='';
+  document.getElementById('add-device-key').style.display='none';
+  document.getElementById('new-device-name').value='';
+  document.getElementById('add-device-err').textContent='';
+  document.getElementById('add-device-modal').style.display='flex';
+  setTimeout(()=>document.getElementById('new-device-name').focus(),50);
+}
+function closeAddDevice(){
+  document.getElementById('add-device-modal').style.display='none';
+  if(_newApiKey){_newApiKey='';loadDevices();}
+}
+
+async function createDevice(){
+  const name=document.getElementById('new-device-name').value.trim();
+  const errEl=document.getElementById('add-device-err');
+  if(!name){errEl.textContent='Device name is required.';return;}
+  const btn=document.getElementById('btn-create-device');
+  btn.disabled=true;btn.textContent='Creating…';
+  errEl.textContent='';
+  try{
+    const r=await fetch('/api/devices',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({device_name:name})});
+    const d=await r.json();
+    if(!r.ok){errEl.textContent=d.error||'Failed to create device.';btn.disabled=false;btn.textContent='Create Device';return;}
+    _newApiKey=d.api_key;
+    document.getElementById('new-api-key-display').textContent=d.api_key;
+    document.getElementById('add-device-form').style.display='none';
+    document.getElementById('add-device-key').style.display='';
+  }catch(e){errEl.textContent='Error: '+e.message;btn.disabled=false;btn.textContent='Create Device';}
+}
+
+function copyApiKey(){
+  navigator.clipboard.writeText(_newApiKey).then(()=>{
+    const btn=document.getElementById('btn-copy-key');
+    btn.textContent='Copied!';btn.style.color='oklch(0.78 0.17 155)';
+    setTimeout(()=>{btn.textContent='Copy';btn.style.color='';},2000);
+  });
+}
+
+async function revokeMyDevice(id,btn){
+  if(!confirm('Revoke this device? It will stop syncing.'))return;
+  try{
+    const r=await fetch('/api/devices/'+id,{method:'DELETE'});
+    if(r.ok)loadDevices();
+    else alert('Failed to revoke');
+  }catch(e){alert('Error: '+e.message);}
+}
+
+function timeSince(d){const s=Math.floor((Date.now()-d.getTime())/1000);if(s<60)return s+'s ago';if(s<3600)return Math.floor(s/60)+'m ago';if(s<86400)return Math.floor(s/3600)+'h ago';return Math.floor(s/86400)+'d ago';}
+
+document.getElementById('add-device-modal').addEventListener('click',function(e){if(e.target===this)closeAddDevice();});
+
+let _myRank=0,_totalEngineers=0;
+
 async function loadUser(){
   try{
     const me=await(await fetch('/api/stats/me')).json();
@@ -1214,6 +1366,19 @@ async function loadUser(){
     }
     document.getElementById('sb-name').textContent=name;
     document.getElementById('sb-email').textContent=me.email||'';
+    // fetch leaderboard rank
+    try{
+      const lb=await(await fetch('/api/stats/leaderboard?days=30')).json();
+      const byUser={};
+      for(const row of lb.rows){
+        if(!byUser[row.user_id])byUser[row.user_id]={user_id:row.user_id,tokens:0};
+        byUser[row.user_id].tokens+=row.total_tokens||0;
+      }
+      const board=Object.values(byUser).sort((a,b)=>b.tokens-a.tokens);
+      _totalEngineers=board.length;
+      const idx=board.findIndex(u=>u.user_id===lb.me);
+      _myRank=idx>=0?idx+1:0;
+    }catch{}
   }catch{}
 }
 
@@ -1223,7 +1388,17 @@ function scheduleAutoRefresh(){
   if(rangeInclToday(selectedRange))autoTimer=setInterval(loadData,30000);
 }
 
-loadUser();loadData();scheduleAutoRefresh();
+// SSE — refresh when any device reports new data
+(function initSSE(){
+  function connect(){
+    const es=new EventSource('/api/events');
+    es.addEventListener('data_updated',()=>loadData());
+    es.onerror=()=>{es.close();setTimeout(connect,5000);};
+  }
+  connect();
+})();
+
+loadUser();loadData();loadDevices();scheduleAutoRefresh();
 </script>
 </body>
 </html>

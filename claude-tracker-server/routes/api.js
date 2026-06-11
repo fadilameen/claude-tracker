@@ -86,6 +86,7 @@ router.get('/models', requireAdmin, (req, res) => {
       SUM(ur.input_tokens) as input_tokens,
       SUM(ur.output_tokens) as output_tokens,
       SUM(ur.cache_creation_tokens) as cache_creation_tokens,
+      SUM(ur.cache_creation_1h_tokens) as cache_creation_1h_tokens,
       SUM(ur.cache_read_tokens) as cache_read_tokens,
       SUM(ur.total_tokens) as total_tokens,
       SUM(ur.api_calls) as api_calls
@@ -136,6 +137,7 @@ router.get('/leaderboard', requireAuth, (req, res) => {
       SUM(ur.input_tokens) as input_tokens,
       SUM(ur.output_tokens) as output_tokens,
       SUM(ur.cache_creation_tokens) as cache_creation_tokens,
+      SUM(ur.cache_creation_1h_tokens) as cache_creation_1h_tokens,
       SUM(ur.cache_read_tokens) as cache_read_tokens,
       SUM(ur.total_tokens) as total_tokens,
       SUM(ur.api_calls) as api_calls

@@ -213,14 +213,51 @@ tbody tr:hover td{background:oklch(0.72 0.22 295/0.04)}
     <!-- Hero -->
     <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px">
       <div>
-        <div style="font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted-foreground)">Admin overview</div>
-        <h1 style="font-size:28px;font-weight:700;margin-top:4px">Team Dashboard</h1>
-        <p style="font-size:13px;color:var(--muted-foreground);margin-top:4px">Usage, cost &amp; activity across all engineers</p>
+        <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--muted-foreground)">Workspace overview</div>
+        <h1 style="font-size:28px;font-weight:700;margin-top:4px">Admin console</h1>
+        <p style="font-size:13px;color:var(--muted-foreground);margin-top:4px">Team-wide visibility into Claude Code spend, models and per-user activity</p>
       </div>
-      <div class="range-group">
-        <button class="range-btn active" data-days="7"  onclick="setDays(7)">7d</button>
-        <button class="range-btn" data-days="30" onclick="setDays(30)">30d</button>
-        <button class="range-btn" data-days="90" onclick="setDays(90)">90d</button>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <div class="range-group">
+          <button class="range-btn active" data-days="7"  onclick="setDays(7)">7d</button>
+          <button class="range-btn" data-days="30" onclick="setDays(30)">30d</button>
+          <button class="range-btn" data-days="90" onclick="setDays(90)">90d</button>
+        </div>
+        <button class="range-btn" style="display:flex;align-items:center;gap:6px" onclick="exportAllCSV()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Export CSV
+        </button>
+        <button class="range-btn" id="btn-update-all" style="display:flex;align-items:center;gap:6px;border-color:oklch(0.72 0.22 295/0.4);color:var(--primary)" onclick="updateAll()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.96"/></svg>
+          Update All
+        </button>
+        <button class="range-btn" style="display:flex;align-items:center;gap:6px;border-color:oklch(0.78 0.16 200/0.4);color:var(--accent)" onclick="openBroadcast()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 17H2a3 3 0 0 0 3-3V9a7 7 0 0 1 14 0v5a3 3 0 0 0 3 3zm-8.27 4a2 2 0 0 1-3.46 0"/></svg>
+          Send Notification
+        </button>
+      </div>
+    </div>
+
+    <!-- Broadcast modal -->
+    <div id="broadcast-modal" style="display:none;position:fixed;inset:0;z-index:100;background:oklch(0 0 0/0.6);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center">
+      <div class="glass-card" style="width:100%;max-width:440px;padding:28px;margin:16px">
+        <h3 style="margin-bottom:4px">Send Notification</h3>
+        <p style="font-size:12px;color:var(--muted-foreground);margin-bottom:20px">Delivered to all registered devices on their next poll (≤1 min).</p>
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <div>
+            <label style="font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.07em;color:var(--muted-foreground);display:block;margin-bottom:6px">Title</label>
+            <input id="bc-title" type="text" placeholder="e.g. Deploy freeze tonight" style="width:100%;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px 12px;font-size:13px;color:var(--foreground);font-family:inherit;outline:none" onfocus="this.style.borderColor='oklch(0.72 0.22 295/0.6)'" onblur="this.style.borderColor='oklch(0.30 0.03 270)'">
+          </div>
+          <div>
+            <label style="font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.07em;color:var(--muted-foreground);display:block;margin-bottom:6px">Message</label>
+            <textarea id="bc-body" rows="3" placeholder="Message body…" style="width:100%;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px 12px;font-size:13px;color:var(--foreground);font-family:inherit;outline:none;resize:vertical" onfocus="this.style.borderColor='oklch(0.72 0.22 295/0.6)'" onblur="this.style.borderColor='oklch(0.30 0.03 270)'"></textarea>
+          </div>
+          <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:4px">
+            <button class="range-btn" onclick="closeBroadcast()">Cancel</button>
+            <button id="btn-bc-send" class="range-btn" style="border-color:oklch(0.78 0.16 200/0.4);color:var(--accent)" onclick="sendBroadcast()">Send to All Devices</button>
+          </div>
+          <div id="bc-result" style="font-size:12px;color:var(--muted-foreground);text-align:center;min-height:16px"></div>
+        </div>
       </div>
     </div>
 
@@ -276,6 +313,7 @@ tbody tr:hover td{background:oklch(0.72 0.22 295/0.04)}
               <th class="tr">This Week</th>
               <th class="tr">Today</th>
               <th class="tr">Devices</th>
+              <th class="tr">Status</th>
             </tr></thead>
             <tbody id="engineers-body"></tbody>
           </table>
@@ -286,6 +324,12 @@ tbody tr:hover td{background:oklch(0.72 0.22 295/0.04)}
         <div style="margin-bottom:12px;font-size:13px;color:var(--muted-foreground)">Registered devices across all users</div>
         <div class="device-grid" id="devices-grid"><div style="color:var(--muted-foreground);font-size:13px">Loading…</div></div>
       </div>
+    </section>
+
+    <!-- Cost efficiency line chart -->
+    <section class="glass-card section-card">
+      <header><div><h3>Cost Efficiency</h3><p>Average cost per API call over time</p></div></header>
+      <div class="chart-h56"><canvas id="chart-efficiency"></canvas></div>
     </section>
 
   </div>
@@ -310,7 +354,7 @@ const PRICING={'claude-opus-4-8':{input:5,output:25,cache_write:6.25,cache_read:
 const _PK=Object.keys(PRICING).sort((a,b)=>b.length-a.length);
 function getPricing(m){if(!m)return null;if(PRICING[m])return PRICING[m];for(const k of _PK){if(m.startsWith(k))return PRICING[k];}const ml=m.toLowerCase();if(ml.includes('opus'))return PRICING['claude-opus-4-8'];if(ml.includes('sonnet'))return PRICING['claude-sonnet-4-6'];if(ml.includes('haiku'))return PRICING['claude-haiku-4-5'];if(ml.includes('fable'))return PRICING['claude-fable-5'];return null;}
 function isBillable(m){if(!m)return false;const ml=m.toLowerCase();return ml.includes('opus')||ml.includes('sonnet')||ml.includes('haiku')||ml.includes('fable');}
-function calcModelCost(m,inp,out,cr,cc){const p=getPricing(m);if(!p)return 0;return((inp||0)*p.input+(out||0)*p.output+(cr||0)*p.cache_read+(cc||0)*p.cache_write)/1e6;}
+function calcModelCost(m,inp,out,cr,cc,cc1h){const p=getPricing(m);if(!p)return 0;return((inp||0)*p.input+(out||0)*p.output+(cr||0)*p.cache_read+(cc||0)*p.cache_write+(cc1h||0)*p.input*2)/1e6;}
 
 const FNAME={'claude-opus-4-8':'Opus 4.8','claude-opus-4-7':'Opus 4.7','claude-opus-4':'Opus 4','claude-sonnet-4-6':'Sonnet 4.6','claude-sonnet-4-5':'Sonnet 4.5','claude-sonnet-4':'Sonnet 4','claude-haiku-4-5':'Haiku 4.5','claude-haiku-4':'Haiku 4','claude-fable-5':'Fable 5','claude-fable-4':'Fable 4','claude-3-5-sonnet-20241022':'Sonnet 3.5','claude-3-5-haiku-20241022':'Haiku 3.5','claude-3-opus-20240229':'Opus 3','claude-3-haiku-20240307':'Haiku 3'};
 function fName(m){const base=m.replace(/-fast$/,'');const s=m.endsWith('-fast')?' ⚡':'';return(FNAME[base]||base.replace(/^claude-/,'').replace(/-(\d)/g,' $1'))+s;}
@@ -356,6 +400,7 @@ async function loadAll(){
     allUsers=summary;allDaily=daily;allModels=models;
     renderKPIs(summary,daily,models);
     renderDailyChart(daily);
+    renderEfficiencyChart(daily);
     renderTopSpenders(summary);
     renderModelMix(models);
     renderEngineers(summary);
@@ -367,7 +412,7 @@ function renderKPIs(users,daily,models){
   const totalDevices=users.reduce((s,u)=>s+(u.devices||[]).length,0);
   const totalTokens=daily.reduce((s,r)=>s+(r.total_tokens||0),0);
   const totalCalls=daily.reduce((s,r)=>s+(r.api_calls||0),0);
-  const totalCost=models.reduce((s,m)=>s+calcModelCost(m.model,m.input_tokens,m.output_tokens,m.cache_read_tokens,m.cache_creation_tokens),0);
+  const totalCost=models.reduce((s,m)=>s+calcModelCost(m.model,m.input_tokens,m.output_tokens,m.cache_read_tokens,m.cache_creation_tokens,m.cache_creation_1h_tokens),0);
   const uniqueModels=new Set(models.filter(m=>isBillable(m.model)).map(m=>m.model)).size;
   document.getElementById('kpi-engineers').textContent=users.length;
   document.getElementById('kpi-devices').textContent=totalDevices+' device'+(totalDevices===1?'':'s');
@@ -433,8 +478,13 @@ function renderEngineers(users){
 function filterEngineers(q){
   const lq=q.toLowerCase();
   const shown=_engineersFull.filter(u=>!lq||(u.name||'').toLowerCase().includes(lq)||(u.email||'').toLowerCase().includes(lq));
+  const avgTokens=shown.length?shown.reduce((s,u)=>s+(u.totals_week?.total_tokens||0),0)/shown.length:0;
   document.getElementById('engineers-body').innerHTML=shown.map(u=>{
     const t=u.totals_alltime||{},tw=u.totals_week||{},td=u.totals_today||{};
+    const isHeavy=avgTokens>0&&(tw.total_tokens||0)>avgTokens*1.4;
+    const statusBadge=isHeavy
+      ?`<span style="display:inline-flex;align-items:center;gap:4px;border-radius:9999px;padding:2px 8px;font-size:10px;font-weight:500;background:oklch(0.82 0.16 80/0.15);color:oklch(0.82 0.16 80)"><span style="width:6px;height:6px;border-radius:50%;background:oklch(0.82 0.16 80)"></span>Heavy user</span>`
+      :`<span style="display:inline-flex;align-items:center;gap:4px;border-radius:9999px;padding:2px 8px;font-size:10px;font-weight:500;background:oklch(0.78 0.17 155/0.15);color:oklch(0.78 0.17 155)"><span style="width:6px;height:6px;border-radius:50%;background:oklch(0.78 0.17 155)"></span>Healthy</span>`;
     return`<tr>
       <td><div style="display:flex;align-items:center;gap:10px">${userAvatar(u,32)}<div><div style="font-weight:500">${esc(u.name||u.email)}</div><div style="font-size:11px;color:var(--muted-foreground)">${esc(u.email)}</div></div></div></td>
       <td class="num">${fmt(t.total_tokens||0)}</td>
@@ -442,6 +492,7 @@ function filterEngineers(q){
       <td class="num">${fmt(tw.total_tokens||0)}</td>
       <td class="num">${fmt(td.total_tokens||0)}</td>
       <td class="num">${(u.devices||[]).length}</td>
+      <td class="tr">${statusBadge}</td>
     </tr>`;
   }).join('');
 }
@@ -464,6 +515,80 @@ async function revokeDevice(id,btn){
 }
 
 function timeSince(d){const s=Math.floor((Date.now()-d.getTime())/1000);if(s<60)return s+'s ago';if(s<3600)return Math.floor(s/60)+'m ago';if(s<86400)return Math.floor(s/3600)+'h ago';return Math.floor(s/86400)+'d ago';}
+
+function renderEfficiencyChart(daily){
+  const ctx=document.getElementById('chart-efficiency')?.getContext('2d');
+  if(!ctx)return;
+  if(charts.efficiency)charts.efficiency.destroy();
+  const labels=daily.map(d=>d.date.slice(5));
+  // blended $/token from allModels
+  const totTok=allModels.reduce((s,m)=>s+(m.total_tokens||0),0);
+  const totCost=allModels.reduce((s,m)=>s+calcModelCost(m.model,m.input_tokens,m.output_tokens,m.cache_read_tokens,m.cache_creation_tokens,m.cache_creation_1h_tokens),0);
+  const blended=totTok>0?totCost/totTok:3/1e6;
+  const data=daily.map(d=>{
+    const cost=(d.total_tokens||0)*blended;
+    return d.api_calls>0?+(cost/d.api_calls*1000).toFixed(4):null;
+  });
+  charts.efficiency=new Chart(ctx,{
+    type:'line',
+    data:{labels,datasets:[{label:'Cost / call (m$)',data,borderColor:'oklch(0.78 0.17 155)',borderWidth:2.5,pointRadius:3,pointBackgroundColor:'oklch(0.78 0.17 155)',tension:.35,fill:false}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{...tooltipCfg,callbacks:{label:c=>`$${(c.raw/1000).toFixed(4)} per call`}}},scales:{x:{ticks:{color:'oklch(0.68 0.03 270)',maxTicksLimit:10},grid:{color:'oklch(0.30 0.03 270)'}},y:{ticks:{color:'oklch(0.68 0.03 270)',callback:v=>`${v}m$`},grid:{color:'oklch(0.30 0.03 270)'}}}}
+  });
+}
+
+function exportAllCSV(){
+  if(!allUsers.length)return;
+  const rows=[['Name','Email','All-time Tokens','All-time Calls','Week Tokens','Today Tokens','Devices']];
+  allUsers.forEach(u=>{
+    const t=u.totals_alltime||{},tw=u.totals_week||{},td=u.totals_today||{};
+    rows.push([u.name||u.email,u.email,t.total_tokens||0,t.api_calls||0,tw.total_tokens||0,td.total_tokens||0,(u.devices||[]).length]);
+  });
+  const csv=rows.map(r=>r.map(v=>typeof v==='string'&&v.includes(',')? `"${v}"`:v).join(',')).join('\n');
+  const a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);a.download='engineers.csv';a.click();
+}
+
+async function updateAll(){
+  const btn=document.getElementById('btn-update-all');
+  btn.disabled=true;btn.textContent='Sending…';
+  try{
+    const r=await fetch('/api/commands/update-all',{method:'POST'});
+    const d=await r.json();
+    btn.textContent=`Sent to ${d.sent}`;
+    setTimeout(()=>{btn.disabled=false;btn.innerHTML='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.96"/></svg> Update All';},3000);
+  }catch{btn.disabled=false;btn.textContent='Update All';}
+}
+
+function openBroadcast(){const m=document.getElementById('broadcast-modal');m.style.display='flex';document.getElementById('bc-result').textContent='';document.getElementById('bc-title').focus();}
+function closeBroadcast(){document.getElementById('broadcast-modal').style.display='none';}
+
+async function sendBroadcast(){
+  const title=document.getElementById('bc-title').value.trim();
+  const body=document.getElementById('bc-body').value.trim();
+  const res=document.getElementById('bc-result');
+  if(!title||!body){res.style.color='var(--destructive)';res.textContent='Title and message are required.';return;}
+  const btn=document.getElementById('btn-bc-send');
+  btn.disabled=true;btn.textContent='Sending…';
+  try{
+    const r=await fetch('/api/commands/broadcast',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({title,body})});
+    const d=await r.json();
+    res.style.color='var(--success)';res.textContent=`Queued for ${d.sent} device${d.sent===1?'':'s'}.`;
+    document.getElementById('bc-title').value='';document.getElementById('bc-body').value='';
+  }catch(e){res.style.color='var(--destructive)';res.textContent='Failed: '+e.message;}
+  finally{btn.disabled=false;btn.textContent='Send to All Devices';}
+}
+
+// Close modal on backdrop click
+document.getElementById('broadcast-modal').addEventListener('click',function(e){if(e.target===this)closeBroadcast();});
+
+// SSE — auto-refresh dashboard when any device reports
+(function initSSE(){
+  function connect(){
+    const es=new EventSource('/api/events');
+    es.addEventListener('data_updated',()=>loadAll());
+    es.onerror=()=>{es.close();setTimeout(connect,5000);};
+  }
+  connect();
+})();
 
 loadUser();loadAll();
 </script>

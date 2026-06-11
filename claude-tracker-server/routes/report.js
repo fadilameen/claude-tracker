@@ -3,6 +3,7 @@
 const express = require('express');
 const { getDb } = require('../db/database');
 const { requireDeviceAuth } = require('../middleware/device-auth');
+const { broadcast } = require('../lib/sse');
 
 const router = express.Router();
 
@@ -17,19 +18,13 @@ router.post('/', requireDeviceAuth, (req, res) => {
     return res.status(400).json({ error: 'daily_usage must be an array' });
   }
 
+  const deleteDevice = db.prepare('DELETE FROM usage_reports WHERE device_id = ?');
+
   const insertRow = db.prepare(`
     INSERT INTO usage_reports
-      (device_id, date, model, input_tokens, output_tokens, cache_creation_tokens, cache_read_tokens, total_tokens, api_calls)
+      (device_id, date, model, input_tokens, output_tokens, cache_creation_tokens, cache_creation_1h_tokens, cache_read_tokens, total_tokens, api_calls)
     VALUES
-      (@device_id, @date, @model, @input_tokens, @output_tokens, @cache_creation_tokens, @cache_read_tokens, @total_tokens, @api_calls)
-    ON CONFLICT(device_id, date, model) DO UPDATE SET
-      input_tokens = excluded.input_tokens,
-      output_tokens = excluded.output_tokens,
-      cache_creation_tokens = excluded.cache_creation_tokens,
-      cache_read_tokens = excluded.cache_read_tokens,
-      total_tokens = excluded.total_tokens,
-      api_calls = excluded.api_calls,
-      reported_at = CURRENT_TIMESTAMP
+      (@device_id, @date, @model, @input_tokens, @output_tokens, @cache_creation_tokens, @cache_creation_1h_tokens, @cache_read_tokens, @total_tokens, @api_calls)
   `);
 
   const updateDevice = db.prepare(
@@ -38,6 +33,7 @@ router.post('/', requireDeviceAuth, (req, res) => {
 
   const runAll = db.transaction((rows) => {
     updateDevice.run(hostname || device.hostname, platform || device.platform, device.id);
+    deleteDevice.run(device.id);
     for (const row of rows) {
       insertRow.run({
         device_id: device.id,
@@ -46,6 +42,7 @@ router.post('/', requireDeviceAuth, (req, res) => {
         input_tokens: row.input_tokens || 0,
         output_tokens: row.output_tokens || 0,
         cache_creation_tokens: row.cache_creation_tokens || 0,
+        cache_creation_1h_tokens: row.cache_creation_1h_tokens || 0,
         cache_read_tokens: row.cache_read_tokens || 0,
         total_tokens: row.total_tokens || 0,
         api_calls: row.api_calls || 0,
@@ -55,6 +52,7 @@ router.post('/', requireDeviceAuth, (req, res) => {
 
   runAll(daily_usage);
 
+  broadcast('data_updated', { device_id: device.id });
   res.json({ ok: true, rows: daily_usage.length });
 });
 
