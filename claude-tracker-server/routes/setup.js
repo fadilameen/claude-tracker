@@ -74,12 +74,12 @@ router.get('/:code', (req, res) => {
     </svg>
   </div>
   <h1>Approve Device</h1>
-  <p class="sub">A new device wants to connect to Claude Tracker and sync usage data.</p>
+  <p class="sub">This device is requesting access to sync Claude usage data to your team dashboard.</p>
   <div class="device-box">
     <div class="device-name">${esc(row.device_name)}</div>
     ${row.hostname ? `<div class="device-host">${esc(row.hostname)}</div>` : ''}
   </div>
-  <div class="user-info">Approving as <strong>${esc(user.name || user.email)}</strong></div>
+  <div class="user-info">Logged in as <strong>${esc(user.name || user.email)}</strong> &mdash; this device will be registered under your account.</div>
   <form method="POST">
     <button class="btn" type="submit">Approve &amp; Connect</button>
   </form>
