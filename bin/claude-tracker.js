@@ -20,7 +20,7 @@ const { execSync } = require('child_process');
 const command = process.argv[2];
 
 async function runSync() {
-  const { scanFull } = require('../lib/scanner');
+  const { scanFull, mapSession } = require('../lib/scanner');
   const { report } = require('../lib/reporter');
   const { fetchRateLimits } = require('../lib/rate-limits');
   const { getConfig, CONFIG_DIR } = require('../lib/config');
@@ -81,23 +81,7 @@ async function runSync() {
   }
   console.log('Found ' + dailyUsage.length + ' daily-model rows, ' + hourlyUsage.length + ' hourly rows, ' + wins.length + ' session windows.');
 
-  const sessions = (data.sessions_all || []).map(function(s) {
-    return {
-      session_id: s.session_id,
-      project: s.project || '',
-      branch: s.branch || '',
-      model: s.model,
-      first: s.first,
-      last: s.last,
-      duration_min: s.duration_min || 0,
-      turns: s.turns || 0,
-      input_tokens: s.input || 0,
-      output_tokens: s.output || 0,
-      cache_creation_tokens: s.cache_creation || 0,
-      cache_creation_1h_tokens: s.cache_creation_1h || 0,
-      cache_read_tokens: s.cache_read || 0,
-    };
-  });
+  const sessions = (data.sessions_all || []).map(mapSession);
   console.log('Found ' + sessions.length + ' sessions.');
 
   const rateLimits = await fetchRateLimits();
@@ -205,17 +189,17 @@ function runUninstall() {
       }
       case 'poll-daemon':
       case 'daemon': {
-        // Long-poll loop: each pollOnce() blocks ~29s on server when idle
         const { pollOnce: pd } = require('../lib/poller');
         while (true) {
           try {
             await pd();
           } catch (_) {
             await new Promise(r => setTimeout(r, 5000));
+            continue;
           }
-          // brief pause between reconnects
           await new Promise(r => setTimeout(r, 500));
         }
+        break; // unreachable; while(true) never exits
       }
       case 'status':
         await runStatus();

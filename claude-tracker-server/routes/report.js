@@ -7,7 +7,49 @@ const { broadcast } = require('../lib/sse');
 
 const router = express.Router();
 
-const upsertUsage = null; // prepared lazily
+let stmts = null;
+function getStmts(db) {
+  if (stmts) return stmts;
+  stmts = {
+    deleteDaily:    db.prepare('DELETE FROM usage_reports WHERE device_id = ?'),
+    deleteHourly:   db.prepare('DELETE FROM hourly_reports WHERE device_id = ?'),
+    deleteWindows:  db.prepare('DELETE FROM session_windows WHERE device_id = ?'),
+    deleteSessions: db.prepare('DELETE FROM sessions WHERE device_id = ?'),
+    upsertRateLimits: db.prepare(`
+      INSERT OR REPLACE INTO rate_limit_snapshots
+        (device_id, session_resets_at, session_utilization, weekly_resets_at, weekly_utilization, fetched_at)
+      VALUES (?, ?, ?, ?, ?, ?)
+    `),
+    insertDaily: db.prepare(`
+      INSERT INTO usage_reports
+        (device_id, date, model, input_tokens, output_tokens, cache_creation_tokens, cache_creation_1h_tokens, cache_read_tokens, total_tokens, api_calls)
+      VALUES
+        (@device_id, @date, @model, @input_tokens, @output_tokens, @cache_creation_tokens, @cache_creation_1h_tokens, @cache_read_tokens, @total_tokens, @api_calls)
+    `),
+    insertHourly: db.prepare(`
+      INSERT OR REPLACE INTO hourly_reports
+        (device_id, hour_slot, model, input_tokens, output_tokens, cache_creation_tokens, cache_creation_1h_tokens, cache_read_tokens, total_tokens, api_calls)
+      VALUES
+        (@device_id, @hour_slot, @model, @input_tokens, @output_tokens, @cache_creation_tokens, @cache_creation_1h_tokens, @cache_read_tokens, @total_tokens, @api_calls)
+    `),
+    insertWindow: db.prepare(`
+      INSERT OR REPLACE INTO session_windows
+        (device_id, window_start, window_end, model, project, input_tokens, output_tokens, cache_creation_tokens, cache_creation_1h_tokens, cache_read_tokens, total_tokens, api_calls)
+      VALUES
+        (@device_id, @window_start, @window_end, @model, @project, @input_tokens, @output_tokens, @cache_creation_tokens, @cache_creation_1h_tokens, @cache_read_tokens, @total_tokens, @api_calls)
+    `),
+    insertSession: db.prepare(`
+      INSERT OR REPLACE INTO sessions
+        (device_id, session_id, project, branch, model, first, last, duration_min, turns, input_tokens, output_tokens, cache_creation_tokens, cache_creation_1h_tokens, cache_read_tokens)
+      VALUES
+        (@device_id, @session_id, @project, @branch, @model, @first, @last, @duration_min, @turns, @input_tokens, @output_tokens, @cache_creation_tokens, @cache_creation_1h_tokens, @cache_read_tokens)
+    `),
+    updateDevice: db.prepare(
+      'UPDATE devices SET last_seen = CURRENT_TIMESTAMP, hostname = ?, platform = ? WHERE id = ?'
+    ),
+  };
+  return stmts;
+}
 
 router.post('/', requireDeviceAuth, (req, res) => {
   const db = getDb();
@@ -18,48 +60,7 @@ router.post('/', requireDeviceAuth, (req, res) => {
     return res.status(400).json({ error: 'daily_usage must be an array' });
   }
 
-  const deleteDaily = db.prepare('DELETE FROM usage_reports WHERE device_id = ?');
-  const deleteHourly = db.prepare('DELETE FROM hourly_reports WHERE device_id = ?');
-  const deleteWindows = db.prepare('DELETE FROM session_windows WHERE device_id = ?');
-  const deleteSessions = db.prepare('DELETE FROM sessions WHERE device_id = ?');
-
-  const upsertRateLimits = db.prepare(`
-    INSERT OR REPLACE INTO rate_limit_snapshots
-      (device_id, session_resets_at, session_utilization, weekly_resets_at, weekly_utilization, fetched_at)
-    VALUES (?, ?, ?, ?, ?, ?)
-  `);
-
-  const insertDaily = db.prepare(`
-    INSERT INTO usage_reports
-      (device_id, date, model, input_tokens, output_tokens, cache_creation_tokens, cache_creation_1h_tokens, cache_read_tokens, total_tokens, api_calls)
-    VALUES
-      (@device_id, @date, @model, @input_tokens, @output_tokens, @cache_creation_tokens, @cache_creation_1h_tokens, @cache_read_tokens, @total_tokens, @api_calls)
-  `);
-
-  const insertHourly = db.prepare(`
-    INSERT OR REPLACE INTO hourly_reports
-      (device_id, hour_slot, model, input_tokens, output_tokens, cache_creation_tokens, cache_creation_1h_tokens, cache_read_tokens, total_tokens, api_calls)
-    VALUES
-      (@device_id, @hour_slot, @model, @input_tokens, @output_tokens, @cache_creation_tokens, @cache_creation_1h_tokens, @cache_read_tokens, @total_tokens, @api_calls)
-  `);
-
-  const insertWindow = db.prepare(`
-    INSERT OR REPLACE INTO session_windows
-      (device_id, window_start, window_end, model, project, input_tokens, output_tokens, cache_creation_tokens, cache_creation_1h_tokens, cache_read_tokens, total_tokens, api_calls)
-    VALUES
-      (@device_id, @window_start, @window_end, @model, @project, @input_tokens, @output_tokens, @cache_creation_tokens, @cache_creation_1h_tokens, @cache_read_tokens, @total_tokens, @api_calls)
-  `);
-
-  const insertSession = db.prepare(`
-    INSERT OR REPLACE INTO sessions
-      (device_id, session_id, project, branch, model, first, last, duration_min, turns, input_tokens, output_tokens, cache_creation_tokens, cache_creation_1h_tokens, cache_read_tokens)
-    VALUES
-      (@device_id, @session_id, @project, @branch, @model, @first, @last, @duration_min, @turns, @input_tokens, @output_tokens, @cache_creation_tokens, @cache_creation_1h_tokens, @cache_read_tokens)
-  `);
-
-  const updateDevice = db.prepare(
-    'UPDATE devices SET last_seen = CURRENT_TIMESTAMP, hostname = ?, platform = ? WHERE id = ?'
-  );
+  const { deleteDaily, deleteHourly, deleteWindows, deleteSessions, upsertRateLimits, insertDaily, insertHourly, insertWindow, insertSession, updateDevice } = getStmts(db);
 
   const runAll = db.transaction((daily, hourly, windows, sess, rl) => {
     updateDevice.run(hostname || device.hostname, platform || device.platform, device.id);

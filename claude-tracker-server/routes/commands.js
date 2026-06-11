@@ -14,7 +14,11 @@ function waitForCommand(deviceId, timeoutMs) {
   return new Promise(resolve => {
     if (!deviceWaiters.has(deviceId)) deviceWaiters.set(deviceId, new Set());
     const resolvers = deviceWaiters.get(deviceId);
-    const done = () => { resolvers.delete(done); resolve(); };
+    const done = () => {
+      resolvers.delete(done);
+      if (!resolvers.size) deviceWaiters.delete(deviceId);
+      resolve();
+    };
     resolvers.add(done);
     setTimeout(done, timeoutMs);
   });
@@ -27,10 +31,14 @@ function notifyDevice(deviceId) {
   }
 }
 
+let pendingStmt = null;
 function getPending(db, deviceId) {
-  return db.prepare(
-    'SELECT id, type, payload FROM commands WHERE device_id = ? AND delivered_at IS NULL ORDER BY created_at ASC'
-  ).all(deviceId);
+  if (!pendingStmt) {
+    pendingStmt = db.prepare(
+      'SELECT id, type, payload FROM commands WHERE device_id = ? AND delivered_at IS NULL ORDER BY created_at ASC'
+    );
+  }
+  return pendingStmt.all(deviceId);
 }
 
 function markDelivered(db, pending) {
