@@ -222,33 +222,32 @@ h1,h2,h3,h4{font-family:'Space Grotesk',sans-serif;letter-spacing:-0.02em}
 .stat-trend.down{color:var(--destructive)}
 .stat-trend .trend-vs{color:var(--muted-foreground)}
 
-/* ── Filter strip ── */
-.filter-strip{
+/* ── Model filter ── */
+.model-filter{
   background:var(--gradient-surface);
   border:1px solid var(--border);
   border-radius:calc(var(--radius) + 4px);
-  padding:12px 16px;
-  display:flex;flex-direction:column;gap:0;
+  padding:10px 14px;
+  display:flex;align-items:center;gap:12px;flex-wrap:wrap;
 }
-.filter-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 0}
-.filter-row+.filter-row{border-top:1px solid var(--border)}
-.filter-row-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:oklch(0.50 0.03 270);white-space:nowrap;min-width:48px}
-#model-checkboxes{display:flex;flex-wrap:wrap;gap:4px;flex:1}
-.model-cb-label{
-  display:inline-flex;align-items:center;gap:5px;
-  padding:3px 10px;border-radius:20px;border:1px solid var(--border);
-  cursor:pointer;font-size:12px;color:var(--muted-foreground);
-  transition:all .15s;user-select:none;
+.model-filter-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:oklch(0.50 0.03 270);white-space:nowrap}
+#model-chips{display:flex;flex-wrap:wrap;gap:6px;flex:1}
+.model-chip{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:4px 12px;border-radius:20px;
+  border:1px solid var(--border);
+  background:transparent;color:var(--muted-foreground);
+  font-size:12px;font-weight:500;font-family:inherit;
+  cursor:pointer;transition:all .18s;user-select:none;
 }
-.model-cb-label:hover{color:var(--foreground);background:var(--surface-2);border-color:oklch(0.40 0.04 270)}
-.model-cb-label.checked{background:var(--surface-2);border-color:oklch(0.40 0.04 270);color:var(--foreground)}
-.model-cb-label input{display:none}
-.model-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;opacity:.45}
-.model-cb-label.checked .model-dot{opacity:1}
-.filter-actions{display:flex;gap:4px}
+.model-chip:hover{color:var(--foreground);border-color:oklch(0.40 0.04 270)}
+.model-chip.on{color:var(--foreground)}
+.model-chip .chip-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;transition:opacity .18s;opacity:.35}
+.model-chip.on .chip-dot{opacity:1}
+.model-filter-actions{display:flex;gap:4px;flex-shrink:0}
 .filter-action-btn{
-  padding:3px 9px;border-radius:5px;border:1px solid var(--border);
-  background:transparent;color:oklch(0.50 0.03 270);font-size:11px;
+  padding:4px 10px;border-radius:8px;border:1px solid var(--border);
+  background:transparent;color:oklch(0.50 0.03 270);font-size:11px;font-weight:500;
   cursor:pointer;font-family:inherit;transition:all .15s;
 }
 .filter-action-btn:hover{border-color:oklch(0.72 0.22 295/0.5);color:var(--foreground)}
@@ -450,14 +449,12 @@ tbody tr:hover td{background:oklch(0.72 0.22 295/0.04)}
     </div>
 
     <!-- Model filter -->
-    <div class="filter-strip">
-      <div class="filter-row">
-        <span class="filter-row-label">Models</span>
-        <div id="model-checkboxes"></div>
-        <div class="filter-actions">
-          <button class="filter-action-btn" onclick="selectAllModels()">All</button>
-          <button class="filter-action-btn" onclick="clearAllModels()">None</button>
-        </div>
+    <div class="model-filter">
+      <span class="model-filter-label">Models</span>
+      <div id="model-chips"></div>
+      <div class="model-filter-actions">
+        <button class="filter-action-btn" onclick="selectAllModels()">All</button>
+        <button class="filter-action-btn" onclick="clearAllModels()">None</button>
       </div>
     </div>
 
@@ -746,19 +743,34 @@ function setRange(r){
 function setHourlyTZ(mode){hourlyTZ=mode;document.querySelectorAll('.tz-btn').forEach(b=>b.classList.toggle('active',b.dataset.tz===mode));applyFilter();}
 
 // ── Model filter ──
-function readURLModels(all){const p=new URLSearchParams(window.location.search).get('models');if(!p){const b=all.filter(m=>isBillable(m));return new Set(b.length?b:all);}const f=new Set(p.split(',').map(s=>s.trim()).filter(Boolean));return new Set(all.filter(m=>f.has(m)));}
 function isDefaultSel(all){const b=all.filter(m=>isBillable(m));const exp=b.length?b:all;if(selectedModels.size!==exp.length)return false;return exp.every(m=>selectedModels.has(m));}
+let _allModels=[];
 function buildFilterUI(all){
-  const vis=all.filter(m=>!m.startsWith('<'));
-  const sorted=[...vis].sort((a,b)=>mPrio(a)!==mPrio(b)?mPrio(a)-mPrio(b):a.localeCompare(b));
-  selectedModels=readURLModels(vis);
-  const dot=m=>`<span class="model-dot" style="background:${FCOL[mFamily(m)]}"></span>`;
-  document.getElementById('model-checkboxes').innerHTML=sorted.map(m=>`<label class="model-cb-label ${selectedModels.has(m)?'checked':''}" data-model="${esc(m)}"><input type="checkbox" value="${esc(m)}" ${selectedModels.has(m)?'checked':''} onchange="onModelToggle(this)">${dot(m)}${esc(fName(m))}</label>`).join('');
+  _allModels=all.filter(m=>!m.startsWith('<'));
+  const sorted=[..._allModels].sort((a,b)=>mPrio(a)!==mPrio(b)?mPrio(a)-mPrio(b):a.localeCompare(b));
+  selectedModels=readURLModels(_allModels);
+  document.getElementById('model-chips').innerHTML=sorted.map(m=>{
+    const on=selectedModels.has(m);const col=FCOL[mFamily(m)];
+    return`<button class="model-chip${on?' on':''}" data-model="${esc(m)}" onclick="toggleChip(this,'${esc(m)}')" style="${on?`border-color:${col}40;background:${col}12`:''}">
+      <span class="chip-dot" style="background:${col}"></span>${esc(fName(m))}
+    </button>`;
+  }).join('');
 }
-function onModelToggle(cb){const l=cb.closest('label');if(cb.checked){selectedModels.add(cb.value);l.classList.add('checked');}else{selectedModels.delete(cb.value);l.classList.remove('checked');}updateURL();applyFilter();}
-function selectAllModels(){document.querySelectorAll('#model-checkboxes input').forEach(cb=>{cb.checked=true;selectedModels.add(cb.value);cb.closest('label').classList.add('checked');});updateURL();applyFilter();}
-function clearAllModels(){document.querySelectorAll('#model-checkboxes input').forEach(cb=>{cb.checked=false;selectedModels.delete(cb.value);cb.closest('label').classList.remove('checked');});updateURL();applyFilter();}
-function updateURL(){const all=Array.from(document.querySelectorAll('#model-checkboxes input')).map(cb=>cb.value);const p=new URLSearchParams();if(selectedRange!=='30d')p.set('range',selectedRange);if(!isDefaultSel(all))p.set('models',Array.from(selectedModels).join(','));const s=p.toString()?'?'+p.toString():'';history.replaceState(null,'',window.location.pathname+s);}
+function toggleChip(btn,m){
+  if(selectedModels.has(m)){selectedModels.delete(m);btn.classList.remove('on');btn.style.borderColor='';btn.style.background='';}
+  else{selectedModels.add(m);btn.classList.add('on');const col=FCOL[mFamily(m)];btn.style.borderColor=col+'40';btn.style.background=col+'12';}
+  updateURL();applyFilter();
+}
+function selectAllModels(){
+  document.querySelectorAll('#model-chips .model-chip').forEach(btn=>{const m=btn.dataset.model;selectedModels.add(m);btn.classList.add('on');const col=FCOL[mFamily(m)];btn.style.borderColor=col+'40';btn.style.background=col+'12';});
+  updateURL();applyFilter();
+}
+function clearAllModels(){
+  document.querySelectorAll('#model-chips .model-chip').forEach(btn=>{selectedModels.delete(btn.dataset.model);btn.classList.remove('on');btn.style.borderColor='';btn.style.background='';});
+  updateURL();applyFilter();
+}
+function updateURL(){const p=new URLSearchParams();if(selectedRange!=='30d')p.set('range',selectedRange);if(!isDefaultSel(_allModels))p.set('models',Array.from(selectedModels).join(','));const s=p.toString()?'?'+p.toString():'';history.replaceState(null,'',window.location.pathname+s);}
+function readURLModels(all){const p=new URLSearchParams(window.location.search).get('models');if(!p){const b=all.filter(m=>isBillable(m));return new Set(b.length?b:all);}const f=new Set(p.split(',').map(s=>s.trim()).filter(Boolean));return new Set(all.filter(m=>f.has(m)));}
 
 // ── Sort ──
 function setSessionSort(col){if(sessionSortCol===col)sessionSortDir=sessionSortDir==='desc'?'asc':'desc';else{sessionSortCol=col;sessionSortDir='desc';}updateSortIcons();applyFilter();}
