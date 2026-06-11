@@ -7,34 +7,63 @@ const { requireDeviceAuth } = require('../middleware/device-auth');
 
 const router = express.Router();
 
-// GET /api/commands — device polls for pending commands, marks delivered
-router.get('/', requireDeviceAuth, (req, res) => {
-  const db = getDb();
-  const device = req.device;
+// In-memory long-poll waiters: Map<deviceId, Set<resolve>>
+const deviceWaiters = new Map();
 
-  const pending = db.prepare(
+function waitForCommand(deviceId, timeoutMs) {
+  return new Promise(resolve => {
+    if (!deviceWaiters.has(deviceId)) deviceWaiters.set(deviceId, new Set());
+    const resolvers = deviceWaiters.get(deviceId);
+    const done = () => { resolvers.delete(done); resolve(); };
+    resolvers.add(done);
+    setTimeout(done, timeoutMs);
+  });
+}
+
+function notifyDevice(deviceId) {
+  const resolvers = deviceWaiters.get(deviceId);
+  if (resolvers && resolvers.size) {
+    for (const r of resolvers) r();
+  }
+}
+
+function getPending(db, deviceId) {
+  return db.prepare(
     'SELECT id, type, payload FROM commands WHERE device_id = ? AND delivered_at IS NULL ORDER BY created_at ASC'
-  ).all(device.id);
+  ).all(deviceId);
+}
 
-  if (pending.length) {
-    const ids = pending.map(c => c.id);
-    db.prepare(
-      `UPDATE commands SET delivered_at = CURRENT_TIMESTAMP WHERE id IN (${ids.map(() => '?').join(',')})`
-    ).run(...ids);
+function markDelivered(db, pending) {
+  if (!pending.length) return;
+  const ids = pending.map(c => c.id);
+  db.prepare(
+    `UPDATE commands SET delivered_at = CURRENT_TIMESTAMP WHERE id IN (${ids.map(() => '?').join(',')})`
+  ).run(...ids);
+}
+
+// GET /api/commands — long-poll: blocks up to 29s waiting for a command
+router.get('/', requireDeviceAuth, async (req, res) => {
+  const db = getDb();
+  const deviceId = req.device.id;
+
+  let pending = getPending(db, deviceId);
+
+  if (!pending.length) {
+    await waitForCommand(deviceId, 29000);
+    pending = getPending(db, deviceId);
   }
 
-  res.json(pending.map(c => ({
-    type: c.type,
-    payload: c.payload ? JSON.parse(c.payload) : null,
-  })));
+  markDelivered(db, pending);
+  res.json(pending.map(c => ({ type: c.type, payload: c.payload ? JSON.parse(c.payload) : null })));
 });
 
-// POST /api/commands/sync-mine — enqueue rescan for current user's devices (any authed user)
+// POST /api/commands/sync-mine — enqueue rescan for current user's devices + wake long-poll
 router.post('/sync-mine', requireAuth, (req, res) => {
   const db = getDb();
   const devices = db.prepare('SELECT id FROM devices WHERE user_id = ? AND is_active = 1').all(req.user.id);
   const insert = db.prepare('INSERT INTO commands (device_id, type) VALUES (?, ?)');
   db.transaction((devs) => { for (const d of devs) insert.run(d.id, 'rescan'); })(devices);
+  for (const d of devices) notifyDevice(d.id);
   res.json({ ok: true, queued: devices.length });
 });
 
@@ -42,13 +71,9 @@ router.post('/sync-mine', requireAuth, (req, res) => {
 router.post('/update-all', requireAdmin, (req, res) => {
   const db = getDb();
   const devices = db.prepare('SELECT id FROM devices WHERE is_active = 1').all();
-
   const insert = db.prepare('INSERT INTO commands (device_id, type) VALUES (?, ?)');
-  const insertAll = db.transaction((devs) => {
-    for (const d of devs) insert.run(d.id, 'rescan');
-  });
-  insertAll(devices);
-
+  db.transaction((devs) => { for (const d of devs) insert.run(d.id, 'rescan'); })(devices);
+  for (const d of devices) notifyDevice(d.id);
   res.json({ ok: true, sent: devices.length });
 });
 
@@ -59,14 +84,12 @@ router.post('/broadcast', requireAdmin, (req, res) => {
 
   const db = getDb();
   const devices = db.prepare('SELECT id FROM devices WHERE is_active = 1').all();
-
   const insert = db.prepare('INSERT INTO commands (device_id, type, payload) VALUES (?, ?, ?)');
-  const insertAll = db.transaction((devs) => {
+  db.transaction((devs) => {
     const payload = JSON.stringify({ title, body });
     for (const d of devs) insert.run(d.id, 'notification', payload);
-  });
-  insertAll(devices);
-
+  })(devices);
+  for (const d of devices) notifyDevice(d.id);
   res.json({ ok: true, sent: devices.length });
 });
 

@@ -135,6 +135,13 @@ function runUninstall() {
     console.log('LaunchAgents removed.');
   } else {
     try {
+      execSync('systemctl --user stop claude-tracker 2>/dev/null; systemctl --user disable claude-tracker 2>/dev/null', { stdio: 'ignore' });
+      const svcPath = path.join(os.homedir(), '.config', 'systemd', 'user', 'claude-tracker.service');
+      try { fs.unlinkSync(svcPath); } catch (_) {}
+      try { execSync('systemctl --user daemon-reload'); } catch (_) {}
+      console.log('systemd service removed.');
+    } catch (_) {}
+    try {
       let cron = execSync('crontab -l 2>/dev/null', { encoding: 'utf8' });
       cron = cron.split('\n').filter(l => !l.includes('claude-tracker')).join('\n');
       const tmp = path.join(os.tmpdir(), 'ct-cron');
@@ -174,18 +181,22 @@ function runUninstall() {
         break;
       case 'poll': {
         const { pollOnce } = require('../lib/poller');
-        await pollOnce();
+        try { await pollOnce(); } catch (e) { console.error('Poll error:', e.message); }
         break;
       }
-      case 'poll-daemon': {
-        // Run pollOnce every 5s for 55s so cron-restart gives ~5s command latency
+      case 'poll-daemon':
+      case 'daemon': {
+        // Long-poll loop: each pollOnce() blocks ~29s on server when idle
         const { pollOnce: pd } = require('../lib/poller');
-        const end = Date.now() + 55000;
-        while (Date.now() < end) {
-          await pd();
-          if (Date.now() < end) await new Promise(r => setTimeout(r, 5000));
+        while (true) {
+          try {
+            await pd();
+          } catch (_) {
+            await new Promise(r => setTimeout(r, 5000));
+          }
+          // brief pause between reconnects
+          await new Promise(r => setTimeout(r, 500));
         }
-        break;
       }
       case 'status':
         await runStatus();
