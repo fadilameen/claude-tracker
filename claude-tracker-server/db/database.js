@@ -14,6 +14,7 @@ const MIGRATIONS = [
   `ALTER TABLE teams ADD COLUMN weekly_limit_tokens INTEGER DEFAULT 0`,
   `ALTER TABLE teams ADD COLUMN weekly_reset_weekday INTEGER DEFAULT 2`,
   `ALTER TABLE teams ADD COLUMN weekly_reset_time TEXT DEFAULT '00:00'`,
+  `ALTER TABLE session_windows ADD COLUMN project TEXT DEFAULT ''`,
 ];
 
 function getDb() {

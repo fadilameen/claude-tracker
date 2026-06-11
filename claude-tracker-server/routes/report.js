@@ -12,7 +12,7 @@ const upsertUsage = null; // prepared lazily
 router.post('/', requireDeviceAuth, (req, res) => {
   const db = getDb();
   const device = req.device;
-  const { daily_usage, hourly_usage, session_windows, rate_limits, hostname, platform } = req.body;
+  const { daily_usage, hourly_usage, session_windows, sessions, rate_limits, hostname, platform } = req.body;
 
   if (!Array.isArray(daily_usage)) {
     return res.status(400).json({ error: 'daily_usage must be an array' });
@@ -21,6 +21,7 @@ router.post('/', requireDeviceAuth, (req, res) => {
   const deleteDaily = db.prepare('DELETE FROM usage_reports WHERE device_id = ?');
   const deleteHourly = db.prepare('DELETE FROM hourly_reports WHERE device_id = ?');
   const deleteWindows = db.prepare('DELETE FROM session_windows WHERE device_id = ?');
+  const deleteSessions = db.prepare('DELETE FROM sessions WHERE device_id = ?');
 
   const upsertRateLimits = db.prepare(`
     INSERT OR REPLACE INTO rate_limit_snapshots
@@ -44,16 +45,23 @@ router.post('/', requireDeviceAuth, (req, res) => {
 
   const insertWindow = db.prepare(`
     INSERT OR REPLACE INTO session_windows
-      (device_id, window_start, window_end, model, input_tokens, output_tokens, cache_creation_tokens, cache_creation_1h_tokens, cache_read_tokens, total_tokens, api_calls)
+      (device_id, window_start, window_end, model, project, input_tokens, output_tokens, cache_creation_tokens, cache_creation_1h_tokens, cache_read_tokens, total_tokens, api_calls)
     VALUES
-      (@device_id, @window_start, @window_end, @model, @input_tokens, @output_tokens, @cache_creation_tokens, @cache_creation_1h_tokens, @cache_read_tokens, @total_tokens, @api_calls)
+      (@device_id, @window_start, @window_end, @model, @project, @input_tokens, @output_tokens, @cache_creation_tokens, @cache_creation_1h_tokens, @cache_read_tokens, @total_tokens, @api_calls)
+  `);
+
+  const insertSession = db.prepare(`
+    INSERT OR REPLACE INTO sessions
+      (device_id, session_id, project, branch, model, first, last, duration_min, turns, input_tokens, output_tokens, cache_creation_tokens, cache_creation_1h_tokens, cache_read_tokens)
+    VALUES
+      (@device_id, @session_id, @project, @branch, @model, @first, @last, @duration_min, @turns, @input_tokens, @output_tokens, @cache_creation_tokens, @cache_creation_1h_tokens, @cache_read_tokens)
   `);
 
   const updateDevice = db.prepare(
     'UPDATE devices SET last_seen = CURRENT_TIMESTAMP, hostname = ?, platform = ? WHERE id = ?'
   );
 
-  const runAll = db.transaction((daily, hourly, windows, rl) => {
+  const runAll = db.transaction((daily, hourly, windows, sess, rl) => {
     updateDevice.run(hostname || device.hostname, platform || device.platform, device.id);
     deleteDaily.run(device.id);
     for (const row of daily) {
@@ -95,6 +103,7 @@ router.post('/', requireDeviceAuth, (req, res) => {
           window_start: row.window_start,
           window_end: row.window_end,
           model: row.model,
+          project: row.project || '',
           input_tokens: row.input_tokens || 0,
           output_tokens: row.output_tokens || 0,
           cache_creation_tokens: row.cache_creation_tokens || 0,
@@ -102,6 +111,27 @@ router.post('/', requireDeviceAuth, (req, res) => {
           cache_read_tokens: row.cache_read_tokens || 0,
           total_tokens: row.total_tokens || 0,
           api_calls: row.api_calls || 0,
+        });
+      }
+    }
+    if (Array.isArray(sess) && sess.length) {
+      deleteSessions.run(device.id);
+      for (const row of sess) {
+        insertSession.run({
+          device_id: device.id,
+          session_id: row.session_id,
+          project: row.project || '',
+          branch: row.branch || '',
+          model: row.model,
+          first: row.first,
+          last: row.last,
+          duration_min: row.duration_min || 0,
+          turns: row.turns || 0,
+          input_tokens: row.input_tokens || 0,
+          output_tokens: row.output_tokens || 0,
+          cache_creation_tokens: row.cache_creation_tokens || 0,
+          cache_creation_1h_tokens: row.cache_creation_1h_tokens || 0,
+          cache_read_tokens: row.cache_read_tokens || 0,
         });
       }
     }
@@ -117,7 +147,7 @@ router.post('/', requireDeviceAuth, (req, res) => {
     }
   });
 
-  runAll(daily_usage, hourly_usage, session_windows, rate_limits);
+  runAll(daily_usage, hourly_usage, session_windows, sessions, rate_limits);
 
   broadcast('data_updated', { device_id: device.id });
   res.json({ ok: true, rows: daily_usage.length, hourly_rows: Array.isArray(hourly_usage) ? hourly_usage.length : 0, window_rows: Array.isArray(session_windows) ? session_windows.length : 0 });

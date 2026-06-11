@@ -77,7 +77,9 @@ router.get('/my-data', requireAuth, (req, res) => {
   `).all(...deviceIds);
 
   const hourly_by_model = db.prepare(`
-    SELECT hour_slot, model,
+    SELECT substr(hour_slot, 1, 10) AS day,
+      CAST(substr(hour_slot, 12, 2) AS INTEGER) AS hour,
+      model,
       SUM(input_tokens) AS input, SUM(output_tokens) AS output,
       SUM(cache_read_tokens) AS cache_read, SUM(cache_creation_tokens) AS cache_creation,
       SUM(cache_creation_1h_tokens) AS cache_creation_1h, SUM(api_calls) AS turns
@@ -86,15 +88,15 @@ router.get('/my-data', requireAuth, (req, res) => {
   `).all(...deviceIds);
 
   const sessions_all = db.prepare(`
-    SELECT sw.id AS session_id, d.device_name AS project, '' AS branch, sw.model,
-      sw.window_start AS first, sw.window_end AS last,
-      substr(sw.window_end, 1, 10) AS last_date,
-      CAST((julianday(sw.window_end) - julianday(sw.window_start)) * 24 * 60 AS INTEGER) AS duration_min,
-      sw.api_calls AS turns, sw.input_tokens AS input, sw.output_tokens AS output,
-      sw.cache_read_tokens AS cache_read, sw.cache_creation_tokens AS cache_creation,
-      sw.cache_creation_1h_tokens AS cache_creation_1h
-    FROM session_windows sw JOIN devices d ON sw.device_id = d.id
-    WHERE sw.device_id IN (${ph}) ORDER BY sw.window_start DESC
+    SELECT s.session_id, COALESCE(NULLIF(s.project,''), d.device_name) AS project,
+      s.branch, s.model, s.first, s.last,
+      substr(s.last, 1, 10) AS last_date,
+      s.duration_min, s.turns,
+      s.input_tokens AS input, s.output_tokens AS output,
+      s.cache_read_tokens AS cache_read, s.cache_creation_tokens AS cache_creation,
+      s.cache_creation_1h_tokens AS cache_creation_1h
+    FROM sessions s JOIN devices d ON s.device_id = d.id
+    WHERE s.device_id IN (${ph}) ORDER BY s.last DESC
   `).all(...deviceIds);
 
   res.json({ all_models, daily_by_model, hourly_by_model, sessions_all, generated_at: new Date().toISOString() });

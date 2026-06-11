@@ -76,6 +76,7 @@ CREATE TABLE IF NOT EXISTS session_windows (
   window_start TEXT NOT NULL,
   window_end TEXT NOT NULL,
   model TEXT NOT NULL,
+  project TEXT DEFAULT '',
   input_tokens INTEGER DEFAULT 0,
   output_tokens INTEGER DEFAULT 0,
   cache_creation_tokens INTEGER DEFAULT 0,
@@ -88,6 +89,27 @@ CREATE TABLE IF NOT EXISTS session_windows (
 
 CREATE INDEX IF NOT EXISTS idx_session_windows_start ON session_windows(window_start);
 CREATE INDEX IF NOT EXISTS idx_session_windows_device ON session_windows(device_id);
+
+CREATE TABLE IF NOT EXISTS sessions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  device_id INTEGER NOT NULL REFERENCES devices(id) ON DELETE CASCADE,
+  session_id TEXT NOT NULL,
+  project TEXT DEFAULT '',
+  branch TEXT DEFAULT '',
+  model TEXT NOT NULL,
+  first TEXT NOT NULL,
+  last TEXT NOT NULL,
+  duration_min INTEGER DEFAULT 0,
+  turns INTEGER DEFAULT 0,
+  input_tokens INTEGER DEFAULT 0,
+  output_tokens INTEGER DEFAULT 0,
+  cache_creation_tokens INTEGER DEFAULT 0,
+  cache_creation_1h_tokens INTEGER DEFAULT 0,
+  cache_read_tokens INTEGER DEFAULT 0,
+  UNIQUE(device_id, session_id, model)
+);
+CREATE INDEX IF NOT EXISTS idx_sessions_device ON sessions(device_id);
+CREATE INDEX IF NOT EXISTS idx_sessions_last ON sessions(last);
 
 CREATE TABLE IF NOT EXISTS teams (
   id INTEGER PRIMARY KEY AUTOINCREMENT,

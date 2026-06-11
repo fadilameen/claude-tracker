@@ -81,6 +81,25 @@ async function runSync() {
   }
   console.log('Found ' + dailyUsage.length + ' daily-model rows, ' + hourlyUsage.length + ' hourly rows, ' + wins.length + ' session windows.');
 
+  const sessions = (data.sessions_all || []).map(function(s) {
+    return {
+      session_id: s.session_id,
+      project: s.project || '',
+      branch: s.branch || '',
+      model: s.model,
+      first: s.first,
+      last: s.last,
+      duration_min: s.duration_min || 0,
+      turns: s.turns || 0,
+      input_tokens: s.input || 0,
+      output_tokens: s.output || 0,
+      cache_creation_tokens: s.cache_creation || 0,
+      cache_creation_1h_tokens: s.cache_creation_1h || 0,
+      cache_read_tokens: s.cache_read || 0,
+    };
+  });
+  console.log('Found ' + sessions.length + ' sessions.');
+
   const rateLimits = await fetchRateLimits();
   if (rateLimits) {
     console.log('Rate limits: session ' + (rateLimits.session_utilization || 0).toFixed(1) + '% used, resets ' + rateLimits.session_resets_at);
@@ -92,7 +111,7 @@ async function runSync() {
     console.log('No usage data found.');
   } else {
     console.log('Sending report to server...');
-    await report(dailyUsage, hourlyUsage, sessionWindows, rateLimits);
+    await report(dailyUsage, hourlyUsage, sessionWindows, rateLimits, sessions);
     console.log('Report sent successfully.');
   }
 
