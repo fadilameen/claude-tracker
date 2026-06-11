@@ -424,6 +424,10 @@ tbody tr:hover td{background:oklch(0.72 0.22 295/0.04)}
     <span style="font-size:13px;font-weight:600;color:var(--foreground)">My Usage</span>
     <div class="header-right">
       <span id="data-ts" style="font-size:11px;color:var(--muted-foreground)"></span>
+      <button class="header-sync" id="fetch-btn" onclick="triggerFetchDevices()" title="Request all your devices to sync now">
+        <svg id="fetch-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="8 17 12 21 16 17"/><line x1="12" y1="3" x2="12" y2="21"/></svg>
+        <span id="fetch-label">Fetch</span>
+      </button>
       <button class="header-sync" id="rescan-btn" onclick="triggerRescan()">
         <svg id="sync-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
         <span id="sync-label">Rescan</span>
@@ -1349,6 +1353,19 @@ function dlCSV(type,header,rows){const blob=new Blob([[header.map(csvField).join
 function exportModelCSV(){dlCSV('cost_by_model',['Model','Turns','Input','Output','Cache Read','Cache Write','Est. Cost'],sortModels(lastByModel).map(m=>[m.model,m.turns,m.input,m.output,m.cache_read,m.cache_creation+(m.cache_creation_1h||0),calcCost(m.model,m.input,m.output,m.cache_read,m.cache_creation,m.cache_creation_1h).toFixed(4)]));}
 function exportSessionsCSV(){dlCSV('sessions',['Session','Project','Last Active','Duration (min)','Model','Turns','Input','Output','Cache Read','Cache Write','Est. Cost'],lastFilteredSessions.map(s=>[s.session_id,s.project,s.last,s.duration_min,s.model,s.turns,s.input,s.output,s.cache_read,s.cache_creation+(s.cache_creation_1h||0),calcCost(s.model,s.input,s.output,s.cache_read,s.cache_creation,s.cache_creation_1h).toFixed(4)]));}
 function exportProjectsCSV(){dlCSV('projects',['Project','Sessions','Turns','Input','Output','Est. Cost'],lastByProject.map(p=>[p.project,p.sessions,p.turns,p.input,p.output,p.cost.toFixed(4)]));}
+
+// ── Fetch from devices ──
+async function triggerFetchDevices(){
+  const btn=document.getElementById('fetch-btn');const lbl=document.getElementById('fetch-label');
+  btn.disabled=true;lbl.textContent='Requested…';
+  try{
+    const r=await fetch('/api/commands/sync-mine',{method:'POST'});
+    const d=await r.json();
+    lbl.textContent=d.queued>0?`Sent (${d.queued})`:'No devices';
+    // poll for fresh data after ~15s (cron picks up within 1 min)
+    setTimeout(async()=>{await loadData();lbl.textContent='Fetch';btn.disabled=false;},15000);
+  }catch(e){lbl.textContent='Failed';btn.disabled=false;}
+}
 
 // ── Rescan ──
 async function triggerRescan(){

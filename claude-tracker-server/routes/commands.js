@@ -29,6 +29,15 @@ router.get('/', requireDeviceAuth, (req, res) => {
   })));
 });
 
+// POST /api/commands/sync-mine — enqueue rescan for current user's devices (any authed user)
+router.post('/sync-mine', requireAuth, (req, res) => {
+  const db = getDb();
+  const devices = db.prepare('SELECT id FROM devices WHERE user_id = ? AND is_active = 1').all(req.user.id);
+  const insert = db.prepare('INSERT INTO commands (device_id, type) VALUES (?, ?)');
+  db.transaction((devs) => { for (const d of devs) insert.run(d.id, 'rescan'); })(devices);
+  res.json({ ok: true, queued: devices.length });
+});
+
 // POST /api/admin/update-all — enqueue rescan for every active device
 router.post('/update-all', requireAdmin, (req, res) => {
   const db = getDb();
