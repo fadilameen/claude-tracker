@@ -99,6 +99,7 @@ h1,h2,h3,h4{font-family:'Space Grotesk',sans-serif;letter-spacing:-0.02em}
   background:var(--gradient-primary);
   display:flex;align-items:center;justify-content:center;
   font-size:12px;font-weight:700;color:oklch(0.13 0.02 270);
+  overflow:hidden;
 }
 .sb-user-info{flex:1;min-width:0}
 .sb-user-name{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1093,7 +1094,12 @@ async function loadUser(){
     if(!me||me.error)return;
     const name=me.name||me.email||'User';
     const initials=name.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);
-    document.getElementById('sb-avatar').textContent=initials;
+    const avatarEl=document.getElementById('sb-avatar');
+    if(me.avatar){
+      avatarEl.innerHTML=`<img src="${esc(me.avatar)}" alt="${esc(initials)}" style="width:100%;height:100%;border-radius:50%;object-fit:cover">`;
+    }else{
+      avatarEl.textContent=initials;
+    }
     document.getElementById('sb-name').textContent=name;
     document.getElementById('sb-email').textContent=me.email||'';
     document.getElementById('hero-title').innerHTML=`Hey ${esc(name.split(' ')[0])} <span style="font-family:serif">👋</span>`;
