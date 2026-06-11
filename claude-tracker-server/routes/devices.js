@@ -2,6 +2,7 @@
 
 const express = require('express');
 const { v4: uuidv4 } = require('uuid');
+const crypto = require('crypto');
 const { getDb } = require('../db/database');
 const { requireAuth } = require('../middleware/auth');
 
@@ -36,6 +37,32 @@ router.delete('/:id', requireAuth, (req, res) => {
 
   if (result.changes === 0) return res.status(404).json({ error: 'Device not found' });
   res.json({ ok: true });
+});
+
+// POST /api/devices/request-setup — no auth, CLI calls this to get a setup URL
+router.post('/request-setup', (req, res) => {
+  const { hostname, device_name } = req.body;
+  if (!device_name) return res.status(400).json({ error: 'device_name required' });
+
+  const db = getDb();
+  const code = crypto.randomBytes(16).toString('hex');
+  const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
+
+  db.prepare('INSERT INTO setup_requests (code, hostname, device_name, expires_at) VALUES (?, ?, ?, ?)')
+    .run(code, hostname || '', device_name, expiresAt);
+
+  const baseUrl = process.env.BASE_URL || 'https://tracker.clawodoo.com';
+  res.json({ code, url: `${baseUrl}/setup/${code}` });
+});
+
+// GET /api/devices/setup-status/:code — CLI polls this
+router.get('/setup-status/:code', (req, res) => {
+  const db = getDb();
+  const row = db.prepare('SELECT approved_at, api_key, expires_at FROM setup_requests WHERE code = ?').get(req.params.code);
+  if (!row) return res.status(404).json({ error: 'Invalid code' });
+  if (new Date(row.expires_at) < new Date()) return res.status(410).json({ error: 'Expired' });
+  if (row.approved_at) return res.json({ approved: true, api_key: row.api_key });
+  res.json({ approved: false });
 });
 
 module.exports = router;

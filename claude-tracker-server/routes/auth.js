@@ -7,7 +7,12 @@ const { signToken, isAdminEmail } = require('../middleware/auth');
 
 const router = express.Router();
 
-router.get('/google', passport.authenticate('google', { scope: ['profile', 'email'] }));
+router.get('/google', (req, res, next) => {
+  if (req.query.returnTo) {
+    res.cookie('returnTo', req.query.returnTo, { httpOnly: true, maxAge: 10 * 60 * 1000, sameSite: 'lax' });
+  }
+  passport.authenticate('google', { scope: ['profile', 'email'] })(req, res, next);
+});
 
 router.get('/google/callback',
   passport.authenticate('google', { session: false, failureRedirect: '/?error=auth_failed' }),
@@ -41,7 +46,9 @@ router.get('/google/callback',
       sameSite: 'lax',
     });
 
-    res.redirect('/dashboard.html');
+    const returnTo = req.cookies.returnTo || '/dashboard.html';
+    res.clearCookie('returnTo');
+    res.redirect(returnTo);
   }
 );
 

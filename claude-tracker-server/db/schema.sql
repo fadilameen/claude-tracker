@@ -123,3 +123,17 @@ CREATE TABLE IF NOT EXISTS rate_limit_snapshots (
 
 CREATE INDEX IF NOT EXISTS idx_rls_device ON rate_limit_snapshots(device_id);
 CREATE INDEX IF NOT EXISTS idx_rls_fetched ON rate_limit_snapshots(fetched_at);
+
+CREATE TABLE IF NOT EXISTS setup_requests (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  code TEXT NOT NULL UNIQUE,
+  hostname TEXT,
+  device_name TEXT NOT NULL,
+  api_key TEXT,
+  user_id INTEGER REFERENCES users(id),
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  approved_at DATETIME,
+  expires_at DATETIME NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_setup_requests_code ON setup_requests(code);
