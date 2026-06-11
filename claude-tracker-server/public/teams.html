@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4/dist/chart.umd.min.js"></script>
 <style>
 :root{
   --background:oklch(0.16 0.02 270);
@@ -126,6 +127,27 @@ tbody tr:hover td{background:oklch(0.72 0.22 295/0.04)}
 .limit-bar-fill{height:100%;border-radius:5px;transition:width .4s}
 
 .rank-number{display:inline-flex;width:24px;height:24px;border-radius:6px;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0}
+
+/* Rate limit ring cards */
+.rl-card{display:flex;align-items:center;gap:16px;background:oklch(0.21 0.028 270);border:1px solid var(--border);border-radius:14px;padding:18px;transition:border-color .15s}
+.rl-card:hover{border-color:oklch(0.40 0.06 270)}
+.rl-ring-wrap{position:relative;display:flex;align-items:center;justify-content:center;flex-shrink:0;width:80px;height:80px}
+.rl-ring-label{position:absolute;font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700;color:var(--foreground)}
+.rl-info{display:flex;flex-direction:column;gap:3px;min-width:0}
+.rl-card-title{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--muted-foreground)}
+.rl-card-value{font-family:'JetBrains Mono',monospace;font-size:22px;font-weight:700;color:var(--foreground);line-height:1.1}
+.rl-card-sub{font-size:11px;color:var(--muted-foreground);margin-top:1px}
+
+/* Dual columns */
+.col-section-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--muted-foreground);margin-bottom:3px}
+.col-since{font-size:12px;font-weight:500;color:var(--foreground);margin-bottom:4px}
+.dual-col{border:1px solid var(--border);border-radius:12px;padding:16px;background:oklch(0.21 0.028 270)}
+
+@media(max-width:540px){
+  #dual-leaderboard{grid-template-columns:1fr!important}
+  .rl-card{padding:14px;gap:12px}
+  .rl-card-value{font-size:18px}
+}
 </style>
 </head>
 <body>
@@ -315,55 +337,84 @@ tbody tr:hover td{background:oklch(0.72 0.22 295/0.04)}
 
 <!-- Session Windows Modal -->
 <div class="modal-backdrop" id="windows-modal">
-  <div class="modal" style="max-width:680px">
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px">
+  <div class="modal" style="max-width:780px">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:20px">
       <div>
-        <h3 id="windows-title">Session Windows</h3>
-        <p style="font-size:12px;color:var(--muted-foreground);margin-top:2px" id="windows-sub">Token usage by team member per time window</p>
+        <h3 id="windows-title">Usage</h3>
+        <p style="font-size:12px;color:var(--muted-foreground);margin-top:2px" id="windows-sub">Session &amp; weekly limit tracking</p>
       </div>
-      <button class="btn-ghost" onclick="closeWindows()">Close</button>
+      <button class="btn-ghost" onclick="closeWindows()" style="flex-shrink:0">Close</button>
     </div>
 
-    <!-- Rate limit status cards (shown when data available) -->
-    <div id="rate-limits-section" style="display:none;margin-bottom:20px">
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px">
-        <!-- Session card -->
-        <div style="background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:14px">
-          <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--muted-foreground);margin-bottom:6px">Current Session</div>
-          <div style="font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:600" id="session-pct-label">—</div>
-          <div style="font-size:11px;color:var(--muted-foreground);margin-top:2px">Resets in <span id="session-countdown" style="color:var(--foreground);font-weight:500">—</span></div>
-          <div class="limit-bar-track" style="margin-top:8px"><div class="limit-bar-fill" id="session-bar-fill" style="width:0%;background:oklch(0.72 0.22 295)"></div></div>
+    <!-- Rate limit ring cards -->
+    <div id="rate-limits-section" style="display:none;margin-bottom:24px">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div class="rl-card">
+          <div class="rl-ring-wrap">
+            <svg viewBox="0 0 36 36" style="width:80px;height:80px;transform:rotate(-90deg)">
+              <circle cx="18" cy="18" r="15.9" fill="none" stroke="oklch(0.235 0.03 270)" stroke-width="2.5"/>
+              <circle id="session-ring-fill" cx="18" cy="18" r="15.9" fill="none" stroke="#a78bfa" stroke-width="2.5" stroke-dasharray="0 100" stroke-linecap="round"/>
+            </svg>
+            <span id="session-pct-center" class="rl-ring-label">—</span>
+          </div>
+          <div class="rl-info">
+            <div class="rl-card-title">Current Session</div>
+            <div class="rl-card-value" id="session-pct-label">—</div>
+            <div class="rl-card-sub">Resets in</div>
+            <div style="font-size:13px;font-weight:600;color:var(--foreground)" id="session-countdown">—</div>
+          </div>
         </div>
-        <!-- Weekly card -->
-        <div style="background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:14px">
-          <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--muted-foreground);margin-bottom:6px">Weekly Limit</div>
-          <div style="font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:600" id="weekly-pct-label">—</div>
-          <div style="font-size:11px;color:var(--muted-foreground);margin-top:2px">Resets <span id="weekly-reset-label" style="color:var(--foreground);font-weight:500">—</span></div>
-          <div class="limit-bar-track" style="margin-top:8px"><div class="limit-bar-fill" id="weekly-bar-fill" style="width:0%;background:oklch(0.78 0.16 200)"></div></div>
+        <div class="rl-card">
+          <div class="rl-ring-wrap">
+            <svg viewBox="0 0 36 36" style="width:80px;height:80px;transform:rotate(-90deg)">
+              <circle cx="18" cy="18" r="15.9" fill="none" stroke="oklch(0.235 0.03 270)" stroke-width="2.5"/>
+              <circle id="weekly-ring-fill" cx="18" cy="18" r="15.9" fill="none" stroke="#34d399" stroke-width="2.5" stroke-dasharray="0 100" stroke-linecap="round"/>
+            </svg>
+            <span id="weekly-pct-center" class="rl-ring-label">—</span>
+          </div>
+          <div class="rl-info">
+            <div class="rl-card-title">Weekly Limit</div>
+            <div class="rl-card-value" id="weekly-pct-label">—</div>
+            <div class="rl-card-sub">Resets <span id="weekly-reset-label" style="color:var(--foreground);font-weight:500">—</span></div>
+            <div class="rl-card-sub">In <span id="weekly-countdown" style="color:var(--foreground);font-weight:500">—</span></div>
+          </div>
         </div>
-      </div>
-      <!-- Tab selector -->
-      <div style="display:flex;gap:6px;flex-wrap:wrap">
-        <button class="window-btn active" data-view="session" onclick="setWindowView('session')">This Session</button>
-        <button class="window-btn" data-view="weekly" onclick="setWindowView('weekly')">This Week</button>
-        <button class="window-btn" data-view="custom" onclick="setWindowView('custom')">Custom</button>
       </div>
     </div>
 
-    <!-- Custom window selector (shown when no rate limits or custom tab) -->
+    <!-- Dual columns: session + weekly -->
+    <div id="dual-leaderboard" style="display:none;grid-template-columns:1fr 1fr;gap:16px">
+      <div class="dual-col">
+        <div class="col-section-label">Session Share by Member</div>
+        <div class="col-since" id="session-since">—</div>
+        <div style="display:flex;justify-content:center;margin:14px 0 8px">
+          <canvas id="session-donut" width="160" height="160" style="max-width:160px"></canvas>
+        </div>
+        <div id="session-legend" style="margin-bottom:16px"></div>
+        <div class="col-section-label" style="margin-top:4px">Session Token Leaderboard</div>
+        <div id="session-lb"></div>
+      </div>
+      <div class="dual-col">
+        <div class="col-section-label">Weekly Share by Member</div>
+        <div class="col-since" id="weekly-since">—</div>
+        <div style="display:flex;justify-content:center;margin:14px 0 8px">
+          <canvas id="weekly-donut" width="160" height="160" style="max-width:160px"></canvas>
+        </div>
+        <div id="weekly-legend" style="margin-bottom:16px"></div>
+        <div class="col-section-label" style="margin-top:4px">Weekly Token Leaderboard</div>
+        <div id="weekly-lb"></div>
+      </div>
+    </div>
+
+    <!-- Custom window selector (no rate limits fallback) -->
     <div id="custom-window-selector" style="display:none;gap:6px;margin-bottom:16px;flex-wrap:wrap">
       <button class="window-btn active" data-hours="5" onclick="setWindowHours(5)">Last 5h</button>
       <button class="window-btn" data-hours="24" onclick="setWindowHours(24)">Last 24h</button>
       <button class="window-btn" data-hours="168" onclick="setWindowHours(168)">Last 7 days</button>
     </div>
 
-    <!-- Limit progress bar (custom mode) -->
     <div id="window-limit-bar" style="display:none;margin-bottom:16px"></div>
-
-    <!-- Leaderboard -->
-    <div id="window-leaderboard">
-      <div style="color:var(--muted-foreground);font-size:13px;text-align:center;padding:24px">Loading…</div>
-    </div>
+    <div id="window-leaderboard"></div>
 
     <div style="margin-top:16px;font-size:11px;color:var(--muted-foreground)">Only counts usage from devices that have synced hourly data to this server.</div>
   </div>
@@ -584,8 +635,11 @@ async function saveLimits(){
 }
 
 // ── Session Windows ──
-let windowsTeamId=null, windowsTeam=null, currentWindowHours=5, currentWindowView='session';
+let windowsTeamId=null, windowsTeam=null, currentWindowHours=5;
 let limitsData=null, countdownTimer=null;
+let sessionChart=null, weeklyChart=null;
+
+const PALETTE=['#a78bfa','#34d399','#60a5fa','#fbbf24','#f87171','#38bdf8','#e879f9','#a3e635'];
 
 function fmt(n){n=n||0;if(n>=1e9)return(n/1e9).toFixed(2)+'B';if(n>=1e6)return(n/1e6).toFixed(2)+'M';if(n>=1e3)return(n/1e3).toFixed(1)+'K';return n.toLocaleString()}
 
@@ -593,9 +647,11 @@ function fmtCountdown(isoStr){
   if(!isoStr)return'—';
   const diff=new Date(isoStr)-new Date();
   if(diff<=0)return'resetting…';
-  const h=Math.floor(diff/3600000);
+  const d=Math.floor(diff/86400000);
+  const h=Math.floor((diff%86400000)/3600000);
   const m=Math.floor((diff%3600000)/60000);
   const s=Math.floor((diff%60000)/1000);
+  if(d>0)return d+'d '+h+'h '+m+'m';
   if(h>0)return h+'h '+m+'m';
   if(m>0)return m+'m '+s+'s';
   return s+'s';
@@ -610,17 +666,95 @@ function fmtResetDay(isoStr){
   return days[d.getDay()]+' '+hh+':'+mm;
 }
 
-function barColor(pct){return pct>=90?'oklch(0.68 0.22 25)':pct>=70?'oklch(0.82 0.16 80)':'oklch(0.72 0.22 295)';}
+function fmtSince(isoStr){
+  if(!isoStr)return'—';
+  const d=new Date(isoStr);
+  const now=new Date();
+  const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  if(d.toDateString()===now.toDateString())
+    return'Since '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+' today';
+  return'Since '+days[d.getDay()]+' '+d.getDate()+' '+months[d.getMonth()];
+}
+
+function setRing(fillId, pct, color){
+  const el=document.getElementById(fillId);if(!el)return;
+  const p=Math.min(Math.max(pct,0),100);
+  el.setAttribute('stroke',color);
+  el.setAttribute('stroke-dasharray',p.toFixed(2)+' '+(100-p).toFixed(2));
+}
+
+function ringColor(pct){return pct>=90?'#f87171':pct>=70?'#fbbf24':'#a78bfa';}
+function weeklyRingColor(pct){return pct>=90?'#f87171':pct>=70?'#fbbf24':'#34d399';}
 
 function updateCountdowns(){
   if(!limitsData||!limitsData.rate_limits)return;
   const rl=limitsData.rate_limits;
   if(rl.session_resets_at)document.getElementById('session-countdown').textContent=fmtCountdown(rl.session_resets_at);
+  if(rl.weekly_resets_at)document.getElementById('weekly-countdown').textContent=fmtCountdown(rl.weekly_resets_at);
+}
+
+function renderDonut(canvasId, users, oldChart){
+  const canvas=document.getElementById(canvasId);if(!canvas)return null;
+  if(oldChart)oldChart.destroy();
+  if(!users||!users.length)return null;
+  return new Chart(canvas.getContext('2d'),{
+    type:'doughnut',
+    data:{
+      labels:users.map(u=>u.name||u.email),
+      datasets:[{
+        data:users.map(u=>u.total_tokens||0),
+        backgroundColor:users.map((_,i)=>PALETTE[i%PALETTE.length]),
+        borderWidth:0,hoverOffset:6,
+      }]
+    },
+    options:{
+      cutout:'72%',
+      plugins:{legend:{display:false},tooltip:{callbacks:{
+        label:ctx=>' '+fmt(ctx.raw)+' ('+((ctx.raw/(ctx.dataset.data.reduce((a,b)=>a+b,0)||1))*100).toFixed(1)+'%)'
+      }}},
+      animation:{duration:500},
+    }
+  });
+}
+
+function renderLegend(containerId, users, total){
+  const el=document.getElementById(containerId);if(!el)return;
+  if(!users||!users.length){el.innerHTML='';return;}
+  el.innerHTML=users.map((u,i)=>{
+    const col=PALETTE[i%PALETTE.length];
+    const pct=total>0?((u.total_tokens||0)/total*100).toFixed(1):'0.0';
+    return`<div style="display:flex;align-items:center;gap:8px;padding:3px 0">
+      <span style="width:10px;height:10px;border-radius:3px;background:${col};flex-shrink:0;display:inline-block"></span>
+      <span style="font-size:12px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(u.name||u.email)}</span>
+      <span style="font-size:11px;color:var(--muted-foreground);font-family:'JetBrains Mono',monospace;flex-shrink:0">${pct}%&thinsp;·&thinsp;${fmt(u.total_tokens)}</span>
+    </div>`;
+  }).join('');
+}
+
+function renderColumnLeaderboard(containerId, users){
+  const el=document.getElementById(containerId);if(!el)return;
+  if(!users||!users.length){el.innerHTML='<div style="color:var(--muted-foreground);font-size:12px;padding:10px 0">No data</div>';return;}
+  const maxTok=users[0].total_tokens||1;
+  el.innerHTML=users.map((u,i)=>{
+    const col=PALETTE[i%PALETTE.length];
+    const barPct=((u.total_tokens||0)/maxTok*100).toFixed(1);
+    return`<div style="padding:8px 0;border-bottom:1px solid oklch(0.30 0.03 270/0.4)">
+      <div style="display:flex;align-items:center;gap:7px;margin-bottom:5px">
+        <span class="rank-number" style="background:${col}20;color:${col}">${i+1}</span>
+        ${userAvatar(u,22)}
+        <span style="font-size:12px;font-weight:500;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(u.name||u.email)}</span>
+        <span style="font-size:12px;font-family:'JetBrains Mono',monospace;flex-shrink:0">${fmt(u.total_tokens)}</span>
+      </div>
+      <div style="height:4px;border-radius:2px;background:var(--surface-2)">
+        <div style="height:100%;width:${barPct}%;background:${col};border-radius:2px;transition:width .4s"></div>
+      </div>
+    </div>`;
+  }).join('');
 }
 
 async function openWindows(teamId){
-  windowsTeamId=teamId;
-  currentWindowHours=5;
+  windowsTeamId=teamId;currentWindowHours=5;
   document.getElementById('windows-modal').classList.add('open');
   await loadLimitsUsage();
 }
@@ -629,19 +763,8 @@ function closeWindows(){
   document.getElementById('windows-modal').classList.remove('open');
   windowsTeamId=null;windowsTeam=null;limitsData=null;
   if(countdownTimer){clearInterval(countdownTimer);countdownTimer=null;}
-}
-
-async function setWindowView(view){
-  currentWindowView=view;
-  document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));
-  const customSel=document.getElementById('custom-window-selector');
-  customSel.style.display=view==='custom'?'flex':'none';
-  document.getElementById('window-limit-bar').style.display='none';
-  if(view==='session'||view==='weekly'){
-    renderLimitsLeaderboard(view);
-  } else {
-    await loadWindowData();
-  }
+  if(sessionChart){sessionChart.destroy();sessionChart=null;}
+  if(weeklyChart){weeklyChart.destroy();weeklyChart=null;}
 }
 
 async function setWindowHours(h){
@@ -653,7 +776,6 @@ async function setWindowHours(h){
 async function loadLimitsUsage(){
   if(!windowsTeamId)return;
   document.getElementById('window-leaderboard').innerHTML='<div style="color:var(--muted-foreground);font-size:13px;text-align:center;padding:24px">Loading…</div>';
-
   try{
     const r=await fetch('/api/teams/'+windowsTeamId+'/limits-usage');
     limitsData=await r.json();
@@ -663,53 +785,53 @@ async function loadLimitsUsage(){
 
     const rl=limitsData.rate_limits;
     const rlSection=document.getElementById('rate-limits-section');
+    const dualLb=document.getElementById('dual-leaderboard');
     const customSel=document.getElementById('custom-window-selector');
 
     if(rl){
-      rlSection.style.display='';
-      customSel.style.display='none';
+      rlSection.style.display='';dualLb.style.display='grid';
+      customSel.style.display='none';document.getElementById('window-leaderboard').innerHTML='';
 
-      // Session card
       const sPct=rl.session_utilization!=null?rl.session_utilization:0;
+      setRing('session-ring-fill',sPct,ringColor(sPct));
+      document.getElementById('session-pct-center').textContent=sPct.toFixed(1)+'%';
       document.getElementById('session-pct-label').textContent=sPct.toFixed(1)+'% used';
       document.getElementById('session-countdown').textContent=fmtCountdown(rl.session_resets_at);
-      document.getElementById('session-bar-fill').style.width=Math.min(sPct,100)+'%';
-      document.getElementById('session-bar-fill').style.background=barColor(sPct);
 
-      // Weekly card
       const wPct=rl.weekly_utilization!=null?rl.weekly_utilization:0;
+      setRing('weekly-ring-fill',wPct,weeklyRingColor(wPct));
+      document.getElementById('weekly-pct-center').textContent=wPct.toFixed(1)+'%';
       document.getElementById('weekly-pct-label').textContent=wPct.toFixed(1)+'% used';
       document.getElementById('weekly-reset-label').textContent=fmtResetDay(rl.weekly_resets_at);
-      document.getElementById('weekly-bar-fill').style.width=Math.min(wPct,100)+'%';
-      document.getElementById('weekly-bar-fill').style.background=barColor(wPct);
+      document.getElementById('weekly-countdown').textContent=fmtCountdown(rl.weekly_resets_at);
 
-      // Set active tab and render
-      currentWindowView='session';
-      document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view==='session'));
+      const sUsers=limitsData.session_users||[];
+      const sessionStart=rl.session_resets_at?new Date(new Date(rl.session_resets_at).getTime()-5*3600000).toISOString():null;
+      document.getElementById('session-since').textContent=fmtSince(sessionStart);
+      const sTotal=sUsers.reduce((s,u)=>s+(u.total_tokens||0),0);
+      sessionChart=renderDonut('session-donut',sUsers,sessionChart);
+      renderLegend('session-legend',sUsers,sTotal);
+      renderColumnLeaderboard('session-lb',sUsers);
 
-      // Start countdown timer
+      const wUsers=limitsData.weekly_users||[];
+      const weeklyStart=rl.weekly_resets_at?new Date(new Date(rl.weekly_resets_at).getTime()-7*24*3600000).toISOString():null;
+      document.getElementById('weekly-since').textContent=fmtSince(weeklyStart);
+      const wTotal=wUsers.reduce((s,u)=>s+(u.total_tokens||0),0);
+      weeklyChart=renderDonut('weekly-donut',wUsers,weeklyChart);
+      renderLegend('weekly-legend',wUsers,wTotal);
+      renderColumnLeaderboard('weekly-lb',wUsers);
+
       if(countdownTimer)clearInterval(countdownTimer);
       countdownTimer=setInterval(updateCountdowns,1000);
-
-      renderLimitsLeaderboard('session');
-    } else {
-      // No rate limits data yet — fall back to custom window view
-      rlSection.style.display='none';
+    }else{
+      rlSection.style.display='none';dualLb.style.display='none';
       customSel.style.display='flex';
-      currentWindowView='custom';
-      document.getElementById('window-limit-bar').style.display='none';
       document.getElementById('windows-sub').textContent='No rate limit data yet. Devices need to sync with a valid token.';
       await loadWindowData();
     }
   }catch(e){
     document.getElementById('window-leaderboard').innerHTML='<div style="color:var(--muted-foreground);font-size:13px;text-align:center;padding:24px">Failed to load: '+esc(e.message)+'</div>';
   }
-}
-
-function renderLimitsLeaderboard(view){
-  const users=view==='session'?(limitsData&&limitsData.session_users||[]):(limitsData&&limitsData.weekly_users||[]);
-  const label=view==='session'?'this session':'this week';
-  renderLeaderboard(users,label);
 }
 
 async function loadWindowData(){
@@ -721,27 +843,22 @@ async function loadWindowData(){
     windowsTeam=d.team;
     const wLabel=currentWindowHours===5?'Last 5h':currentWindowHours===24?'Last 24h':'Last 7 days';
     if(!limitsData)document.getElementById('windows-title').textContent=esc(d.team.name)+' — '+wLabel;
-
-    // Limit bar
     const limit=currentWindowHours<=5?d.team.session_limit_tokens:d.team.weekly_limit_tokens;
     const limitBar=document.getElementById('window-limit-bar');
     if(limit>0){
       const pct=Math.min((d.window_total/limit)*100,100);
-      const bc=barColor(pct);
+      const bc=pct>=90?'#f87171':pct>=70?'#fbbf24':'#a78bfa';
       limitBar.style.display='';
       limitBar.innerHTML=`<div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px">
         <span style="color:var(--muted-foreground)">Account limit (${wLabel})</span>
         <span style="font-family:'JetBrains Mono',monospace">${fmt(d.window_total)} / ${fmt(limit)} <span style="color:${bc}">(${pct.toFixed(1)}%)</span></span>
-      </div>
-      <div class="limit-bar-track"><div class="limit-bar-fill" style="width:${pct}%;background:${bc}"></div></div>`;
+      </div><div class="limit-bar-track"><div class="limit-bar-fill" style="width:${pct}%;background:${bc}"></div></div>`;
     }else{limitBar.style.display='none';}
-
-    renderLeaderboard(d.users, wLabel.toLowerCase(), d.window_total);
+    renderLeaderboard(d.users,wLabel.toLowerCase(),d.window_total);
   }catch(e){document.getElementById('window-leaderboard').innerHTML='<div style="color:var(--muted-foreground);font-size:13px;text-align:center;padding:24px">Failed to load: '+esc(e.message)+'</div>';}
 }
 
 function renderLeaderboard(users, windowLabel, windowTotal){
-  const COLORS=['oklch(0.72 0.22 295)','oklch(0.78 0.16 200)','oklch(0.78 0.17 155)','oklch(0.82 0.16 80)','oklch(0.68 0.22 25)','oklch(0.75 0.18 240)'];
   const total=windowTotal||users.reduce((s,u)=>s+(u.total_tokens||0),0);
   if(!users||!users.length){
     document.getElementById('window-leaderboard').innerHTML='<div style="color:var(--muted-foreground);font-size:13px;text-align:center;padding:24px">No usage data for '+esc(windowLabel)+'. Devices need to sync.</div>';
@@ -749,12 +866,12 @@ function renderLeaderboard(users, windowLabel, windowTotal){
   }
   const maxTok=users[0].total_tokens||1;
   document.getElementById('window-leaderboard').innerHTML=users.map((u,i)=>{
-    const col=COLORS[i%COLORS.length];
+    const col=PALETTE[i%PALETTE.length];
     const barPct=maxTok>0?((u.total_tokens||0)/maxTok)*100:0;
     const sharePct=total>0?(((u.total_tokens||0)/total)*100).toFixed(1):'0.0';
     return`<div style="padding:10px 0;border-bottom:1px solid oklch(0.30 0.03 270/0.5)">
       <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
-        <span class="rank-number" style="background:${col}22;color:${col}">${i+1}</span>
+        <span class="rank-number" style="background:${col}20;color:${col}">${i+1}</span>
         ${userAvatar(u,28)}
         <div style="flex:1;min-width:0">
           <div style="font-size:13px;font-weight:500">${esc(u.name||u.email)}</div>
