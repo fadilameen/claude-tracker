@@ -424,13 +424,9 @@ tbody tr:hover td{background:oklch(0.72 0.22 295/0.04)}
     <span style="font-size:13px;font-weight:600;color:var(--foreground)">My Usage</span>
     <div class="header-right">
       <span id="data-ts" style="font-size:11px;color:var(--muted-foreground)"></span>
-      <button class="header-sync" id="fetch-btn" onclick="triggerFetchDevices()" title="Request all your devices to sync now">
-        <svg id="fetch-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="8 17 12 21 16 17"/><line x1="12" y1="3" x2="12" y2="21"/></svg>
-        <span id="fetch-label">Fetch</span>
-      </button>
-      <button class="header-sync" id="rescan-btn" onclick="triggerRescan()">
-        <svg id="sync-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
-        <span id="sync-label">Rescan</span>
+      <button class="header-sync" id="fetch-btn" onclick="triggerFetchDevices()" title="Tell all devices to sync now, then refresh">
+        <svg id="fetch-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+        <span id="fetch-label">Sync</span>
       </button>
     </div>
   </header>
@@ -1367,16 +1363,6 @@ async function triggerFetchDevices(){
   }catch(e){lbl.textContent='Failed';btn.disabled=false;}
 }
 
-// ── Rescan ──
-async function triggerRescan(){
-  const btn=document.getElementById('rescan-btn');const lbl=document.getElementById('sync-label');
-  btn.classList.add('scanning');lbl.textContent='Loading…';
-  try{
-    await loadData();
-    lbl.textContent='Rescan';
-  }catch(e){lbl.textContent='Failed';console.error(e);setTimeout(()=>{lbl.textContent='Rescan';},2500);}
-  btn.classList.remove('scanning');
-}
 function setDataTs(iso){
   const el=document.getElementById('data-ts');if(!el||!iso)return;
   const d=new Date(iso);
