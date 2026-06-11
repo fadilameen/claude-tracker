@@ -3,6 +3,7 @@
 const express = require('express');
 const path = require('path');
 const { requireAuth } = require('../middleware/auth');
+const { getDb } = require('../db/database');
 
 const router = express.Router();
 
@@ -45,6 +46,58 @@ router.post('/rescan', requireAuth, (req, res) => {
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
+});
+
+// GET /api/usage/my-data — current user's data from SQLite (synced from their devices)
+router.get('/my-data', requireAuth, (req, res) => {
+  const db = getDb();
+  const userId = req.user.id;
+
+  const deviceIds = db.prepare('SELECT id FROM devices WHERE user_id = ? AND is_active = 1').all(userId).map(d => d.id);
+
+  if (!deviceIds.length) {
+    return res.json({ all_models: [], daily_by_model: [], hourly_by_model: [], sessions_all: [], generated_at: new Date().toISOString() });
+  }
+
+  const ph = deviceIds.map(() => '?').join(',');
+
+  const all_models = db.prepare(`
+    SELECT DISTINCT model FROM usage_reports WHERE device_id IN (${ph})
+    UNION SELECT DISTINCT model FROM hourly_reports WHERE device_id IN (${ph})
+    ORDER BY model
+  `).all(...deviceIds, ...deviceIds).map(r => r.model).filter(m => m !== '<synthetic>');
+
+  const daily_by_model = db.prepare(`
+    SELECT date AS day, model,
+      SUM(input_tokens) AS input, SUM(output_tokens) AS output,
+      SUM(cache_read_tokens) AS cache_read, SUM(cache_creation_tokens) AS cache_creation,
+      SUM(cache_creation_1h_tokens) AS cache_creation_1h, SUM(api_calls) AS turns
+    FROM usage_reports WHERE device_id IN (${ph})
+    GROUP BY date, model ORDER BY date ASC, model
+  `).all(...deviceIds);
+
+  const hourly_by_model = db.prepare(`
+    SELECT hour_slot, model,
+      SUM(input_tokens) AS input, SUM(output_tokens) AS output,
+      SUM(cache_read_tokens) AS cache_read, SUM(cache_creation_tokens) AS cache_creation,
+      SUM(cache_creation_1h_tokens) AS cache_creation_1h, SUM(api_calls) AS turns
+    FROM hourly_reports WHERE device_id IN (${ph})
+    GROUP BY hour_slot, model ORDER BY hour_slot ASC
+  `).all(...deviceIds);
+
+  const sessions_all = db.prepare(`
+    SELECT sw.id AS session_id, d.device_name AS project, '' AS branch, sw.model,
+      sw.window_start AS first, sw.window_end AS last,
+      substr(sw.window_end, 1, 10) AS last_date,
+      CAST((julianday(sw.window_end) - julianday(sw.window_start)) * 24 * 60 AS INTEGER) AS duration_min,
+      sw.api_calls AS turns, sw.input_tokens AS input, sw.output_tokens AS output,
+      sw.cache_read_tokens AS cache_read, sw.cache_creation_tokens AS cache_creation,
+      sw.cache_creation_1h_tokens AS cache_creation_1h
+    FROM session_windows sw JOIN devices d ON sw.device_id = d.id
+    WHERE sw.device_id IN (${ph}) ORDER BY sw.window_start DESC
+  `).all(...deviceIds);
+
+  res.json({ all_models, daily_by_model, hourly_by_model, sessions_all, generated_at: new Date().toISOString() });
 });
 
 // GET /api/usage/rate-limits — fetch live rate limits from Anthropic using server machine credentials
