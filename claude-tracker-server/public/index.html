@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Claude Tracker — Sign In</title>
+<title>Sign in — Claude Tracker</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
 <style>
 :root{
   --background:oklch(0.16 0.02 270);
@@ -16,11 +16,9 @@
   --muted-foreground:oklch(0.68 0.03 270);
   --primary:oklch(0.72 0.22 295);
   --accent:oklch(0.78 0.16 200);
-  --success:oklch(0.78 0.17 155);
   --border:oklch(0.30 0.03 270);
   --gradient-primary:linear-gradient(135deg,oklch(0.72 0.22 295),oklch(0.78 0.16 200));
   --gradient-surface:linear-gradient(180deg,oklch(0.22 0.03 270),oklch(0.18 0.025 270));
-  --shadow-card:0 1px 0 0 oklch(1 0 0/0.05) inset,0 8px 24px -12px oklch(0 0 0/0.6);
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
@@ -29,247 +27,84 @@ body{
   color:var(--foreground);
   font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;
   font-size:14px;line-height:1.5;
-  min-height:100vh;display:flex;align-items:stretch;
-  -webkit-font-smoothing:antialiased;
-  position:relative;overflow-x:hidden;
-}
-h1,h2,h3{font-family:'Space Grotesk',sans-serif;letter-spacing:-0.02em}
-
-/* Dual radial gradient background + grid */
-body::before{
-  content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
-  background:
-    radial-gradient(circle at 20% 30%, oklch(0.72 0.22 295/0.25) 0%, transparent 55%),
-    radial-gradient(circle at 80% 75%, oklch(0.78 0.16 200/0.18) 0%, transparent 50%);
-}
-body::after{
-  content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
-  background-image:
-    linear-gradient(oklch(0.72 0.22 295/0.05) 1px, transparent 1px),
-    linear-gradient(90deg, oklch(0.72 0.22 295/0.05) 1px, transparent 1px);
-  background-size:48px 48px;
-}
-
-/* Two-column layout */
-.layout{
-  position:relative;z-index:1;
-  display:grid;width:100%;min-height:100vh;
-  max-width:1100px;margin:0 auto;
-}
-@media(min-width:800px){.layout{grid-template-columns:1fr 420px}}
-
-/* ── Left brand panel ── */
-.brand{
-  display:flex;flex-direction:column;justify-content:center;
-  padding:60px 56px;
-  border-right:1px solid var(--border);
-  position:relative;overflow:hidden;
-}
-@media(max-width:799px){.brand{display:none}}
-.brand-badge{
-  display:inline-flex;align-items:center;gap:6px;
-  width:fit-content;margin-bottom:32px;
-  background:oklch(0.78 0.17 155/0.1);color:var(--success);
-  border:1px solid oklch(0.78 0.17 155/0.25);
-  padding:4px 14px;border-radius:20px;font-size:12px;font-weight:600;
-}
-.badge-dot{width:6px;height:6px;border-radius:50%;background:var(--success);animation:pulse 2s infinite}
-@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
-.brand h1{font-size:40px;font-weight:700;line-height:1.18;margin-bottom:20px}
-.brand h1 .gradient-text{background:var(--gradient-primary);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
-.brand-desc{color:var(--muted-foreground);font-size:16px;line-height:1.7;max-width:440px;margin-bottom:48px}
-.features{display:flex;flex-direction:column;gap:20px}
-.feature{display:flex;align-items:flex-start;gap:14px}
-.feature-icon{
-  width:36px;height:36px;border-radius:10px;flex-shrink:0;
+  min-height:100vh;
   display:flex;align-items:center;justify-content:center;
+  padding:24px;
+  -webkit-font-smoothing:antialiased;
 }
-.fi-primary{background:oklch(0.72 0.22 295/0.15);color:var(--primary)}
-.fi-accent{background:oklch(0.78 0.16 200/0.12);color:var(--accent)}
-.fi-success{background:oklch(0.78 0.17 155/0.12);color:var(--success)}
-.feature-title{font-size:14px;font-weight:600;margin-bottom:2px}
-.feature-desc{font-size:13px;color:var(--muted-foreground);line-height:1.5}
 
-/* ── Right sign-in panel ── */
-.signin-panel{
-  display:flex;flex-direction:column;justify-content:center;
-  padding:40px 32px;
-}
-@media(min-width:800px){.signin-panel{padding:60px 48px}}
-
-/* Card */
 .signin-card{
-  position:relative;
+  width:100%;max-width:360px;
   background:var(--gradient-surface);
   border:1px solid var(--border);
-  border-radius:20px;
-  padding:36px;
-  box-shadow:var(--shadow-card);
-}
-/* Gradient top line */
-.signin-card::before{
-  content:'';
-  position:absolute;inset-x:32px;top:-1px;height:1px;
-  background:linear-gradient(90deg,transparent,oklch(0.72 0.22 295/0.6),oklch(0.78 0.16 200/0.5),transparent);
-  border-radius:1px;
+  border-radius:16px;
+  padding:32px;
+  box-shadow:0 1px 0 0 oklch(1 0 0/0.05) inset,0 8px 24px -12px oklch(0 0 0/0.6);
 }
 
-/* Logo in card */
-.card-logo{display:flex;align-items:center;gap:10px;margin-bottom:32px}
+.card-logo{display:flex;align-items:center;gap:10px;margin-bottom:24px}
 .card-logo-mark{
-  width:38px;height:38px;border-radius:12px;
+  width:34px;height:34px;border-radius:10px;
   background:var(--gradient-primary);
-  box-shadow:0 4px 16px oklch(0.72 0.22 295/0.4);
   display:flex;align-items:center;justify-content:center;
 }
-.card-logo-name{font-family:'Space Grotesk',sans-serif;font-size:17px;font-weight:700}
+.card-logo-name{font-family:'Space Grotesk',sans-serif;font-size:16px;font-weight:700}
 
-/* Heading */
-.card-heading{font-size:20px;font-weight:700;margin-bottom:6px}
-.card-sub{font-size:13px;color:var(--muted-foreground);margin-bottom:28px}
+.card-heading{font-family:'Space Grotesk',sans-serif;font-size:18px;font-weight:600;margin-bottom:4px}
+.card-sub{font-size:13px;color:var(--muted-foreground);margin-bottom:24px}
 
-/* Google button */
 .btn-google{
   display:flex;align-items:center;justify-content:center;gap:10px;width:100%;
   background:var(--surface-2);
   border:1px solid oklch(0.35 0.04 270);
-  color:var(--foreground);padding:12px 20px;border-radius:12px;
-  font-size:14px;font-weight:600;font-family:'Space Grotesk',sans-serif;
-  text-decoration:none;cursor:pointer;transition:all .2s;
-  box-shadow:0 1px 0 oklch(1 0 0/0.04) inset;
+  color:var(--foreground);padding:11px 20px;border-radius:10px;
+  font-size:14px;font-weight:500;font-family:inherit;
+  text-decoration:none;cursor:pointer;transition:border-color .15s,background .15s;
 }
-.btn-google:hover{
-  background:oklch(0.72 0.22 295/0.08);
-  border-color:oklch(0.72 0.22 295/0.45);
-  box-shadow:0 0 0 1px oklch(0.72 0.22 295/0.25),0 2px 8px oklch(0.72 0.22 295/0.15);
-  transform:translateY(-1px);
-}
-.btn-google:active{transform:translateY(0)}
+.btn-google:hover{background:oklch(0.26 0.03 270);border-color:oklch(0.42 0.04 270)}
 
-/* Divider */
-.divider{display:flex;align-items:center;gap:12px;margin:20px 0}
-.divider::before,.divider::after{content:'';flex:1;height:1px;background:var(--border)}
-.divider span{font-size:10px;color:oklch(0.50 0.03 270);font-weight:700;text-transform:uppercase;letter-spacing:.1em}
+.card-footer{margin-top:20px;font-size:12px;color:var(--muted-foreground);line-height:1.6}
 
-/* SSO buttons */
-.sso-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.btn-sso{
-  display:flex;align-items:center;justify-content:center;gap:8px;
-  background:var(--surface);border:1px solid var(--border);
-  color:var(--muted-foreground);padding:9px 12px;border-radius:10px;
-  font-size:12px;font-weight:500;font-family:inherit;
-  cursor:pointer;text-decoration:none;transition:all .15s;
-}
-.btn-sso:hover{color:var(--foreground);border-color:oklch(0.40 0.04 270);background:var(--surface-2)}
-
-/* Footer */
-.card-footer{
-  margin-top:28px;text-align:center;font-size:11px;color:oklch(0.50 0.03 270);line-height:1.8;
-}
-.card-footer a{color:var(--muted-foreground);text-decoration:none}
-.card-footer a:hover{color:var(--foreground)}
-
-/* Error */
 .error-msg{
-  display:none;margin-top:14px;padding:10px 14px;border-radius:10px;
+  display:none;margin-top:14px;padding:9px 12px;border-radius:8px;
   background:oklch(0.68 0.22 25/0.08);border:1px solid oklch(0.68 0.22 25/0.3);
-  color:oklch(0.68 0.22 25);font-size:13px;text-align:center;
+  color:oklch(0.68 0.22 25);font-size:13px;
 }
 </style>
 </head>
 <body>
-<div class="layout">
 
-  <!-- Left brand panel -->
-  <div class="brand">
-    <div class="brand-badge">
-      <span class="badge-dot"></span>
-      Now tracking Opus 4.8 &amp; Fable 5
+<div class="signin-card">
+  <div class="card-logo">
+    <div class="card-logo-mark">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="oklch(0.13 0.02 270)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
     </div>
-    <h1>Token-level<br>visibility for your<br><span class="gradient-text">Claude Code</span> team</h1>
-    <p class="brand-desc">Track token consumption, cost, and session activity across every engineer and device — all from a single dashboard.</p>
-    <div class="features">
-      <div class="feature">
-        <div class="feature-icon fi-primary">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
-        </div>
-        <div>
-          <div class="feature-title">Real-time analytics</div>
-          <div class="feature-desc">Daily &amp; hourly token breakdowns by model, project, and branch</div>
-        </div>
-      </div>
-      <div class="feature">
-        <div class="feature-icon fi-accent">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-        </div>
-        <div>
-          <div class="feature-title">Accurate cost estimates</div>
-          <div class="feature-desc">Per-model pricing with 5m and 1h cache split — matches ccusage</div>
-        </div>
-      </div>
-      <div class="feature">
-        <div class="feature-icon fi-success">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-        </div>
-        <div>
-          <div class="feature-title">Admin controls</div>
-          <div class="feature-desc">Team-wide overview, device management, and CSV export</div>
-        </div>
-      </div>
-    </div>
+    <span class="card-logo-name">Claude Tracker</span>
   </div>
 
-  <!-- Right sign-in panel -->
-  <div class="signin-panel">
-    <div class="signin-card">
+  <div class="card-heading">Sign in</div>
+  <div class="card-sub">Track Claude Code token usage across the team.</div>
 
-      <div class="card-logo">
-        <div class="card-logo-mark">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="oklch(0.13 0.02 270)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-        </div>
-        <span class="card-logo-name">Claude Tracker</span>
-      </div>
+  <a href="/auth/google" class="btn-google">
+    <svg width="17" height="17" viewBox="0 0 48 48">
+      <path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.2l6.7-6.7C35.9 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.8 6C12.4 13.4 17.8 9.5 24 9.5z"/>
+      <path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v8.6h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.1z"/>
+      <path fill="#FBBC05" d="M10.5 28.7A14.9 14.9 0 0 1 9.5 24c0-1.6.3-3.2.8-4.7L2.5 13.3A23.9 23.9 0 0 0 0 24c0 3.8.9 7.4 2.5 10.7l8-6z"/>
+      <path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.8 2.3-8.4 2.3-6.2 0-11.5-4.2-13.4-9.9l-7.9 6.1C6.5 42.5 14.6 48 24 48z"/>
+    </svg>
+    Continue with Google
+  </a>
 
-      <div class="card-heading">Sign in to continue</div>
-      <div class="card-sub">Use your account to access your usage dashboard</div>
+  <div class="error-msg" id="error-msg">Sign-in failed. Try again or contact your admin.</div>
 
-      <a href="/auth/google" class="btn-google">
-        <svg width="18" height="18" viewBox="0 0 48 48">
-          <path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.2l6.7-6.7C35.9 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.8 6C12.4 13.4 17.8 9.5 24 9.5z"/>
-          <path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v8.6h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.1z"/>
-          <path fill="#FBBC05" d="M10.5 28.7A14.9 14.9 0 0 1 9.5 24c0-1.6.3-3.2.8-4.7L2.5 13.3A23.9 23.9 0 0 0 0 24c0 3.8.9 7.4 2.5 10.7l8-6z"/>
-          <path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.8 2.3-8.4 2.3-6.2 0-11.5-4.2-13.4-9.9l-7.9 6.1C6.5 42.5 14.6 48 24 48z"/>
-        </svg>
-        Sign in with Google
-      </a>
-
-      <div class="divider"><span>or use sso</span></div>
-
-      <div class="sso-grid">
-        <a href="#" class="btn-sso" title="Okta SSO coming soon" onclick="return false">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-          Okta
-        </a>
-        <a href="#" class="btn-sso" title="Microsoft SSO coming soon" onclick="return false">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8"/><rect x="13" y="3" width="8" height="8"/><rect x="3" y="13" width="8" height="8"/><rect x="13" y="13" width="8" height="8"/></svg>
-          Microsoft
-        </a>
-      </div>
-
-      <div class="error-msg" id="error-msg">Authentication failed. Please try again.</div>
-
-      <div class="card-footer">
-        Access restricted to authorised team members.<br>
-        <a href="#">Terms of Service</a> · <a href="#">Privacy Policy</a>
-      </div>
-
-    </div>
+  <div class="card-footer">
+    Access is limited to approved team accounts. Contact your admin if you can't sign in.
   </div>
-
 </div>
+
 <script>
 if(new URLSearchParams(location.search).get('error')){
-  const m=document.getElementById('error-msg');m.style.display='block';
+  document.getElementById('error-msg').style.display='block';
 }
 </script>
 </body>
