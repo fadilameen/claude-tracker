@@ -177,6 +177,16 @@ function runUninstall() {
         await pollOnce();
         break;
       }
+      case 'poll-daemon': {
+        // Run pollOnce every 5s for 55s so cron-restart gives ~5s command latency
+        const { pollOnce: pd } = require('../lib/poller');
+        const end = Date.now() + 55000;
+        while (Date.now() < end) {
+          await pd();
+          if (Date.now() < end) await new Promise(r => setTimeout(r, 5000));
+        }
+        break;
+      }
       case 'status':
         await runStatus();
         break;
@@ -184,7 +194,7 @@ function runUninstall() {
         runUninstall();
         break;
       default:
-        console.log('Usage: claude-tracker <setup|sync|poll|status|uninstall>');
+        console.log('Usage: claude-tracker <setup|sync|poll|poll-daemon|status|uninstall>');
         process.exit(command ? 1 : 0);
     }
   } catch (err) {

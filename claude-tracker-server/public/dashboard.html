@@ -1353,13 +1353,17 @@ function exportProjectsCSV(){dlCSV('projects',['Project','Sessions','Turns','Inp
 // ── Fetch from devices ──
 async function triggerFetchDevices(){
   const btn=document.getElementById('fetch-btn');const lbl=document.getElementById('fetch-label');
-  btn.disabled=true;lbl.textContent='Requested…';
+  btn.disabled=true;lbl.textContent='Syncing…';
   try{
     const r=await fetch('/api/commands/sync-mine',{method:'POST'});
     const d=await r.json();
-    lbl.textContent=d.queued>0?`Sent (${d.queued})`:'No devices';
-    // poll for fresh data after ~15s (cron picks up within 1 min)
-    setTimeout(async()=>{await loadData();lbl.textContent='Fetch';btn.disabled=false;},15000);
+    if(!d.queued){lbl.textContent='No devices';btn.disabled=false;return;}
+    lbl.textContent='Waiting…';
+    // SSE data_updated fires when device reports — that already calls loadData()
+    // fallback: reset button after 30s if SSE never fires
+    if(window._fetchTimer)clearTimeout(window._fetchTimer);
+    window._fetchTimer=setTimeout(()=>{loadData();lbl.textContent='Sync';btn.disabled=false;},30000);
+    window._fetchCleanup=()=>{clearTimeout(window._fetchTimer);lbl.textContent='Sync';btn.disabled=false;};
   }catch(e){lbl.textContent='Failed';btn.disabled=false;}
 }
 
@@ -1528,7 +1532,7 @@ function scheduleAutoRefresh(){
 (function initSSE(){
   function connect(){
     const es=new EventSource('/api/events');
-    es.addEventListener('data_updated',()=>loadData());
+    es.addEventListener('data_updated',()=>{loadData();if(window._fetchCleanup){window._fetchCleanup();window._fetchCleanup=null;}});
     es.onerror=()=>{es.close();setTimeout(connect,5000);};
   }
   connect();
