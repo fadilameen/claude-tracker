@@ -3,307 +3,465 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Claude Tracker — Admin</title>
+<title>Admin — Claude Tracker</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <style>
-:root {
-  --bg:        #0d0d14;
-  --surface:   #13131e;
-  --surface-2: #191926;
-  --surface-3: #1e1e2e;
-  --border:    #252535;
-  --border-2:  #2e2e42;
-  --text:      #e2e2f0;
-  --muted:     #64648a;
-  --muted-2:   #4a4a6a;
-  --primary:   #7c3aed;
-  --primary-l: #8b5cf6;
-  --primary-d: rgba(124,58,237,.15);
-  --accent:    #0ea5e9;
-  --accent-d:  rgba(14,165,233,.15);
-  --success:   #22c55e;
-  --success-d: rgba(34,197,94,.15);
-  --warning:   #f59e0b;
-  --warning-d: rgba(245,158,11,.15);
-  --danger:    #ef4444;
-  --danger-d:  rgba(239,68,68,.15);
-  --r: 12px;
-  --r-sm: 8px;
+:root{
+  --background:oklch(0.16 0.02 270);
+  --foreground:oklch(0.96 0.01 260);
+  --surface:oklch(0.20 0.025 270);
+  --surface-2:oklch(0.235 0.03 270);
+  --muted-foreground:oklch(0.68 0.03 270);
+  --primary:oklch(0.72 0.22 295);
+  --accent:oklch(0.78 0.16 200);
+  --success:oklch(0.78 0.17 155);
+  --warning:oklch(0.82 0.16 80);
+  --destructive:oklch(0.68 0.22 25);
+  --border:oklch(0.30 0.03 270);
+  --gradient-primary:linear-gradient(135deg,oklch(0.72 0.22 295),oklch(0.78 0.16 200));
+  --gradient-surface:linear-gradient(180deg,oklch(0.22 0.03 270),oklch(0.18 0.025 270));
+  --gradient-glow:radial-gradient(circle at 70% 10%,oklch(0.72 0.22 295/0.20),transparent 55%);
+  --shadow-glow:0 10px 40px -10px oklch(0.72 0.22 295/0.4);
+  --shadow-card:0 1px 0 0 oklch(1 0 0/0.05) inset,0 8px 24px -12px oklch(0 0 0/0.6);
+  --radius:0.75rem;
 }
 *{box-sizing:border-box;margin:0;padding:0}
-body{background:var(--bg);color:var(--text);font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-size:14px;line-height:1.5;min-height:100vh}
-*{scrollbar-width:thin;scrollbar-color:var(--border-2) transparent}
-::-webkit-scrollbar{width:5px;height:5px}
-::-webkit-scrollbar-thumb{background:var(--border-2);border-radius:3px}
+html{height:100%}
+body{background:var(--background);background-image:var(--gradient-glow);background-attachment:fixed;color:var(--foreground);font-family:'Inter',sans-serif;font-size:14px;line-height:1.5;min-height:100vh;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4{font-family:'Space Grotesk',sans-serif;letter-spacing:-0.02em}
+*{scrollbar-width:thin;scrollbar-color:oklch(0.32 0.03 270) transparent}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-thumb{background:oklch(0.32 0.03 270);border-radius:6px}
 
-/* Nav */
-nav{
-  position:sticky;top:0;z-index:100;
-  background:rgba(13,13,20,.88);
-  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
-  border-bottom:1px solid var(--border);
-  padding:0 24px;height:56px;
-  display:flex;align-items:center;gap:14px;
-}
-.logo{display:flex;align-items:center;gap:9px;font-family:'Space Grotesk',sans-serif;font-size:15px;font-weight:700;color:var(--text);text-decoration:none;margin-right:auto}
-.logo-mark{width:28px;height:28px;border-radius:7px;background:linear-gradient(135deg,var(--primary),var(--accent));display:flex;align-items:center;justify-content:center;font-size:13px;box-shadow:0 0 12px rgba(124,58,237,.4)}
-.nav-badge{background:var(--warning-d);color:var(--warning);border:1px solid rgba(245,158,11,.3);padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600}
-.btn-ghost{background:transparent;border:1px solid var(--border-2);color:var(--muted);padding:5px 11px;border-radius:var(--r-sm);cursor:pointer;font-size:12px;font-family:inherit;transition:all .15s;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center;gap:5px}
-.btn-ghost:hover{color:var(--text);border-color:var(--primary-l);background:var(--primary-d)}
+.app{display:flex;min-height:100vh}
+.sidebar{display:none;width:240px;flex-shrink:0;flex-direction:column;border-right:1px solid var(--border);background:oklch(0.20 0.025 270/0.6);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);position:sticky;top:0;height:100vh;overflow-y:auto}
+@media(min-width:768px){.sidebar{display:flex}}
+.sb-logo{display:flex;align-items:center;gap:10px;padding:20px}
+.sb-logo-mark{width:36px;height:36px;border-radius:12px;flex-shrink:0;background:var(--gradient-primary);box-shadow:var(--shadow-glow);display:flex;align-items:center;justify-content:center}
+.sb-logo-text{display:flex;flex-direction:column;line-height:1.2}
+.sb-logo-name{font-family:'Space Grotesk',sans-serif;font-size:15px;font-weight:700}
+.sb-logo-sub{font-size:11px;color:var(--muted-foreground)}
+.sb-nav{flex:1;padding:8px 12px;display:flex;flex-direction:column;gap:2px}
+.sb-link{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:10px;font-size:14px;color:var(--muted-foreground);text-decoration:none;transition:all .15s}
+.sb-link:hover{color:var(--foreground);background:var(--surface-2)}
+.sb-link.active{background:oklch(0.72 0.22 295/0.15);color:var(--foreground);box-shadow:inset 0 0 0 1px oklch(0.72 0.22 295/0.35)}
+.sb-link.active svg{color:var(--primary)}
+.sb-user{padding:12px;border-top:1px solid var(--border)}
+.sb-user-inner{display:flex;align-items:center;gap:10px;padding:8px;border-radius:10px;cursor:default;transition:background .15s}
+.sb-user-inner:hover{background:var(--surface-2)}
+.sb-avatar{width:36px;height:36px;border-radius:50%;flex-shrink:0;background:var(--gradient-primary);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:oklch(0.13 0.02 270)}
+.sb-user-info{flex:1;min-width:0}
+.sb-user-name{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sb-user-email{font-size:11px;color:var(--muted-foreground);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-/* Layout */
-.container{max-width:1200px;margin:0 auto;padding:28px 24px}
-.page-title{font-family:'Space Grotesk',sans-serif;font-size:22px;font-weight:700;color:var(--text);margin-bottom:4px}
-.page-sub{font-size:13px;color:var(--muted);margin-bottom:24px}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.main-header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--border);background:oklch(0.16 0.02 270/0.70);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);padding:0 16px;height:56px}
+@media(min-width:768px){.main-header{padding:0 32px}}
+.header-logo-mobile{display:flex;width:32px;height:32px;border-radius:8px;background:var(--gradient-primary);align-items:center;justify-content:center;flex-shrink:0}
+@media(min-width:768px){.header-logo-mobile{display:none}}
+.admin-badge{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:600;padding:3px 10px;border-radius:20px;background:oklch(0.68 0.22 25/0.10);color:oklch(0.68 0.22 25);border:1px solid oklch(0.68 0.22 25/0.3)}
+.header-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+.header-bell{width:36px;height:36px;border-radius:10px;background:var(--surface);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;color:var(--muted-foreground);cursor:pointer}
+.mobile-nav{display:flex;gap:4px;padding:8px 12px;border-bottom:1px solid var(--border);background:oklch(0.20 0.025 270/0.4);overflow-x:auto}
+@media(min-width:768px){.mobile-nav{display:none}}
+.mobile-nav-link{display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:8px;font-size:12px;white-space:nowrap;text-decoration:none;color:var(--muted-foreground);transition:all .15s}
+.mobile-nav-link.active{background:oklch(0.72 0.22 295/0.15);color:var(--foreground)}
 
-/* Stat cards */
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:24px}
-.card{
-  background:linear-gradient(145deg,var(--surface),var(--surface-2));
-  border:1px solid var(--border);border-radius:var(--r);padding:16px;
-  display:flex;gap:12px;align-items:flex-start;position:relative;overflow:hidden;
-}
-.card::after{content:'';position:absolute;inset:0;border-radius:inherit;background:linear-gradient(135deg,rgba(255,255,255,.02),transparent 60%);pointer-events:none}
-.card-icon{width:36px;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.card-icon.primary{background:var(--primary-d);color:var(--primary-l)}
-.card-icon.accent{background:var(--accent-d);color:var(--accent)}
-.card-icon.success{background:var(--success-d);color:var(--success)}
-.card-body{flex:1;min-width:0}
-.card-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:4px}
-.card-value{font-family:'JetBrains Mono',monospace;font-size:22px;font-weight:500;color:var(--text)}
+.content{padding:24px 16px;max-width:1500px;margin:0 auto;width:100%}
+@media(min-width:768px){.content{padding:24px 32px}}
 
-/* Section cards */
-.section-card{
-  background:linear-gradient(145deg,var(--surface),var(--surface-2));
-  border:1px solid var(--border);border-radius:var(--r);
-  padding:20px;margin-bottom:16px;overflow-x:auto;
-}
-.section-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px}
-.section-title{font-family:'Space Grotesk',sans-serif;font-size:14px;font-weight:600;color:var(--text)}
-.section-sub{font-size:12px;color:var(--muted);margin-top:2px}
+.glass-card{background:var(--gradient-surface);border:1px solid var(--border);border-radius:calc(var(--radius) + 4px);box-shadow:var(--shadow-card)}
+.section-card{padding:20px}
+.section-card header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:16px}
+.section-card header>div h3{font-family:'Space Grotesk',sans-serif;font-size:15px;font-weight:600}
+.section-card header>div p{font-size:12px;color:var(--muted-foreground);margin-top:2px}
 
-/* Buttons */
-.btn-primary{
-  background:linear-gradient(135deg,var(--primary),var(--primary-l));
-  color:#fff;border:none;border-radius:var(--r-sm);padding:7px 14px;
-  font-size:13px;font-weight:600;font-family:'Space Grotesk',sans-serif;
-  cursor:pointer;transition:opacity .15s;display:inline-flex;align-items:center;gap:6px;
-  box-shadow:0 0 16px rgba(124,58,237,.35);
-}
-.btn-primary:hover{opacity:.88}
-.btn-danger{background:transparent;border:1px solid var(--danger);color:var(--danger);border-radius:6px;padding:3px 10px;font-size:12px;font-family:inherit;cursor:pointer;transition:all .15s}
-.btn-danger:hover{background:var(--danger-d)}
+.stat-grid{display:grid;gap:16px;grid-template-columns:repeat(2,1fr)}
+@media(min-width:1024px){.stat-grid{grid-template-columns:repeat(5,1fr)}}
+.stat-card{padding:20px;position:relative;overflow:hidden}
+.stat-glow{position:absolute;top:-48px;right:-48px;width:128px;height:128px;border-radius:50%;filter:blur(24px);opacity:.6;pointer-events:none}
+.stat-glow.primary{background:radial-gradient(circle,oklch(0.72 0.22 295/0.4) 0%,transparent 70%)}
+.stat-glow.accent{background:radial-gradient(circle,oklch(0.78 0.16 200/0.4) 0%,transparent 70%)}
+.stat-glow.success{background:radial-gradient(circle,oklch(0.78 0.17 155/0.4) 0%,transparent 70%)}
+.stat-glow.warning{background:radial-gradient(circle,oklch(0.82 0.16 80/0.4) 0%,transparent 70%)}
+.stat-glow.danger{background:radial-gradient(circle,oklch(0.68 0.22 25/0.4) 0%,transparent 70%)}
+.stat-inner{position:relative;display:flex;align-items:flex-start;justify-content:space-between}
+.stat-label{font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.08em;color:var(--muted-foreground)}
+.stat-value{margin-top:4px;font-family:'JetBrains Mono',monospace;font-size:22px;font-weight:700;line-height:1.2}
+.stat-sub{margin-top:2px;font-size:12px;color:var(--muted-foreground)}
+.stat-icon-box{width:36px;height:36px;border-radius:10px;background:var(--surface-2);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.stat-icon-box.primary{color:var(--primary)}.stat-icon-box.accent{color:var(--accent)}.stat-icon-box.success{color:var(--success)}.stat-icon-box.warning{color:var(--warning)}.stat-icon-box.danger{color:var(--destructive)}
 
-/* API key display */
-.key-box{
-  background:rgba(14,165,233,.06);
-  border:1px solid rgba(14,165,233,.25);
-  border-radius:var(--r-sm);padding:14px 16px;
-  font-family:'JetBrains Mono',monospace;font-size:13px;
-  margin-bottom:16px;word-break:break-all;display:none;
-  color:var(--accent);line-height:1.7;
-}
+.chart-h56{height:224px;position:relative}
+.chart-h80{height:320px;position:relative}
 
-/* Tables */
+.grid-2{display:grid;gap:16px;grid-template-columns:1fr}
+@media(min-width:1024px){.grid-2{grid-template-columns:2fr 1fr}}
+
 table{width:100%;border-collapse:collapse}
 thead tr{border-bottom:1px solid var(--border)}
-th{text-align:left;padding:8px 12px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);white-space:nowrap}
-td{padding:10px 12px;border-bottom:1px solid var(--border);font-size:13px;color:var(--text)}
+th{text-align:left;padding:8px 12px;font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.07em;color:var(--muted-foreground);white-space:nowrap}
+th.tr{text-align:right}
+td{padding:10px 12px;border-bottom:1px solid oklch(0.30 0.03 270/0.6);font-size:13px}
 tr:last-child td{border-bottom:none}
-tbody tr:hover td{background:rgba(124,58,237,.04)}
-.num{font-family:'JetBrains Mono',monospace;font-size:12px}
-.muted{color:var(--muted)}
+tbody tr:hover td{background:oklch(0.72 0.22 295/0.04)}
+.num{font-family:'JetBrains Mono',monospace;font-size:12px;text-align:right}
+.muted-cell{color:var(--muted-foreground)}
 
-/* Avatar */
-.avatar{
-  width:28px;height:28px;border-radius:50%;
-  display:inline-flex;align-items:center;justify-content:center;
-  font-size:11px;font-weight:700;color:#fff;flex-shrink:0;vertical-align:middle;
-  margin-right:8px;
-  background:linear-gradient(135deg,var(--primary),var(--accent));
-}
-.user-cell{display:flex;align-items:center}
-.status-dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px}
-.status-dot.active{background:var(--success)}
-.status-dot.inactive{background:var(--muted-2)}
+.user-avatar{width:32px;height:32px;border-radius:50%;background:var(--gradient-primary);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:oklch(0.13 0.02 270);flex-shrink:0}
+
+.device-grid{display:flex;flex-direction:column;gap:10px}
+.device-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 16px;display:flex;align-items:center;gap:12px}
+.device-icon{width:36px;height:36px;border-radius:10px;background:var(--surface-2);display:flex;align-items:center;justify-content:center;flex-shrink:0;color:var(--muted-foreground)}
+.device-name{font-size:13px;font-weight:500}
+.device-meta{font-size:11px;color:var(--muted-foreground)}
+.device-status{margin-left:auto;display:flex;align-items:center;gap:8px}
+.status-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.status-online{background:var(--success)}.status-offline{background:oklch(0.50 0.03 270)}
+.revoke-btn{padding:4px 10px;border-radius:6px;border:1px solid oklch(0.68 0.22 25/0.4);background:oklch(0.68 0.22 25/0.1);color:oklch(0.68 0.22 25);font-size:11px;font-weight:500;cursor:pointer;font-family:inherit;transition:all .15s}
+.revoke-btn:hover{background:oklch(0.68 0.22 25/0.2)}
+
+.search-wrap{position:relative;display:flex;align-items:center}
+.search-wrap svg{position:absolute;left:10px;color:var(--muted-foreground)}
+.search-input{width:100%;max-width:280px;border-radius:10px;background:var(--surface);border:1px solid var(--border);padding:6px 12px 6px 32px;font-size:13px;color:var(--foreground);font-family:inherit;outline:none;transition:border-color .15s}
+.search-input::placeholder{color:oklch(0.68 0.03 270/0.6)}
+.search-input:focus{border-color:oklch(0.72 0.22 295/0.6)}
+
+.progress-track{height:6px;border-radius:3px;background:var(--surface-2);overflow:hidden;display:inline-block;vertical-align:middle}
+.progress-fill{height:100%;border-radius:3px}
+
+.mix-item{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid oklch(0.30 0.03 270/0.5)}
+.mix-item:last-child{border-bottom:none}
+.mix-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.mix-name{font-size:13px;flex:1}
+.mix-pct{font-size:12px;color:var(--muted-foreground);min-width:36px;text-align:right}
+
+.tab-group{display:flex;border-bottom:1px solid var(--border);margin-bottom:16px}
+.tab-btn{padding:8px 16px;font-size:13px;font-weight:500;border:none;border-bottom:2px solid transparent;background:transparent;color:var(--muted-foreground);cursor:pointer;font-family:inherit;transition:all .15s;margin-bottom:-1px}
+.tab-btn:hover{color:var(--foreground)}
+.tab-btn.active{color:var(--foreground);border-bottom-color:var(--primary)}
+.tab-panel{display:none}
+.tab-panel.active{display:block}
+
+.range-group{display:flex;gap:6px}
+.range-btn{padding:5px 12px;border-radius:8px;font-size:12px;font-weight:500;border:1px solid var(--border);background:var(--surface);color:var(--muted-foreground);cursor:pointer;font-family:inherit;transition:all .15s}
+.range-btn:hover{color:var(--foreground);border-color:oklch(0.72 0.22 295/0.4)}
+.range-btn.active{background:oklch(0.72 0.22 295/0.15);border-color:oklch(0.72 0.22 295/0.4);color:var(--foreground)}
+
+.space-y-4>*+*{margin-top:16px}
+.space-y-6>*+*{margin-top:24px}
 </style>
 </head>
 <body>
-<nav>
-  <a href="/admin.html" class="logo">
-    <span class="logo-mark">⚡</span>
-    Claude Tracker
-  </a>
-  <span class="nav-badge">Admin</span>
-  <a href="/dashboard.html" class="btn-ghost">My Usage</a>
-  <a href="/auth/logout" class="btn-ghost">Logout</a>
-</nav>
+<div class="app">
 
-<div class="container">
-  <div class="page-title">Team Overview</div>
-  <div class="page-sub">Token usage across all registered users and devices</div>
-
-  <div class="cards">
-    <div class="card">
-      <div class="card-icon primary">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="9" x2="20" y2="9"/><line x1="4" y1="15" x2="20" y2="15"/><line x1="10" y1="3" x2="8" y2="21"/><line x1="16" y1="3" x2="14" y2="21"/></svg>
-      </div>
-      <div class="card-body">
-        <div class="card-label">Total Tokens</div>
-        <div class="card-value" id="total-tokens">—</div>
-      </div>
+<!-- Sidebar -->
+<aside class="sidebar">
+  <div class="sb-logo">
+    <div class="sb-logo-mark">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="oklch(0.13 0.02 270)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
     </div>
-    <div class="card">
-      <div class="card-icon accent">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
-      </div>
-      <div class="card-body">
-        <div class="card-label">Tokens Today</div>
-        <div class="card-value" id="today-tokens">—</div>
-      </div>
-    </div>
-    <div class="card">
-      <div class="card-icon success">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-      </div>
-      <div class="card-body">
-        <div class="card-label">Active Users</div>
-        <div class="card-value" id="active-users">—</div>
-      </div>
+    <div class="sb-logo-text">
+      <span class="sb-logo-name">Claude Tracker</span>
+      <span class="sb-logo-sub">Usage dashboard</span>
     </div>
   </div>
+  <nav class="sb-nav">
+    <a href="/dashboard.html" class="sb-link">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+      Dashboard
+    </a>
+    <a href="/admin.html" class="sb-link active">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      Admin
+    </a>
+  </nav>
+  <div class="sb-user">
+    <div class="sb-user-inner">
+      <div class="sb-avatar" id="sb-avatar">—</div>
+      <div class="sb-user-info">
+        <div class="sb-user-name" id="sb-name">Loading…</div>
+        <div class="sb-user-email" id="sb-email"></div>
+      </div>
+      <a href="/auth/logout" style="color:var(--muted-foreground);flex-shrink:0" title="Logout">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      </a>
+    </div>
+  </div>
+</aside>
 
-  <div class="section-card">
-    <div class="section-header">
+<!-- Main -->
+<main class="main">
+  <header class="main-header">
+    <div class="header-logo-mobile">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="oklch(0.13 0.02 270)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+    </div>
+    <span class="admin-badge">
+      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      Admin Console
+    </span>
+    <div class="header-right">
+      <button class="range-btn" onclick="location.href='/dashboard.html'">My Dashboard</button>
+      <div class="header-bell">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      </div>
+    </div>
+  </header>
+
+  <nav class="mobile-nav">
+    <a href="/dashboard.html" class="mobile-nav-link">Dashboard</a>
+    <a href="/admin.html" class="mobile-nav-link active">Admin</a>
+    <a href="/auth/logout" class="mobile-nav-link">Logout</a>
+  </nav>
+
+  <div class="content space-y-6">
+
+    <!-- Hero -->
+    <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px">
       <div>
-        <div class="section-title">Engineers</div>
-        <div class="section-sub">All-time token usage per user</div>
+        <div style="font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted-foreground)">Admin overview</div>
+        <h1 style="font-size:28px;font-weight:700;margin-top:4px">Team Dashboard</h1>
+        <p style="font-size:13px;color:var(--muted-foreground);margin-top:4px">Usage, cost &amp; activity across all engineers</p>
+      </div>
+      <div class="range-group">
+        <button class="range-btn active" data-days="7"  onclick="setDays(7)">7d</button>
+        <button class="range-btn" data-days="30" onclick="setDays(30)">30d</button>
+        <button class="range-btn" data-days="90" onclick="setDays(90)">90d</button>
       </div>
     </div>
-    <table>
-      <thead>
-        <tr>
-          <th>User</th>
-          <th>Devices</th>
-          <th>Today</th>
-          <th>This Week</th>
-          <th>All Time</th>
-          <th>API Calls</th>
-          <th>Status</th>
-        </tr>
-      </thead>
-      <tbody id="users-tbody"></tbody>
-    </table>
-  </div>
 
-  <div class="section-card">
-    <div class="section-header">
-      <div>
-        <div class="section-title">My Devices</div>
-        <div class="section-sub">Registered devices and API keys for sync</div>
-      </div>
-      <button class="btn-primary" id="add-btn">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-        Add Device
-      </button>
+    <!-- KPI cards -->
+    <div class="stat-grid">
+      <div class="glass-card stat-card"><div class="stat-glow primary"></div><div class="stat-inner"><div><div class="stat-label">Active Engineers</div><div class="stat-value" id="kpi-engineers">—</div><div class="stat-sub" id="kpi-devices">— devices</div></div><div class="stat-icon-box primary"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div></div></div>
+      <div class="glass-card stat-card"><div class="stat-glow accent"></div><div class="stat-inner"><div><div class="stat-label">Period Spend</div><div class="stat-value" id="kpi-spend">—</div><div class="stat-sub">API est. cost</div></div><div class="stat-icon-box accent"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div></div></div>
+      <div class="glass-card stat-card"><div class="stat-glow success"></div><div class="stat-inner"><div><div class="stat-label">Total Tokens</div><div class="stat-value" id="kpi-tokens">—</div><div class="stat-sub" id="kpi-tokens-full">—</div></div><div class="stat-icon-box success"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="9" x2="20" y2="9"/><line x1="4" y1="15" x2="20" y2="15"/><line x1="10" y1="3" x2="8" y2="21"/><line x1="16" y1="3" x2="14" y2="21"/></svg></div></div></div>
+      <div class="glass-card stat-card"><div class="stat-glow warning"></div><div class="stat-inner"><div><div class="stat-label">API Calls</div><div class="stat-value" id="kpi-calls">—</div><div class="stat-sub">across all users</div></div><div class="stat-icon-box warning"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div></div></div>
+      <div class="glass-card stat-card"><div class="stat-glow danger"></div><div class="stat-inner"><div><div class="stat-label">Models in Use</div><div class="stat-value" id="kpi-models">—</div><div class="stat-sub">unique models</div></div><div class="stat-icon-box danger"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></svg></div></div></div>
     </div>
-    <div id="key-box" class="key-box"></div>
-    <table>
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Hostname</th>
-          <th>Platform</th>
-          <th>Last Seen</th>
-          <th>Action</th>
-        </tr>
-      </thead>
-      <tbody id="devices-tbody"></tbody>
-    </table>
+
+    <!-- Team cost area chart -->
+    <section class="glass-card section-card">
+      <header><div><h3>Team Cost Trend</h3><p>Daily aggregate token usage across all engineers</p></div></header>
+      <div class="chart-h80"><canvas id="chart-daily"></canvas></div>
+    </section>
+
+    <!-- Top spenders + Model mix -->
+    <div class="grid-2">
+      <section class="glass-card section-card">
+        <header><div><h3>Top Users</h3><p>Highest token consumption by engineer</p></div></header>
+        <div id="top-spenders"><div style="color:var(--muted-foreground);font-size:13px">Loading…</div></div>
+      </section>
+      <section class="glass-card section-card">
+        <header><div><h3>Model Mix</h3><p>Token share by model</p></div></header>
+        <div class="chart-h56" style="margin-bottom:12px"><canvas id="chart-model-mix"></canvas></div>
+        <div id="model-mix-list"></div>
+      </section>
+    </div>
+
+    <!-- Engineers + devices (tabbed) -->
+    <section class="glass-card section-card">
+      <div class="tab-group">
+        <button class="tab-btn active" onclick="switchTab('engineers')">Engineers</button>
+        <button class="tab-btn" onclick="switchTab('devices')">Device Management</button>
+      </div>
+
+      <div class="tab-panel active" id="tab-engineers">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;flex-wrap:wrap">
+          <div style="font-size:13px;color:var(--muted-foreground)" id="eng-count">Loading…</div>
+          <div class="search-wrap">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input class="search-input" placeholder="Search engineers…" oninput="filterEngineers(this.value)">
+          </div>
+        </div>
+        <div style="overflow-x:auto">
+          <table style="min-width:600px">
+            <thead><tr>
+              <th>Engineer</th>
+              <th class="tr">All-time Tokens</th>
+              <th class="tr">All-time Calls</th>
+              <th class="tr">This Week</th>
+              <th class="tr">Today</th>
+              <th class="tr">Devices</th>
+            </tr></thead>
+            <tbody id="engineers-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="tab-panel" id="tab-devices">
+        <div style="margin-bottom:12px;font-size:13px;color:var(--muted-foreground)">Registered devices across all users</div>
+        <div class="device-grid" id="devices-grid"><div style="color:var(--muted-foreground);font-size:13px">Loading…</div></div>
+      </div>
+    </section>
+
   </div>
+</main>
 </div>
 
 <script>
-function fmt(n){if(!n)return'—';if(n>=1e9)return(n/1e9).toFixed(1)+'B';if(n>=1e6)return(n/1e6).toFixed(1)+'M';if(n>=1e3)return(n/1e3).toFixed(1)+'K';return String(n);}
-function esc(s){const d=document.createElement('div');d.textContent=String(s||'');return d.innerHTML;}
-async function api(url,opts){const r=await fetch(url,opts);if(r.status===401){location.href='/';return null;}return r.json();}
+function esc(s){const d=document.createElement('div');d.textContent=String(s??'');return d.innerHTML}
+function fmt(n){n=n||0;if(n>=1e9)return(n/1e9).toFixed(2)+'B';if(n>=1e6)return(n/1e6).toFixed(2)+'M';if(n>=1e3)return(n/1e3).toFixed(1)+'K';return n.toLocaleString()}
+function fmtFull(n){return(n||0).toLocaleString()}
+function fmtCost(c){if(!c)return'—';return'$'+c.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}
 
-function initials(name){if(!name)return'?';return name.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();}
+const PRICING={'claude-opus-4-8':{input:5,output:25,cache_write:6.25,cache_read:.5},'claude-opus-4-7':{input:5,output:25,cache_write:6.25,cache_read:.5},'claude-opus-4':{input:15,output:75,cache_write:18.75,cache_read:1.5},'claude-sonnet-4-6':{input:3,output:15,cache_write:3.75,cache_read:.3},'claude-sonnet-4-5':{input:3,output:15,cache_write:3.75,cache_read:.3},'claude-sonnet-4':{input:3,output:15,cache_write:3.75,cache_read:.3},'claude-3-7-sonnet':{input:3,output:15,cache_write:3.75,cache_read:.3},'claude-3-5-sonnet':{input:3,output:15,cache_write:3.75,cache_read:.3},'claude-haiku-4-5':{input:1,output:5,cache_write:1.25,cache_read:.1},'claude-haiku-4':{input:1,output:5,cache_write:1.25,cache_read:.1},'claude-3-5-haiku':{input:.8,output:4,cache_write:1,cache_read:.08},'claude-3-haiku':{input:.25,output:1.25,cache_write:.3,cache_read:.03},'claude-fable-5':{input:10,output:50,cache_write:12.5,cache_read:1},'claude-fable-4':{input:3,output:15,cache_write:3.75,cache_read:.3}};
+const _PK=Object.keys(PRICING).sort((a,b)=>b.length-a.length);
+function getPricing(m){if(!m)return null;if(PRICING[m])return PRICING[m];for(const k of _PK){if(m.startsWith(k))return PRICING[k];}const ml=m.toLowerCase();if(ml.includes('opus'))return PRICING['claude-opus-4-8'];if(ml.includes('sonnet'))return PRICING['claude-sonnet-4-6'];if(ml.includes('haiku'))return PRICING['claude-haiku-4-5'];if(ml.includes('fable'))return PRICING['claude-fable-5'];return null;}
+function isBillable(m){if(!m)return false;const ml=m.toLowerCase();return ml.includes('opus')||ml.includes('sonnet')||ml.includes('haiku')||ml.includes('fable');}
+function calcModelCost(m,inp,out,cr,cc){const p=getPricing(m);if(!p)return 0;return((inp||0)*p.input+(out||0)*p.output+(cr||0)*p.cache_read+(cc||0)*p.cache_write)/1e6;}
 
-async function load(){
-  const summary=await api('/api/stats/summary');
-  if(!summary)return;
-  const total=summary.reduce((s,u)=>s+(u.totals_alltime?.total_tokens||0),0);
-  const today=summary.reduce((s,u)=>s+(u.totals_today?.total_tokens||0),0);
-  const active=summary.filter(u=>(u.totals_week?.api_calls||0)>0).length;
-  document.getElementById('total-tokens').textContent=fmt(total);
-  document.getElementById('today-tokens').textContent=fmt(today);
-  document.getElementById('active-users').textContent=active;
+const FNAME={'claude-opus-4-8':'Opus 4.8','claude-opus-4-7':'Opus 4.7','claude-opus-4':'Opus 4','claude-sonnet-4-6':'Sonnet 4.6','claude-sonnet-4-5':'Sonnet 4.5','claude-sonnet-4':'Sonnet 4','claude-haiku-4-5':'Haiku 4.5','claude-haiku-4':'Haiku 4','claude-fable-5':'Fable 5','claude-fable-4':'Fable 4','claude-3-5-sonnet-20241022':'Sonnet 3.5','claude-3-5-haiku-20241022':'Haiku 3.5','claude-3-opus-20240229':'Opus 3','claude-3-haiku-20240307':'Haiku 3'};
+function fName(m){const base=m.replace(/-fast$/,'');const s=m.endsWith('-fast')?' ⚡':'';return(FNAME[base]||base.replace(/^claude-/,'').replace(/-(\d)/g,' $1'))+s;}
+const MC=['oklch(0.72 0.22 295)','oklch(0.78 0.16 200)','oklch(0.78 0.17 155)','oklch(0.82 0.16 80)','oklch(0.68 0.22 25)','oklch(0.75 0.18 240)'];
+const TCOL=['oklch(0.72 0.22 295)','oklch(0.78 0.16 200)','oklch(0.78 0.17 155)','oklch(0.82 0.16 80)','oklch(0.68 0.22 25)'];
 
-  const weekAvg=active>0?summary.reduce((s,u)=>s+(u.totals_week?.total_tokens||0),0)/active:0;
+let allUsers=[],allDaily=[],allModels=[],selectedDays=7,charts={},allDevices=[];
+let _engineersFull=[];
 
-  document.getElementById('users-tbody').innerHTML=summary.map(u=>{
-    const weekTok=u.totals_week?.total_tokens||0;
-    const isHeavy=weekAvg>0&&weekTok>weekAvg*1.4;
-    const avatarHtml=u.avatar
-      ?`<img src="${esc(u.avatar)}" width="28" height="28" style="border-radius:50%;vertical-align:middle;margin-right:8px">`
-      :`<span class="avatar">${esc(initials(u.name||u.email))}</span>`;
-    const statusHtml=isHeavy
-      ?`<span style="background:rgba(245,158,11,.15);color:#f59e0b;border:1px solid rgba(245,158,11,.3);padding:2px 7px;border-radius:20px;font-size:11px;font-weight:600">Heavy</span>`
-      :`<span style="background:rgba(34,197,94,.12);color:#22c55e;border:1px solid rgba(34,197,94,.25);padding:2px 7px;border-radius:20px;font-size:11px;font-weight:600">Active</span>`;
+function setDays(d){selectedDays=d;document.querySelectorAll('.range-btn').forEach(b=>b.classList.toggle('active',parseInt(b.dataset.days)===d));loadAll();}
+function switchTab(name){document.querySelectorAll('.tab-btn').forEach((b,i)=>b.classList.toggle('active',['engineers','devices'][i]===name));document.querySelectorAll('.tab-panel').forEach(p=>p.classList.toggle('active',p.id==='tab-'+name));if(name==='devices')renderDevices();}
+
+Chart.defaults.color='oklch(0.68 0.03 270)';
+const tooltipCfg={backgroundColor:'oklch(0.20 0.025 270)',borderColor:'oklch(0.30 0.03 270)',borderWidth:1,borderRadius:10,padding:10,titleColor:'oklch(0.96 0.01 260)',bodyColor:'oklch(0.68 0.03 270)'};
+
+async function loadUser(){
+  try{
+    const r=await fetch('/api/stats/me');
+    if(r.status===401){location.href='/';return;}
+    const me=await r.json();
+    if(!me||me.error){location.href='/';return;}
+    if(!me.is_admin){location.href='/dashboard.html';return;}
+    const name=me.name||me.email||'Admin';
+    const initials=name.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);
+    document.getElementById('sb-avatar').textContent=initials;
+    document.getElementById('sb-name').textContent=name;
+    document.getElementById('sb-email').textContent=me.email||'';
+  }catch{location.href='/';}
+}
+
+async function loadAll(){
+  try{
+    const[summary,daily,models]=await Promise.all([
+      fetch('/api/stats/summary').then(r=>{if(r.status===401||r.status===403)throw new Error('forbidden');return r.json();}),
+      fetch(`/api/stats/daily?days=${selectedDays}`).then(r=>r.json()),
+      fetch(`/api/stats/models?days=${selectedDays}`).then(r=>r.json()),
+    ]);
+    allUsers=summary;allDaily=daily;allModels=models;
+    renderKPIs(summary,daily,models);
+    renderDailyChart(daily);
+    renderTopSpenders(summary);
+    renderModelMix(models);
+    renderEngineers(summary);
+    allDevices=summary.flatMap(u=>(u.devices||[]).map(d=>({...d,user_name:u.name||u.email,user_email:u.email})));
+  }catch(e){if(e.message==='forbidden')location.href='/';else console.error(e);}
+}
+
+function renderKPIs(users,daily,models){
+  const totalDevices=users.reduce((s,u)=>s+(u.devices||[]).length,0);
+  const totalTokens=daily.reduce((s,r)=>s+(r.total_tokens||0),0);
+  const totalCalls=daily.reduce((s,r)=>s+(r.api_calls||0),0);
+  const totalCost=models.reduce((s,m)=>s+calcModelCost(m.model,m.input_tokens,m.output_tokens,m.cache_read_tokens,m.cache_creation_tokens),0);
+  const uniqueModels=new Set(models.filter(m=>isBillable(m.model)).map(m=>m.model)).size;
+  document.getElementById('kpi-engineers').textContent=users.length;
+  document.getElementById('kpi-devices').textContent=totalDevices+' device'+(totalDevices===1?'':'s');
+  document.getElementById('kpi-spend').textContent=fmtCost(totalCost)||'$0.00';
+  document.getElementById('kpi-tokens').textContent=fmt(totalTokens);
+  document.getElementById('kpi-tokens-full').textContent=fmtFull(totalTokens)+' total';
+  document.getElementById('kpi-calls').textContent=fmt(totalCalls);
+  document.getElementById('kpi-models').textContent=uniqueModels||'—';
+}
+
+function renderDailyChart(daily){
+  const ctx=document.getElementById('chart-daily').getContext('2d');
+  if(charts.daily)charts.daily.destroy();
+  const g1=ctx.createLinearGradient(0,0,0,300);g1.addColorStop(0,'oklch(0.72 0.22 295/0.35)');g1.addColorStop(1,'oklch(0.72 0.22 295/0.02)');
+  const g2=ctx.createLinearGradient(0,0,0,300);g2.addColorStop(0,'oklch(0.78 0.16 200/0.25)');g2.addColorStop(1,'oklch(0.78 0.16 200/0.02)');
+  charts.daily=new Chart(ctx,{
+    type:'line',
+    data:{labels:daily.map(r=>r.date),datasets:[
+      {label:'Total Tokens',data:daily.map(r=>r.total_tokens||0),borderColor:'oklch(0.72 0.22 295)',backgroundColor:g1,borderWidth:2.5,pointRadius:3,pointHoverRadius:6,pointBackgroundColor:'oklch(0.72 0.22 295)',tension:.35,fill:true},
+      {label:'API Calls',data:daily.map(r=>r.api_calls||0),borderColor:'oklch(0.78 0.16 200)',backgroundColor:g2,borderWidth:2,pointRadius:2,pointHoverRadius:5,pointBackgroundColor:'oklch(0.78 0.16 200)',tension:.35,fill:true,yAxisID:'y1'},
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+      plugins:{legend:{labels:{color:'oklch(0.68 0.03 270)',usePointStyle:true,boxWidth:8,boxHeight:8}},tooltip:{...tooltipCfg,callbacks:{label:(i)=>i.dataset.label?.includes('Tokens')?' Tokens: '+fmt(i.parsed.y):' Calls: '+i.parsed.y.toLocaleString()}}},
+      scales:{x:{ticks:{color:'oklch(0.68 0.03 270)'},grid:{color:'oklch(0.30 0.03 270)'}},y:{position:'left',beginAtZero:true,ticks:{color:'oklch(0.78 0.17 155)',callback:v=>fmt(v)},grid:{color:'oklch(0.30 0.03 270)'},title:{display:true,text:'Tokens',color:'oklch(0.78 0.17 155)'}},y1:{position:'right',beginAtZero:true,ticks:{color:'oklch(0.78 0.16 200)',callback:v=>v.toLocaleString()},grid:{drawOnChartArea:false},title:{display:true,text:'API Calls',color:'oklch(0.78 0.16 200)'}}}
+    }
+  });
+}
+
+function renderTopSpenders(users){
+  const sorted=[...users].sort((a,b)=>(b.totals_alltime?.total_tokens||0)-(a.totals_alltime?.total_tokens||0)).slice(0,5);
+  const max=sorted[0]?.totals_alltime?.total_tokens||1;
+  document.getElementById('top-spenders').innerHTML=sorted.map((u,i)=>{
+    const tok=u.totals_alltime?.total_tokens||0;const pct=(tok/max)*100;
+    return`<div style="padding:8px 0;border-bottom:1px solid oklch(0.30 0.03 270/0.5)">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:5px">
+        <div style="width:20px;height:20px;border-radius:5px;background:${TCOL[i]}22;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:${TCOL[i]};flex-shrink:0">${i+1}</div>
+        <div style="width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,${TCOL[i]},oklch(0.78 0.16 200));display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:oklch(0.13 0.02 270);flex-shrink:0">${(u.name||u.email||'?')[0].toUpperCase()}</div>
+        <span style="font-size:13px;font-weight:500;flex:1">${esc(u.name||u.email)}</span>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--muted-foreground)">${fmt(tok)}</span>
+      </div>
+      <div style="height:6px;border-radius:3px;background:var(--surface-2);overflow:hidden">
+        <div style="height:100%;width:${pct}%;background:${TCOL[i]};border-radius:3px;transition:width .4s"></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderModelMix(models){
+  const ctx=document.getElementById('chart-model-mix').getContext('2d');
+  if(charts.modelMix)charts.modelMix.destroy();
+  const b=models.filter(m=>isBillable(m.model));
+  const total=b.reduce((s,m)=>s+(m.total_tokens||0),0)||1;
+  if(!b.length){document.getElementById('model-mix-list').innerHTML='<div style="color:var(--muted-foreground);font-size:13px">No data</div>';return;}
+  charts.modelMix=new Chart(ctx,{type:'doughnut',data:{labels:b.map(m=>fName(m.model)),datasets:[{data:b.map(m=>m.total_tokens||0),backgroundColor:MC,borderWidth:2,borderColor:'oklch(0.18 0.025 270)',hoverOffset:6}]},options:{responsive:true,maintainAspectRatio:false,cutout:'58%',plugins:{legend:{display:false},tooltip:{...tooltipCfg,callbacks:{label:ctx=>` ${ctx.label}: ${fmt(ctx.raw)}`}}}}});
+  document.getElementById('model-mix-list').innerHTML=b.map((m,i)=>{const pct=((m.total_tokens||0)/total)*100;return`<div class="mix-item"><span class="mix-dot" style="background:${MC[i]||MC[MC.length-1]}"></span><span class="mix-name">${esc(fName(m.model))}</span><div class="progress-track" style="width:80px"><div class="progress-fill" style="width:${pct}%;background:${MC[i]||MC[MC.length-1]}"></div></div><span class="mix-pct">${pct.toFixed(1)}%</span></div>`;}).join('');
+}
+
+function renderEngineers(users){
+  _engineersFull=users;
+  document.getElementById('eng-count').textContent=users.length+' engineer'+(users.length===1?'':'s');
+  filterEngineers('');
+}
+function filterEngineers(q){
+  const lq=q.toLowerCase();
+  const shown=_engineersFull.filter(u=>!lq||(u.name||'').toLowerCase().includes(lq)||(u.email||'').toLowerCase().includes(lq));
+  document.getElementById('engineers-body').innerHTML=shown.map(u=>{
+    const t=u.totals_alltime||{},tw=u.totals_week||{},td=u.totals_today||{};
     return`<tr>
-      <td><div class="user-cell">${avatarHtml}<span>${esc(u.name||u.email)}</span></div></td>
-      <td class="num">${u.devices.length}</td>
-      <td class="num">${fmt(u.totals_today?.total_tokens)}</td>
-      <td class="num">${fmt(u.totals_week?.total_tokens)}</td>
-      <td class="num">${fmt(u.totals_alltime?.total_tokens)}</td>
-      <td class="num">${fmt(u.totals_alltime?.api_calls)}</td>
-      <td>${(u.totals_alltime?.total_tokens||0)>0?statusHtml:'<span style="color:var(--muted);font-size:12px">—</span>'}</td>
+      <td><div style="display:flex;align-items:center;gap:10px"><div style="width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,oklch(0.72 0.22 295),oklch(0.78 0.16 200));display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:oklch(0.13 0.02 270);flex-shrink:0">${(u.name||u.email||'?')[0].toUpperCase()}</div><div><div style="font-weight:500">${esc(u.name||u.email)}</div><div style="font-size:11px;color:var(--muted-foreground)">${esc(u.email)}</div></div></div></td>
+      <td class="num">${fmt(t.total_tokens||0)}</td>
+      <td class="num">${fmt(t.api_calls||0)}</td>
+      <td class="num">${fmt(tw.total_tokens||0)}</td>
+      <td class="num">${fmt(td.total_tokens||0)}</td>
+      <td class="num">${(u.devices||[]).length}</td>
     </tr>`;
   }).join('');
 }
 
-async function loadDevices(){
-  const me=await api('/api/stats/me');
-  if(!me)return;
-  const devices=me.devices||[];
-  if(!devices.length){
-    document.getElementById('devices-tbody').innerHTML=`<tr><td colspan="5" style="color:var(--muted);text-align:center;padding:20px">No devices registered yet. Click Add Device to get started.</td></tr>`;
-    return;
-  }
-  document.getElementById('devices-tbody').innerHTML=devices.map(d=>{
-    const lastSeen=d.last_seen?new Date(d.last_seen).toLocaleString():'Never';
-    const statusDot=`<span class="status-dot ${d.is_active?'active':'inactive'}"></span>`;
-    return`<tr>
-      <td>${statusDot}${esc(d.device_name)}</td>
-      <td class="muted">${esc(d.hostname||'—')}</td>
-      <td class="muted">${esc(d.platform||'—')}</td>
-      <td class="muted">${esc(lastSeen)}</td>
-      <td>${d.is_active?`<button class="btn-danger" onclick="revoke(${d.id})">Revoke</button>`:'<span class="muted" style="font-size:12px">Revoked</span>'}</td>
-    </tr>`;
+function renderDevices(){
+  const ICmac=`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>`;
+  const ICcomp=`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>`;
+  const ICterm=`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>`;
+  if(!allDevices.length){document.getElementById('devices-grid').innerHTML=`<div style="color:var(--muted-foreground);font-size:13px;padding:20px 0;text-align:center">No devices registered</div>`;return;}
+  document.getElementById('devices-grid').innerHTML=allDevices.map(d=>{
+    const plat=(d.platform||'').toLowerCase();const icon=plat.includes('darwin')?ICmac:plat.includes('linux')?ICterm:ICcomp;
+    const lastSeen=d.last_seen?new Date(d.last_seen):null;const isOnline=lastSeen&&(Date.now()-lastSeen.getTime()<300000);const seenAgo=lastSeen?timeSince(lastSeen):'never';
+    return`<div class="device-card"><div class="device-icon">${icon}</div><div><div class="device-name">${esc(d.device_name||d.hostname||'Unknown')}</div><div class="device-meta">${esc(d.user_name)} · ${esc(d.platform||'—')} · ${seenAgo}</div></div><div class="device-status"><span class="status-dot ${isOnline?'status-online':'status-offline'}"></span><span style="font-size:11px;color:var(--muted-foreground)">${isOnline?'Online':'Offline'}</span><button class="revoke-btn" onclick="revokeDevice(${d.id},this)">Revoke</button></div></div>`;
   }).join('');
 }
 
-window.revoke=async id=>{
-  if(!confirm('Revoke this device key? The device will no longer be able to sync.'))return;
-  await fetch('/api/devices/'+id,{method:'DELETE'});
-  loadDevices();
-};
+async function revokeDevice(id,btn){
+  if(!confirm('Revoke this device? It will no longer be able to sync.'))return;
+  try{const r=await fetch('/api/devices/'+id,{method:'DELETE'});if(r.ok)btn.closest('.device-card').remove();else alert('Failed to revoke');}catch(e){alert('Error: '+e.message);}
+}
 
-document.getElementById('add-btn').addEventListener('click',async()=>{
-  const name=prompt('Device name (e.g. "Work MacBook", "Dev Server"):');
-  if(!name||!name.trim())return;
-  const d=await api('/api/devices',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({device_name:name.trim()})});
-  if(!d)return;
-  const box=document.getElementById('key-box');
-  box.style.display='block';
-  box.innerHTML=`<strong style="color:var(--text)">New API Key — copy now, it won't be shown again</strong><br><br><span style="user-select:all">${esc(d.api_key)}</span><br><br><span style="color:var(--muted);font-size:12px">Run <code style="background:rgba(255,255,255,.06);padding:1px 5px;border-radius:4px">claude-tracker setup</code> on the device and paste this key.</span>`;
-  loadDevices();
-});
+function timeSince(d){const s=Math.floor((Date.now()-d.getTime())/1000);if(s<60)return s+'s ago';if(s<3600)return Math.floor(s/60)+'m ago';if(s<86400)return Math.floor(s/3600)+'h ago';return Math.floor(s/86400)+'d ago';}
 
-load();loadDevices();
+loadUser();loadAll();
 </script>
 </body>
 </html>

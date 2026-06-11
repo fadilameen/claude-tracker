@@ -8,159 +8,190 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
-:root {
-  --bg:        #0d0d14;
-  --surface:   #13131e;
-  --surface-2: #191926;
-  --border:    #252535;
-  --border-2:  #2e2e42;
-  --text:      #e2e2f0;
-  --muted:     #64648a;
-  --muted-2:   #4a4a6a;
-  --primary:   #7c3aed;
-  --primary-l: #8b5cf6;
-  --primary-d: rgba(124,58,237,.15);
-  --accent:    #0ea5e9;
-  --success:   #22c55e;
-  --warning:   #f59e0b;
+:root{
+  --background:oklch(0.16 0.02 270);
+  --foreground:oklch(0.96 0.01 260);
+  --surface:oklch(0.20 0.025 270);
+  --surface-2:oklch(0.235 0.03 270);
+  --muted-foreground:oklch(0.68 0.03 270);
+  --primary:oklch(0.72 0.22 295);
+  --accent:oklch(0.78 0.16 200);
+  --success:oklch(0.78 0.17 155);
+  --border:oklch(0.30 0.03 270);
+  --gradient-primary:linear-gradient(135deg,oklch(0.72 0.22 295),oklch(0.78 0.16 200));
+  --gradient-surface:linear-gradient(180deg,oklch(0.22 0.03 270),oklch(0.18 0.025 270));
+  --shadow-card:0 1px 0 0 oklch(1 0 0/0.05) inset,0 8px 24px -12px oklch(0 0 0/0.6);
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
-body{background:var(--bg);color:var(--text);font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-size:14px;line-height:1.5;min-height:100vh;display:flex;align-items:stretch}
+body{
+  background:var(--background);
+  color:var(--foreground);
+  font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;
+  font-size:14px;line-height:1.5;
+  min-height:100vh;display:flex;align-items:stretch;
+  -webkit-font-smoothing:antialiased;
+  position:relative;overflow-x:hidden;
+}
+h1,h2,h3{font-family:'Space Grotesk',sans-serif;letter-spacing:-0.02em}
 
-/* Background grid */
+/* Dual radial gradient background + grid */
 body::before{
-  content:'';position:fixed;inset:0;
-  background-image:
-    linear-gradient(rgba(124,58,237,.04) 1px,transparent 1px),
-    linear-gradient(90deg,rgba(124,58,237,.04) 1px,transparent 1px);
-  background-size:48px 48px;
-  pointer-events:none;
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(circle at 20% 30%, oklch(0.72 0.22 295/0.25) 0%, transparent 55%),
+    radial-gradient(circle at 80% 75%, oklch(0.78 0.16 200/0.18) 0%, transparent 50%);
 }
 body::after{
-  content:'';position:fixed;
-  top:-20%;left:-10%;
-  width:600px;height:600px;
-  background:radial-gradient(ellipse,rgba(124,58,237,.12) 0%,transparent 70%);
-  pointer-events:none;
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:
+    linear-gradient(oklch(0.72 0.22 295/0.05) 1px, transparent 1px),
+    linear-gradient(90deg, oklch(0.72 0.22 295/0.05) 1px, transparent 1px);
+  background-size:48px 48px;
 }
 
 /* Two-column layout */
-.layout{display:flex;width:100%;min-height:100vh;position:relative;z-index:1}
+.layout{
+  position:relative;z-index:1;
+  display:grid;width:100%;min-height:100vh;
+  max-width:1100px;margin:0 auto;
+}
+@media(min-width:800px){.layout{grid-template-columns:1fr 420px}}
 
-/* Left hero */
-.hero{
-  flex:1;display:flex;flex-direction:column;justify-content:center;
-  padding:60px 64px;
+/* ── Left brand panel ── */
+.brand{
+  display:flex;flex-direction:column;justify-content:center;
+  padding:60px 56px;
   border-right:1px solid var(--border);
   position:relative;overflow:hidden;
 }
-.hero::after{
-  content:'';position:absolute;
-  bottom:-10%;right:-5%;
-  width:400px;height:400px;
-  background:radial-gradient(ellipse,rgba(14,165,233,.07) 0%,transparent 70%);
-  pointer-events:none;
-}
-.hero-badge{
+@media(max-width:799px){.brand{display:none}}
+.brand-badge{
   display:inline-flex;align-items:center;gap:6px;
-  background:rgba(34,197,94,.1);color:var(--success);
-  border:1px solid rgba(34,197,94,.25);
-  padding:4px 12px;border-radius:20px;font-size:12px;font-weight:600;
-  margin-bottom:28px;width:fit-content;
+  width:fit-content;margin-bottom:32px;
+  background:oklch(0.78 0.17 155/0.1);color:var(--success);
+  border:1px solid oklch(0.78 0.17 155/0.25);
+  padding:4px 14px;border-radius:20px;font-size:12px;font-weight:600;
 }
-.hero-badge-dot{width:6px;height:6px;border-radius:50%;background:var(--success);animation:pulse 2s infinite}
-@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
-
-.hero h1{
-  font-family:'Space Grotesk',sans-serif;
-  font-size:38px;font-weight:700;line-height:1.15;
-  color:var(--text);margin-bottom:18px;
-}
-.hero h1 span{
-  background:linear-gradient(135deg,var(--primary-l) 0%,var(--accent) 100%);
-  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
-}
-.hero p{color:var(--muted);font-size:16px;line-height:1.65;max-width:420px;margin-bottom:40px}
-
-.features{display:flex;flex-direction:column;gap:14px}
-.feature{display:flex;align-items:flex-start;gap:12px}
+.badge-dot{width:6px;height:6px;border-radius:50%;background:var(--success);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.brand h1{font-size:40px;font-weight:700;line-height:1.18;margin-bottom:20px}
+.brand h1 .gradient-text{background:var(--gradient-primary);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.brand-desc{color:var(--muted-foreground);font-size:16px;line-height:1.7;max-width:440px;margin-bottom:48px}
+.features{display:flex;flex-direction:column;gap:20px}
+.feature{display:flex;align-items:flex-start;gap:14px}
 .feature-icon{
-  width:32px;height:32px;border-radius:8px;flex-shrink:0;
-  display:flex;align-items:center;justify-content:center;margin-top:1px;
+  width:36px;height:36px;border-radius:10px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
 }
-.feature-icon.violet{background:var(--primary-d);color:var(--primary-l)}
-.feature-icon.cyan{background:rgba(14,165,233,.15);color:var(--accent)}
-.feature-icon.green{background:rgba(34,197,94,.12);color:var(--success)}
-.feature-title{font-size:14px;font-weight:600;color:var(--text);margin-bottom:2px}
-.feature-desc{font-size:13px;color:var(--muted);line-height:1.5}
+.fi-primary{background:oklch(0.72 0.22 295/0.15);color:var(--primary)}
+.fi-accent{background:oklch(0.78 0.16 200/0.12);color:var(--accent)}
+.fi-success{background:oklch(0.78 0.17 155/0.12);color:var(--success)}
+.feature-title{font-size:14px;font-weight:600;margin-bottom:2px}
+.feature-desc{font-size:13px;color:var(--muted-foreground);line-height:1.5}
 
-/* Right sign-in panel */
+/* ── Right sign-in panel ── */
 .signin-panel{
-  width:440px;flex-shrink:0;
   display:flex;flex-direction:column;justify-content:center;
-  padding:60px 48px;
+  padding:40px 32px;
 }
-.signin-card{
-  background:linear-gradient(145deg,var(--surface),var(--surface-2));
-  border:1px solid var(--border-2);border-radius:16px;
-  padding:32px;
-  box-shadow:0 8px 40px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.04);
-}
-.signin-logo{display:flex;align-items:center;gap:10px;margin-bottom:28px}
-.logo-mark{
-  width:36px;height:36px;border-radius:9px;
-  background:linear-gradient(135deg,var(--primary),var(--accent));
-  display:flex;align-items:center;justify-content:center;font-size:16px;
-  box-shadow:0 0 16px rgba(124,58,237,.45);
-}
-.signin-logo-text{font-family:'Space Grotesk',sans-serif;font-size:17px;font-weight:700;color:var(--text)}
-.signin-heading{font-family:'Space Grotesk',sans-serif;font-size:18px;font-weight:600;color:var(--text);margin-bottom:6px}
-.signin-sub{font-size:13px;color:var(--muted);margin-bottom:28px}
+@media(min-width:800px){.signin-panel{padding:60px 48px}}
 
+/* Card */
+.signin-card{
+  position:relative;
+  background:var(--gradient-surface);
+  border:1px solid var(--border);
+  border-radius:20px;
+  padding:36px;
+  box-shadow:var(--shadow-card);
+}
+/* Gradient top line */
+.signin-card::before{
+  content:'';
+  position:absolute;inset-x:32px;top:-1px;height:1px;
+  background:linear-gradient(90deg,transparent,oklch(0.72 0.22 295/0.6),oklch(0.78 0.16 200/0.5),transparent);
+  border-radius:1px;
+}
+
+/* Logo in card */
+.card-logo{display:flex;align-items:center;gap:10px;margin-bottom:32px}
+.card-logo-mark{
+  width:38px;height:38px;border-radius:12px;
+  background:var(--gradient-primary);
+  box-shadow:0 4px 16px oklch(0.72 0.22 295/0.4);
+  display:flex;align-items:center;justify-content:center;
+}
+.card-logo-name{font-family:'Space Grotesk',sans-serif;font-size:17px;font-weight:700}
+
+/* Heading */
+.card-heading{font-size:20px;font-weight:700;margin-bottom:6px}
+.card-sub{font-size:13px;color:var(--muted-foreground);margin-bottom:28px}
+
+/* Google button */
 .btn-google{
   display:flex;align-items:center;justify-content:center;gap:10px;width:100%;
-  background:var(--surface-2);border:1px solid var(--border-2);
-  color:var(--text);padding:12px 20px;border-radius:10px;font-size:14px;font-weight:600;
-  text-decoration:none;font-family:'Space Grotesk',sans-serif;
-  transition:all .15s;cursor:pointer;
-  box-shadow:0 1px 3px rgba(0,0,0,.3);
+  background:var(--surface-2);
+  border:1px solid oklch(0.35 0.04 270);
+  color:var(--foreground);padding:12px 20px;border-radius:12px;
+  font-size:14px;font-weight:600;font-family:'Space Grotesk',sans-serif;
+  text-decoration:none;cursor:pointer;transition:all .2s;
+  box-shadow:0 1px 0 oklch(1 0 0/0.04) inset;
 }
-.btn-google:hover{background:rgba(124,58,237,.08);border-color:rgba(139,92,246,.4);box-shadow:0 0 0 1px rgba(139,92,246,.3)}
+.btn-google:hover{
+  background:oklch(0.72 0.22 295/0.08);
+  border-color:oklch(0.72 0.22 295/0.45);
+  box-shadow:0 0 0 1px oklch(0.72 0.22 295/0.25),0 2px 8px oklch(0.72 0.22 295/0.15);
+  transform:translateY(-1px);
+}
+.btn-google:active{transform:translateY(0)}
 
+/* Divider */
 .divider{display:flex;align-items:center;gap:12px;margin:20px 0}
 .divider::before,.divider::after{content:'';flex:1;height:1px;background:var(--border)}
-.divider span{font-size:11px;color:var(--muted-2);font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+.divider span{font-size:10px;color:oklch(0.50 0.03 270);font-weight:700;text-transform:uppercase;letter-spacing:.1em}
 
-.signin-footer{margin-top:20px;text-align:center;font-size:11px;color:var(--muted-2);line-height:1.7}
-.signin-footer a{color:var(--muted);text-decoration:none}
-.signin-footer a:hover{color:var(--text)}
+/* SSO buttons */
+.sso-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btn-sso{
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  background:var(--surface);border:1px solid var(--border);
+  color:var(--muted-foreground);padding:9px 12px;border-radius:10px;
+  font-size:12px;font-weight:500;font-family:inherit;
+  cursor:pointer;text-decoration:none;transition:all .15s;
+}
+.btn-sso:hover{color:var(--foreground);border-color:oklch(0.40 0.04 270);background:var(--surface-2)}
 
-.error-msg{color:#f87171;font-size:13px;margin-top:14px;text-align:center;display:none}
+/* Footer */
+.card-footer{
+  margin-top:28px;text-align:center;font-size:11px;color:oklch(0.50 0.03 270);line-height:1.8;
+}
+.card-footer a{color:var(--muted-foreground);text-decoration:none}
+.card-footer a:hover{color:var(--foreground)}
 
-/* Responsive */
-@media(max-width:900px){
-  .layout{flex-direction:column}
-  .hero{padding:40px 32px;border-right:none;border-bottom:1px solid var(--border)}
-  .hero h1{font-size:28px}
-  .signin-panel{width:100%;padding:32px}
+/* Error */
+.error-msg{
+  display:none;margin-top:14px;padding:10px 14px;border-radius:10px;
+  background:oklch(0.68 0.22 25/0.08);border:1px solid oklch(0.68 0.22 25/0.3);
+  color:oklch(0.68 0.22 25);font-size:13px;text-align:center;
 }
 </style>
 </head>
 <body>
 <div class="layout">
-  <!-- Hero -->
-  <div class="hero">
-    <div class="hero-badge">
-      <span class="hero-badge-dot"></span>
+
+  <!-- Left brand panel -->
+  <div class="brand">
+    <div class="brand-badge">
+      <span class="badge-dot"></span>
       Now tracking Opus 4.8 &amp; Fable 5
     </div>
-    <h1>Token-level visibility<br>for your <span>Claude Code</span><br>team</h1>
-    <p>Track token consumption, cost, and session activity across every engineer and device — all from a single dashboard.</p>
+    <h1>Token-level<br>visibility for your<br><span class="gradient-text">Claude Code</span> team</h1>
+    <p class="brand-desc">Track token consumption, cost, and session activity across every engineer and device — all from a single dashboard.</p>
     <div class="features">
       <div class="feature">
-        <div class="feature-icon violet">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        <div class="feature-icon fi-primary">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
         </div>
         <div>
           <div class="feature-title">Real-time analytics</div>
@@ -168,8 +199,8 @@ body::after{
         </div>
       </div>
       <div class="feature">
-        <div class="feature-icon cyan">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        <div class="feature-icon fi-accent">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
         </div>
         <div>
           <div class="feature-title">Accurate cost estimates</div>
@@ -177,8 +208,8 @@ body::after{
         </div>
       </div>
       <div class="feature">
-        <div class="feature-icon green">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <div class="feature-icon fi-success">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
         </div>
         <div>
           <div class="feature-title">Admin controls</div>
@@ -188,15 +219,20 @@ body::after{
     </div>
   </div>
 
-  <!-- Sign-in panel -->
+  <!-- Right sign-in panel -->
   <div class="signin-panel">
     <div class="signin-card">
-      <div class="signin-logo">
-        <span class="logo-mark">⚡</span>
-        <span class="signin-logo-text">Claude Tracker</span>
+
+      <div class="card-logo">
+        <div class="card-logo-mark">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="oklch(0.13 0.02 270)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        </div>
+        <span class="card-logo-name">Claude Tracker</span>
       </div>
-      <div class="signin-heading">Sign in to continue</div>
-      <div class="signin-sub">Use your Google account to access your dashboard</div>
+
+      <div class="card-heading">Sign in to continue</div>
+      <div class="card-sub">Use your account to access your usage dashboard</div>
+
       <a href="/auth/google" class="btn-google">
         <svg width="18" height="18" viewBox="0 0 48 48">
           <path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.2l6.7-6.7C35.9 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.8 6C12.4 13.4 17.8 9.5 24 9.5z"/>
@@ -206,19 +242,34 @@ body::after{
         </svg>
         Sign in with Google
       </a>
-      <p class="error-msg" id="error-msg">Authentication failed. Please try again.</p>
-      <div class="signin-footer">
-        Access is restricted to authorised team members.<br>
-        <a href="#">Terms</a> · <a href="#">Privacy</a>
+
+      <div class="divider"><span>or use sso</span></div>
+
+      <div class="sso-grid">
+        <a href="#" class="btn-sso" title="Okta SSO coming soon" onclick="return false">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          Okta
+        </a>
+        <a href="#" class="btn-sso" title="Microsoft SSO coming soon" onclick="return false">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8"/><rect x="13" y="3" width="8" height="8"/><rect x="3" y="13" width="8" height="8"/><rect x="13" y="13" width="8" height="8"/></svg>
+          Microsoft
+        </a>
       </div>
+
+      <div class="error-msg" id="error-msg">Authentication failed. Please try again.</div>
+
+      <div class="card-footer">
+        Access restricted to authorised team members.<br>
+        <a href="#">Terms of Service</a> · <a href="#">Privacy Policy</a>
+      </div>
+
     </div>
   </div>
-</div>
 
+</div>
 <script>
 if(new URLSearchParams(location.search).get('error')){
-  const m=document.getElementById('error-msg');
-  m.style.display='block';
+  const m=document.getElementById('error-msg');m.style.display='block';
 }
 </script>
 </body>
