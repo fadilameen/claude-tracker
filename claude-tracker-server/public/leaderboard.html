@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Leaderboard — Claude Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --background:oklch(0.16 0.02 270);
+  --foreground:oklch(0.96 0.01 260);
+  --surface:oklch(0.20 0.025 270);
+  --surface-2:oklch(0.235 0.03 270);
+  --muted-foreground:oklch(0.68 0.03 270);
+  --primary:oklch(0.72 0.22 295);
+  --accent:oklch(0.78 0.16 200);
+  --success:oklch(0.78 0.17 155);
+  --warning:oklch(0.82 0.16 80);
+  --destructive:oklch(0.68 0.22 25);
+  --border:oklch(0.30 0.03 270);
+  --gradient-primary:linear-gradient(135deg,oklch(0.72 0.22 295),oklch(0.78 0.16 200));
+  --gradient-surface:linear-gradient(180deg,oklch(0.22 0.03 270),oklch(0.18 0.025 270));
+  --shadow-card:0 1px 0 0 oklch(1 0 0/0.05) inset,0 8px 24px -12px oklch(0 0 0/0.6);
+  --radius:0.75rem;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{height:100%}
+body{background:var(--background);color:var(--foreground);font-family:'Inter',sans-serif;font-size:14px;line-height:1.5;min-height:100vh;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:'Space Grotesk',sans-serif;letter-spacing:-0.02em}
+*{scrollbar-width:thin;scrollbar-color:oklch(0.32 0.03 270) transparent}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-thumb{background:oklch(0.32 0.03 270);border-radius:6px}
+
+.app{display:flex;min-height:100vh}
+.sidebar{display:none;width:240px;flex-shrink:0;flex-direction:column;border-right:1px solid var(--border);background:oklch(0.20 0.025 270/0.6);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);position:sticky;top:0;height:100vh;overflow-y:auto}
+@media(min-width:768px){.sidebar{display:flex}}
+.sb-logo{display:flex;align-items:center;gap:10px;padding:20px}
+.sb-logo-mark{width:36px;height:36px;border-radius:12px;flex-shrink:0;background:var(--gradient-primary);display:flex;align-items:center;justify-content:center}
+.sb-logo-text{display:flex;flex-direction:column;line-height:1.2}
+.sb-logo-name{font-family:'Space Grotesk',sans-serif;font-size:15px;font-weight:700}
+.sb-logo-sub{font-size:11px;color:var(--muted-foreground)}
+.sb-nav{flex:1;padding:8px 12px;display:flex;flex-direction:column;gap:2px}
+.sb-link{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:10px;font-size:14px;color:var(--muted-foreground);text-decoration:none;transition:all .15s}
+.sb-link:hover{color:var(--foreground);background:var(--surface-2)}
+.sb-link.active{background:oklch(0.72 0.22 295/0.15);color:var(--foreground);box-shadow:inset 0 0 0 1px oklch(0.72 0.22 295/0.35)}
+.sb-link.active svg{color:var(--primary)}
+.sb-user{padding:12px;border-top:1px solid var(--border)}
+.sb-user-inner{display:flex;align-items:center;gap:10px;padding:8px;border-radius:10px;cursor:default;transition:background .15s}
+.sb-user-inner:hover{background:var(--surface-2)}
+.sb-avatar{width:36px;height:36px;border-radius:50%;flex-shrink:0;background:var(--gradient-primary);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:oklch(0.13 0.02 270);overflow:hidden}
+.sb-user-info{flex:1;min-width:0}
+.sb-user-name{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sb-user-email{font-size:11px;color:var(--muted-foreground);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.main-header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--border);background:oklch(0.16 0.02 270/0.70);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);padding:0 16px;height:56px}
+@media(min-width:768px){.main-header{padding:0 32px}}
+.header-logo-mobile{display:flex;width:32px;height:32px;border-radius:8px;background:var(--gradient-primary);align-items:center;justify-content:center;flex-shrink:0}
+@media(min-width:768px){.header-logo-mobile{display:none}}
+.mobile-nav{display:flex;gap:4px;padding:8px 12px;border-bottom:1px solid var(--border);background:oklch(0.20 0.025 270/0.4);overflow-x:auto}
+@media(min-width:768px){.mobile-nav{display:none}}
+.mobile-nav-link{display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:8px;font-size:12px;white-space:nowrap;text-decoration:none;color:var(--muted-foreground);transition:all .15s}
+.mobile-nav-link.active{background:oklch(0.72 0.22 295/0.15);color:var(--foreground)}
+
+.content{padding:24px 16px;max-width:1100px;margin:0 auto;width:100%}
+@media(min-width:768px){.content{padding:24px 32px}}
+
+.glass-card{background:var(--gradient-surface);border:1px solid var(--border);border-radius:calc(var(--radius) + 4px);box-shadow:var(--shadow-card)}
+.section-card{padding:20px}
+.section-card header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:16px}
+.section-card header>div h3{font-family:'Space Grotesk',sans-serif;font-size:15px;font-weight:600}
+.section-card header>div p{font-size:12px;color:var(--muted-foreground);margin-top:2px}
+
+.range-group{display:flex;gap:6px}
+.range-btn{padding:5px 12px;border-radius:8px;font-size:12px;font-weight:500;border:1px solid var(--border);background:var(--surface);color:var(--muted-foreground);cursor:pointer;font-family:inherit;transition:all .15s}
+.range-btn:hover{color:var(--foreground);border-color:oklch(0.72 0.22 295/0.4)}
+.range-btn.active{background:oklch(0.72 0.22 295/0.15);border-color:oklch(0.72 0.22 295/0.4);color:var(--foreground)}
+
+/* Podium */
+.podium{display:grid;gap:16px;grid-template-columns:1fr}
+@media(min-width:768px){.podium{grid-template-columns:repeat(3,1fr);align-items:end}}
+.podium-card{padding:24px;text-align:center;position:relative}
+@media(min-width:768px){
+  .podium-card.first{order:2;padding-top:32px;padding-bottom:32px}
+  .podium-card.second{order:1}
+  .podium-card.third{order:3}
+}
+.podium-rank{display:inline-flex;align-items:center;gap:6px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--muted-foreground)}
+.podium-avatar{
+  width:72px;height:72px;border-radius:50%;margin:16px auto 0;
+  background:var(--gradient-primary);
+  display:flex;align-items:center;justify-content:center;
+  font-size:22px;font-weight:700;color:oklch(0.13 0.02 270);
+  overflow:hidden;
+}
+.podium-name{margin-top:12px;font-family:'Space Grotesk',sans-serif;font-size:16px;font-weight:600}
+.podium-email{font-size:11px;color:var(--muted-foreground)}
+.podium-cost{margin-top:14px;font-family:'JetBrains Mono',monospace;font-size:22px;font-weight:700}
+.podium-meta{margin-top:4px;font-size:11px;color:var(--muted-foreground)}
+.you-tag{margin-left:6px;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--primary)}
+
+/* Standings list */
+.standing-row{
+  display:grid;grid-template-columns:36px 1fr auto;gap:12px;align-items:center;
+  padding:10px 12px;border-radius:10px;transition:background .15s;
+}
+@media(min-width:640px){.standing-row{grid-template-columns:36px minmax(180px,1.2fr) 2fr auto auto}}
+.standing-row:hover{background:oklch(0.235 0.03 270/0.5)}
+.standing-row.me{background:oklch(0.72 0.22 295/0.10);box-shadow:inset 0 0 0 1px oklch(0.72 0.22 295/0.3)}
+.standing-row+.standing-row{margin-top:2px}
+.st-rank{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--muted-foreground);text-align:center}
+.st-user{display:flex;align-items:center;gap:10px;min-width:0}
+.st-avatar{width:32px;height:32px;border-radius:50%;flex-shrink:0;background:var(--surface-2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;overflow:hidden}
+.st-name{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st-email{font-size:11px;color:var(--muted-foreground);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st-bar{display:none}
+@media(min-width:640px){.st-bar{display:block;height:6px;border-radius:3px;background:var(--surface-2);overflow:hidden}}
+.st-bar-fill{height:100%;border-radius:3px;background:var(--gradient-primary)}
+.st-tokens{display:none}
+@media(min-width:640px){.st-tokens{display:block;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--muted-foreground);text-align:right;min-width:70px}}
+.st-cost{font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:600;text-align:right;min-width:80px}
+
+.empty-note{color:var(--muted-foreground);font-size:13px;text-align:center;padding:32px 0}
+.space-y-6>*+*{margin-top:24px}
+</style>
+</head>
+<body>
+<div class="app">
+
+<aside class="sidebar">
+  <div class="sb-logo">
+    <div class="sb-logo-mark">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="oklch(0.13 0.02 270)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+    </div>
+    <div class="sb-logo-text">
+      <span class="sb-logo-name">Claude Tracker</span>
+      <span class="sb-logo-sub">Usage dashboard</span>
+    </div>
+  </div>
+  <nav class="sb-nav">
+    <a href="/dashboard.html" class="sb-link">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+      Dashboard
+    </a>
+    <a href="/leaderboard.html" class="sb-link active">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+      Leaderboard
+    </a>
+    <a href="/admin.html" class="sb-link" id="nav-admin" style="display:none">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      Admin
+    </a>
+  </nav>
+  <div class="sb-user">
+    <div class="sb-user-inner">
+      <div class="sb-avatar" id="sb-avatar">—</div>
+      <div class="sb-user-info">
+        <div class="sb-user-name" id="sb-name">Loading…</div>
+        <div class="sb-user-email" id="sb-email"></div>
+      </div>
+      <a href="/auth/logout" style="color:var(--muted-foreground);flex-shrink:0" title="Logout">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      </a>
+    </div>
+  </div>
+</aside>
+
+<main class="main">
+  <header class="main-header">
+    <div class="header-logo-mobile">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="oklch(0.13 0.02 270)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+    </div>
+    <span style="font-size:13px;font-weight:600;color:var(--foreground)">Leaderboard</span>
+  </header>
+
+  <nav class="mobile-nav">
+    <a href="/dashboard.html" class="mobile-nav-link">Dashboard</a>
+    <a href="/leaderboard.html" class="mobile-nav-link active">Leaderboard</a>
+    <a href="/admin.html" class="mobile-nav-link" id="mnav-admin" style="display:none">Admin</a>
+    <a href="/auth/logout" class="mobile-nav-link">Logout</a>
+  </nav>
+
+  <div class="content space-y-6">
+
+    <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px">
+      <div>
+        <h1 style="font-size:24px;font-weight:700">Leaderboard</h1>
+        <p style="font-size:13px;color:var(--muted-foreground);margin-top:2px">Team token usage ranked by estimated cost</p>
+      </div>
+      <div class="range-group">
+        <button class="range-btn active" data-days="7"   onclick="setDays('7')">This Week</button>
+        <button class="range-btn" data-days="30"  onclick="setDays('30')">This Month</button>
+        <button class="range-btn" data-days="all" onclick="setDays('all')">All Time</button>
+      </div>
+    </div>
+
+    <div class="podium" id="podium"></div>
+
+    <section class="glass-card section-card">
+      <header><div><h3>Full Standings</h3><p id="standings-count">Loading…</p></div></header>
+      <div id="standings"></div>
+    </section>
+
+  </div>
+</main>
+</div>
+
+<script>
+function esc(s){const d=document.createElement('div');d.textContent=String(s??'');return d.innerHTML}
+function fmt(n){n=n||0;if(n>=1e9)return(n/1e9).toFixed(2)+'B';if(n>=1e6)return(n/1e6).toFixed(2)+'M';if(n>=1e3)return(n/1e3).toFixed(1)+'K';return n.toLocaleString()}
+function fmtCost(c){return'$'+c.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}
+
+const PRICING={'claude-opus-4-8':{input:5,output:25,cache_write:6.25,cache_read:.5},'claude-opus-4-7':{input:5,output:25,cache_write:6.25,cache_read:.5},'claude-opus-4':{input:15,output:75,cache_write:18.75,cache_read:1.5},'claude-sonnet-4-6':{input:3,output:15,cache_write:3.75,cache_read:.3},'claude-sonnet-4-5':{input:3,output:15,cache_write:3.75,cache_read:.3},'claude-sonnet-4':{input:3,output:15,cache_write:3.75,cache_read:.3},'claude-3-7-sonnet':{input:3,output:15,cache_write:3.75,cache_read:.3},'claude-3-5-sonnet':{input:3,output:15,cache_write:3.75,cache_read:.3},'claude-haiku-4-5':{input:1,output:5,cache_write:1.25,cache_read:.1},'claude-haiku-4':{input:1,output:5,cache_write:1.25,cache_read:.1},'claude-3-5-haiku':{input:.8,output:4,cache_write:1,cache_read:.08},'claude-3-haiku':{input:.25,output:1.25,cache_write:.3,cache_read:.03},'claude-fable-5':{input:10,output:50,cache_write:12.5,cache_read:1},'claude-fable-4':{input:3,output:15,cache_write:3.75,cache_read:.3}};
+const _PK=Object.keys(PRICING).sort((a,b)=>b.length-a.length);
+function getPricing(m){if(!m)return null;if(PRICING[m])return PRICING[m];for(const k of _PK){if(m.startsWith(k))return PRICING[k];}const ml=m.toLowerCase();if(ml.includes('opus'))return PRICING['claude-opus-4-8'];if(ml.includes('sonnet'))return PRICING['claude-sonnet-4-6'];if(ml.includes('haiku'))return PRICING['claude-haiku-4-5'];if(ml.includes('fable'))return PRICING['claude-fable-5'];return null;}
+function rowCost(r){const p=getPricing(r.model);if(!p)return 0;return((r.input_tokens||0)*p.input+(r.output_tokens||0)*p.output+(r.cache_read_tokens||0)*p.cache_read+(r.cache_creation_tokens||0)*p.cache_write)/1e6;}
+
+let selectedDays='7',meId=null;
+
+function setDays(d){
+  selectedDays=d;
+  document.querySelectorAll('.range-btn').forEach(b=>b.classList.toggle('active',b.dataset.days===d));
+  loadBoard();
+}
+
+function avatarHTML(u,size,fontSize){
+  const initial=(u.name||u.email||'?')[0].toUpperCase();
+  if(u.avatar)return`<img src="${esc(u.avatar)}" alt="${esc(initial)}" style="width:100%;height:100%;object-fit:cover">`;
+  return initial;
+}
+
+const MEDAL={
+  0:{label:'#1',color:'oklch(0.82 0.16 80)'},
+  1:{label:'#2',color:'oklch(0.78 0.04 270)'},
+  2:{label:'#3',color:'oklch(0.70 0.12 50)'},
+};
+
+async function loadBoard(){
+  try{
+    const r=await fetch('/api/stats/leaderboard?days='+selectedDays);
+    if(r.status===401){location.href='/';return;}
+    const data=await r.json();
+    meId=data.me;
+    // aggregate per user
+    const byUser={};
+    for(const row of data.rows){
+      if(!byUser[row.user_id])byUser[row.user_id]={user_id:row.user_id,name:row.name,email:row.email,avatar:row.avatar,tokens:0,calls:0,cost:0};
+      const u=byUser[row.user_id];
+      u.tokens+=row.total_tokens||0;
+      u.calls+=row.api_calls||0;
+      u.cost+=rowCost(row);
+    }
+    const board=Object.values(byUser).sort((a,b)=>b.cost-a.cost||b.tokens-a.tokens);
+    renderPodium(board.slice(0,3));
+    renderStandings(board);
+  }catch(e){console.error(e);}
+}
+
+function renderPodium(top3){
+  const el=document.getElementById('podium');
+  if(!top3.length){el.innerHTML='<div class="glass-card empty-note" style="grid-column:1/-1">No usage reported yet for this period</div>';return;}
+  const cls=['first','second','third'];
+  el.innerHTML=top3.map((u,i)=>{
+    const m=MEDAL[i];
+    const isMe=u.user_id===meId;
+    return`<div class="glass-card podium-card ${cls[i]}">
+      <div class="podium-rank" style="color:${m.color}">${m.label}</div>
+      <div class="podium-avatar" style="box-shadow:0 0 0 3px var(--background),0 0 0 5px ${m.color}">${avatarHTML(u)}</div>
+      <div class="podium-name">${esc(u.name||u.email)}${isMe?'<span class="you-tag">you</span>':''}</div>
+      <div class="podium-email">${esc(u.email)}</div>
+      <div class="podium-cost">${fmtCost(u.cost)}</div>
+      <div class="podium-meta">${fmt(u.tokens)} tokens · ${fmt(u.calls)} calls</div>
+    </div>`;
+  }).join('');
+}
+
+function renderStandings(board){
+  document.getElementById('standings-count').textContent=board.length+' engineer'+(board.length===1?'':'s')+' tracked';
+  const el=document.getElementById('standings');
+  if(!board.length){el.innerHTML='<div class="empty-note">No data</div>';return;}
+  const maxCost=board[0].cost||1;
+  el.innerHTML=board.map((u,i)=>{
+    const isMe=u.user_id===meId;
+    const pct=maxCost>0?(u.cost/maxCost)*100:0;
+    return`<div class="standing-row${isMe?' me':''}">
+      <span class="st-rank">#${i+1}</span>
+      <div class="st-user">
+        <div class="st-avatar">${avatarHTML(u)}</div>
+        <div style="min-width:0">
+          <div class="st-name">${esc(u.name||u.email)}${isMe?'<span class="you-tag">you</span>':''}</div>
+          <div class="st-email">${esc(u.email)}</div>
+        </div>
+      </div>
+      <div class="st-bar"><div class="st-bar-fill" style="width:${pct}%"></div></div>
+      <span class="st-tokens">${fmt(u.tokens)}</span>
+      <span class="st-cost">${fmtCost(u.cost)}</span>
+    </div>`;
+  }).join('');
+}
+
+async function loadUser(){
+  try{
+    const r=await fetch('/api/stats/me');
+    if(r.status===401){location.href='/';return;}
+    const me=await r.json();
+    if(!me||me.error){location.href='/';return;}
+    const name=me.name||me.email||'User';
+    const initials=name.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);
+    const avatarEl=document.getElementById('sb-avatar');
+    if(me.avatar){avatarEl.innerHTML=`<img src="${esc(me.avatar)}" alt="${esc(initials)}" style="width:100%;height:100%;border-radius:50%;object-fit:cover">`;}
+    else{avatarEl.textContent=initials;}
+    document.getElementById('sb-name').textContent=name;
+    document.getElementById('sb-email').textContent=me.email||'';
+    if(me.is_admin){
+      document.getElementById('nav-admin').style.display='';
+      document.getElementById('mnav-admin').style.display='';
+    }
+  }catch{location.href='/';}
+}
+
+loadUser();loadBoard();
+</script>
+</body>
+</html>

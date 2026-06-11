@@ -124,6 +124,30 @@ router.get('/user/:id', requireAuth, (req, res) => {
   res.json(rows);
 });
 
+// GET /api/stats/leaderboard — per-user, per-model token totals (any authed user)
+router.get('/leaderboard', requireAuth, (req, res) => {
+  const db = getDb();
+  const { days = 7 } = req.query;
+  const dayFilter = days === 'all' ? '' : `AND ur.date >= date('now', '-${parseInt(days, 10) || 7} days')`;
+  const rows = db.prepare(`
+    SELECT
+      u.id as user_id, u.name, u.email, u.avatar,
+      ur.model,
+      SUM(ur.input_tokens) as input_tokens,
+      SUM(ur.output_tokens) as output_tokens,
+      SUM(ur.cache_creation_tokens) as cache_creation_tokens,
+      SUM(ur.cache_read_tokens) as cache_read_tokens,
+      SUM(ur.total_tokens) as total_tokens,
+      SUM(ur.api_calls) as api_calls
+    FROM usage_reports ur
+    JOIN devices d ON ur.device_id = d.id
+    JOIN users u ON d.user_id = u.id
+    WHERE 1=1 ${dayFilter}
+    GROUP BY u.id, ur.model
+  `).all();
+  res.json({ me: req.user.id, rows });
+});
+
 // GET /api/me — current user info + their devices (self-service)
 router.get('/me', requireAuth, (req, res) => {
   const db = getDb();
