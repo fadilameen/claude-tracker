@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Admin — Claude Tracker</title>
+<link rel="icon" type="image/png" href="/assets/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -39,7 +40,7 @@ h1,h2,h3,h4{font-family:'Space Grotesk',sans-serif;letter-spacing:-0.02em}
 .sidebar{display:none;width:240px;flex-shrink:0;flex-direction:column;border-right:1px solid var(--border);background:oklch(0.20 0.025 270/0.6);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);position:sticky;top:0;height:100vh;overflow-y:auto}
 @media(min-width:768px){.sidebar{display:flex}}
 .sb-logo{display:flex;align-items:center;gap:10px;padding:20px}
-.sb-logo-mark{width:36px;height:36px;border-radius:12px;flex-shrink:0;background:var(--gradient-primary);display:flex;align-items:center;justify-content:center}
+.sb-logo-mark{width:36px;height:36px;border-radius:12px;flex-shrink:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .sb-logo-text{display:flex;flex-direction:column;line-height:1.2}
 .sb-logo-name{font-family:'Space Grotesk',sans-serif;font-size:15px;font-weight:700}
 .sb-logo-sub{font-size:11px;color:var(--muted-foreground)}
@@ -59,7 +60,7 @@ h1,h2,h3,h4{font-family:'Space Grotesk',sans-serif;letter-spacing:-0.02em}
 .main{flex:1;min-width:0;display:flex;flex-direction:column}
 .main-header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--border);background:oklch(0.16 0.02 270/0.70);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);padding:0 16px;height:56px}
 @media(min-width:768px){.main-header{padding:0 32px}}
-.header-logo-mobile{display:flex;width:32px;height:32px;border-radius:8px;background:var(--gradient-primary);align-items:center;justify-content:center;flex-shrink:0}
+.header-logo-mobile{display:flex;width:32px;height:32px;border-radius:8px;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden}
 @media(min-width:768px){.header-logo-mobile{display:none}}
 .admin-badge{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:600;padding:3px 10px;border-radius:20px;background:oklch(0.68 0.22 25/0.10);color:oklch(0.68 0.22 25);border:1px solid oklch(0.68 0.22 25/0.3)}
 .header-right{margin-left:auto;display:flex;align-items:center;gap:8px}
@@ -154,7 +155,7 @@ tbody tr:hover td{background:oklch(0.72 0.22 295/0.04)}
 <aside class="sidebar">
   <div class="sb-logo">
     <div class="sb-logo-mark">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="oklch(0.13 0.02 270)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+      <img src="/assets/logo-transparent.png" alt="Claude Tracker" style="width:100%;height:100%;object-fit:contain;border-radius:12px">
     </div>
     <div class="sb-logo-text">
       <span class="sb-logo-name">Claude Tracker</span>
@@ -193,7 +194,7 @@ tbody tr:hover td{background:oklch(0.72 0.22 295/0.04)}
 <main class="main">
   <header class="main-header">
     <div class="header-logo-mobile">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="oklch(0.13 0.02 270)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+      <img src="/assets/logo-transparent.png" alt="Claude Tracker" style="width:100%;height:100%;object-fit:contain;border-radius:8px">
     </div>
     <span style="font-size:13px;font-weight:600;color:var(--foreground)">Admin</span>
     <div class="header-right">

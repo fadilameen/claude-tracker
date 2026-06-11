@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>My Usage — Claude Tracker</title>
+<link rel="icon" type="image/png" href="/assets/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -61,9 +62,7 @@ h1,h2,h3,h4{font-family:'Space Grotesk',sans-serif;letter-spacing:-0.02em}
 .sb-logo{display:flex;align-items:center;gap:10px;padding:20px}
 .sb-logo-mark{
   width:36px;height:36px;border-radius:12px;flex-shrink:0;
-  background:var(--gradient-primary);
-  
-  display:flex;align-items:center;justify-content:center;
+  display:flex;align-items:center;justify-content:center;overflow:hidden;
 }
 .sb-logo-text{display:flex;flex-direction:column;line-height:1.2}
 .sb-logo-name{font-family:'Space Grotesk',sans-serif;font-size:15px;font-weight:700}
@@ -118,8 +117,7 @@ h1,h2,h3,h4{font-family:'Space Grotesk',sans-serif;letter-spacing:-0.02em}
 .header-logo-mobile{
   display:flex;
   width:32px;height:32px;border-radius:8px;
-  background:var(--gradient-primary);
-  align-items:center;justify-content:center;flex-shrink:0;
+  align-items:center;justify-content:center;flex-shrink:0;overflow:hidden;
 }
 @media(min-width:768px){.header-logo-mobile{display:none}}
 .header-right{margin-left:auto;display:flex;align-items:center;gap:12px}
@@ -347,7 +345,7 @@ tbody tr:hover td{background:oklch(0.72 0.22 295/0.04)}
 <aside class="sidebar">
   <div class="sb-logo">
     <div class="sb-logo-mark">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="oklch(0.13 0.02 270)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+      <img src="/assets/logo-transparent.png" alt="Claude Tracker" style="width:100%;height:100%;object-fit:contain;border-radius:12px">
     </div>
     <div class="sb-logo-text">
       <span class="sb-logo-name">Claude Tracker</span>
@@ -387,7 +385,7 @@ tbody tr:hover td{background:oklch(0.72 0.22 295/0.04)}
   <!-- Header -->
   <header class="main-header">
     <div class="header-logo-mobile">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="oklch(0.13 0.02 270)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+      <img src="/assets/logo-transparent.png" alt="Claude Tracker" style="width:100%;height:100%;object-fit:contain;border-radius:8px">
     </div>
     <span style="font-size:13px;font-weight:600;color:var(--foreground)">My Usage</span>
     <div class="header-right">
