@@ -1,0 +1,137 @@
+'use strict';
+
+const express = require('express');
+const { getDb } = require('../db/database');
+const { requireAuth, requireAdmin } = require('../middleware/auth');
+
+const router = express.Router();
+
+// GET /api/stats/summary — all users, total tokens (admin only)
+router.get('/summary', requireAdmin, (req, res) => {
+  const db = getDb();
+
+  const users = db.prepare('SELECT id, email, name, avatar FROM users ORDER BY email').all();
+  const result = users.map(user => {
+    const devices = db.prepare(
+      'SELECT id, device_name, hostname, platform, last_seen FROM devices WHERE user_id = ? AND is_active = 1'
+    ).all(user.id);
+
+    const totals = db.prepare(`
+      SELECT
+        SUM(input_tokens) as input_tokens,
+        SUM(output_tokens) as output_tokens,
+        SUM(cache_creation_tokens) as cache_creation_tokens,
+        SUM(cache_read_tokens) as cache_read_tokens,
+        SUM(total_tokens) as total_tokens,
+        SUM(api_calls) as api_calls
+      FROM usage_reports ur
+      JOIN devices d ON ur.device_id = d.id
+      WHERE d.user_id = ?
+    `).get(user.id);
+
+    const todayTotals = db.prepare(`
+      SELECT SUM(total_tokens) as total_tokens, SUM(api_calls) as api_calls
+      FROM usage_reports ur
+      JOIN devices d ON ur.device_id = d.id
+      WHERE d.user_id = ? AND ur.date = date('now')
+    `).get(user.id);
+
+    const weekTotals = db.prepare(`
+      SELECT SUM(total_tokens) as total_tokens, SUM(api_calls) as api_calls
+      FROM usage_reports ur
+      JOIN devices d ON ur.device_id = d.id
+      WHERE d.user_id = ? AND ur.date >= date('now', '-7 days')
+    `).get(user.id);
+
+    return {
+      ...user,
+      devices,
+      totals_alltime: totals,
+      totals_today: todayTotals,
+      totals_week: weekTotals,
+    };
+  });
+
+  res.json(result);
+});
+
+// GET /api/stats/daily — daily totals across all users
+router.get('/daily', requireAdmin, (req, res) => {
+  const db = getDb();
+  const { days = 30 } = req.query;
+  const rows = db.prepare(`
+    SELECT
+      ur.date,
+      SUM(ur.input_tokens) as input_tokens,
+      SUM(ur.output_tokens) as output_tokens,
+      SUM(ur.cache_creation_tokens) as cache_creation_tokens,
+      SUM(ur.cache_read_tokens) as cache_read_tokens,
+      SUM(ur.total_tokens) as total_tokens,
+      SUM(ur.api_calls) as api_calls
+    FROM usage_reports ur
+    WHERE ur.date >= date('now', ? || ' days')
+    GROUP BY ur.date
+    ORDER BY ur.date ASC
+  `).all(`-${parseInt(days, 10)}`);
+  res.json(rows);
+});
+
+// GET /api/stats/models — per-model breakdown
+router.get('/models', requireAdmin, (req, res) => {
+  const db = getDb();
+  const { days = 30 } = req.query;
+  const rows = db.prepare(`
+    SELECT
+      ur.model,
+      SUM(ur.input_tokens) as input_tokens,
+      SUM(ur.output_tokens) as output_tokens,
+      SUM(ur.cache_creation_tokens) as cache_creation_tokens,
+      SUM(ur.cache_read_tokens) as cache_read_tokens,
+      SUM(ur.total_tokens) as total_tokens,
+      SUM(ur.api_calls) as api_calls
+    FROM usage_reports ur
+    WHERE ur.date >= date('now', ? || ' days')
+    GROUP BY ur.model
+    ORDER BY total_tokens DESC
+  `).all(`-${parseInt(days, 10)}`);
+  res.json(rows);
+});
+
+// GET /api/stats/user/:id — per-user daily breakdown (admin or self)
+router.get('/user/:id', requireAuth, (req, res) => {
+  const db = getDb();
+  const targetId = parseInt(req.params.id, 10);
+  if (req.user.id !== targetId && !req.user.is_admin) {
+    return res.status(403).json({ error: 'Forbidden' });
+  }
+  const { days = 30 } = req.query;
+  const rows = db.prepare(`
+    SELECT
+      ur.date,
+      ur.model,
+      d.device_name,
+      ur.input_tokens,
+      ur.output_tokens,
+      ur.cache_creation_tokens,
+      ur.cache_read_tokens,
+      ur.total_tokens,
+      ur.api_calls
+    FROM usage_reports ur
+    JOIN devices d ON ur.device_id = d.id
+    WHERE d.user_id = ? AND ur.date >= date('now', ? || ' days')
+    ORDER BY ur.date DESC, ur.total_tokens DESC
+  `).all(targetId, `-${parseInt(days, 10)}`);
+  res.json(rows);
+});
+
+// GET /api/me — current user info + their devices (self-service)
+router.get('/me', requireAuth, (req, res) => {
+  const db = getDb();
+  const user = db.prepare('SELECT id, email, name, avatar, is_admin FROM users WHERE id = ?').get(req.user.id);
+  const devices = db.prepare(
+    'SELECT id, device_name, hostname, platform, last_seen, is_active, created_at FROM devices WHERE user_id = ? ORDER BY created_at DESC'
+  ).all(req.user.id);
+  res.json({ ...user, devices });
+});
+
+module.exports = router;

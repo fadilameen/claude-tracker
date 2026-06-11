@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Claude Tracker — Admin</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root { --bg:#161617; --card:#1E1F20; --border:#2C2D2E; --text:#BFBFBF; --muted:#4F4F50; --accent:#d97757; --blue:#48A0C7; --green:#74C991; --red:#C74E39; }
+  body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 14px; min-height: 100vh; }
+  nav { background: var(--card); border-bottom: 1px solid var(--border); padding: .75rem 1.5rem; display: flex; align-items: center; gap: 1rem; }
+  .nav-logo { font-weight: 700; margin-right: auto; }
+  .nav-link { color: var(--muted); font-size: 12px; text-decoration: none; padding: 4px 10px; border-radius: 6px; border: 1px solid var(--border); }
+  .nav-link:hover { color: var(--text); border-color: var(--accent); }
+  .container { max-width: 1200px; margin: 0 auto; padding: 2rem 1.5rem; }
+  h2 { font-size: 1.3rem; margin-bottom: 1.5rem; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px,1fr)); gap: 1rem; margin-bottom: 2rem; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem; }
+  .card-label { color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-spacing:.05em; margin-bottom:.5rem; }
+  .card-value { font-size: 1.6rem; font-weight: 700; }
+  .table-card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 1.5rem; margin-bottom: 1.5rem; overflow-x: auto; }
+  table { width:100%; border-collapse:collapse; }
+  th { text-align:left; padding:8px 12px; font-size:11px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); border-bottom:1px solid var(--border); white-space:nowrap; }
+  td { padding:10px 12px; border-bottom:1px solid var(--border); font-size:13px; }
+  tr:last-child td { border-bottom:none; }
+  tr:hover td { background:rgba(255,255,255,.03); }
+  .num { font-family:monospace; }
+  .muted { color:var(--muted); }
+  .btn-danger { background:none; border:1px solid var(--red); color:var(--red); border-radius:6px; padding:.3rem .7rem; font-size:.8rem; cursor:pointer; }
+  .btn-danger:hover { background:var(--red); color:#fff; }
+  .btn-primary { background:var(--accent); color:#fff; border:none; border-radius:8px; padding:.6rem 1.2rem; font-size:.9rem; cursor:pointer; margin-bottom:1.5rem; }
+  .btn-primary:hover { opacity:.85; }
+  .code-box { background:#0d0f1a; border:1px solid var(--accent); border-radius:8px; padding:1rem; font-family:monospace; font-size:.9rem; margin-bottom:1.5rem; word-break:break-all; display:none; }
+</style>
+</head>
+<body>
+<nav>
+  <span class="nav-logo">⚡ Claude Tracker — Admin</span>
+  <a href="/dashboard.html" class="nav-link">My Usage</a>
+  <a href="/auth/logout" class="nav-link">Logout</a>
+</nav>
+<div class="container">
+  <h2>Team Overview</h2>
+  <div class="cards" id="cards">
+    <div class="card"><div class="card-label">Total Tokens</div><div class="card-value" id="total-tokens">—</div></div>
+    <div class="card"><div class="card-label">Tokens Today</div><div class="card-value" id="today-tokens">—</div></div>
+    <div class="card"><div class="card-label">Active Users</div><div class="card-value" id="active-users">—</div></div>
+  </div>
+  <div class="table-card">
+    <h3 style="font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:1rem">Users</h3>
+    <table><thead><tr><th>User</th><th>Devices</th><th>Today</th><th>This Week</th><th>All Time</th><th>API Calls</th></tr></thead>
+    <tbody id="users-tbody"></tbody></table>
+  </div>
+  <div class="table-card">
+    <h3 style="font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:1rem">My Devices</h3>
+    <button class="btn-primary" id="add-btn">+ Add Device</button>
+    <div id="key-box" class="code-box"></div>
+    <table><thead><tr><th>Name</th><th>Hostname</th><th>Platform</th><th>Last Seen</th><th>Action</th></tr></thead>
+    <tbody id="devices-tbody"></tbody></table>
+  </div>
+</div>
+<script>
+function fmt(n) { if (!n) return '—'; if (n>=1e9) return (n/1e9).toFixed(1)+'B'; if (n>=1e6) return (n/1e6).toFixed(1)+'M'; if (n>=1e3) return (n/1e3).toFixed(1)+'K'; return String(n); }
+async function api(url, opts) { const r=await fetch(url,opts); if (r.status===401){location.href='/';return null;} return r.json(); }
+
+async function load() {
+  const summary = await api('/api/stats/summary');
+  if (!summary) return;
+  const total = summary.reduce((s,u) => s+(u.totals_alltime?.total_tokens||0), 0);
+  const today = summary.reduce((s,u) => s+(u.totals_today?.total_tokens||0), 0);
+  const active = summary.filter(u => (u.totals_week?.api_calls||0)>0).length;
+  document.getElementById('total-tokens').textContent = fmt(total);
+  document.getElementById('today-tokens').textContent = fmt(today);
+  document.getElementById('active-users').textContent = active;
+
+  document.getElementById('users-tbody').innerHTML = summary.map(u => `
+    <tr>
+      <td>${u.avatar?`<img src="${u.avatar}" width="20" height="20" style="border-radius:50%;vertical-align:middle;margin-right:.4rem">`:''}${u.name||u.email}</td>
+      <td>${u.devices.length}</td>
+      <td class="num">${fmt(u.totals_today?.total_tokens)}</td>
+      <td class="num">${fmt(u.totals_week?.total_tokens)}</td>
+      <td class="num">${fmt(u.totals_alltime?.total_tokens)}</td>
+      <td class="num">${fmt(u.totals_alltime?.api_calls)}</td>
+    </tr>`).join('');
+}
+
+async function loadDevices() {
+  const me = await api('/api/stats/me');
+  if (!me) return;
+  document.getElementById('devices-tbody').innerHTML = (me.devices||[]).map(d => `
+    <tr>
+      <td>${d.device_name}</td>
+      <td class="muted">${d.hostname||'—'}</td>
+      <td class="muted">${d.platform||'—'}</td>
+      <td class="muted">${d.last_seen?new Date(d.last_seen).toLocaleString():'never'}</td>
+      <td>${d.is_active?`<button class="btn-danger" onclick="revoke(${d.id})">Revoke</button>`:'<span class="muted">Revoked</span>'}</td>
+    </tr>`).join('');
+}
+
+window.revoke = async id => { if (!confirm('Revoke this key?')) return; await fetch('/api/devices/'+id,{method:'DELETE'}); loadDevices(); };
+
+document.getElementById('add-btn').addEventListener('click', async () => {
+  const name = prompt('Device name:'); if (!name) return;
+  const d = await api('/api/devices', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({device_name:name}) });
+  if (!d) return;
+  const box = document.getElementById('key-box');
+  box.style.display = 'block';
+  box.innerHTML = '<strong>API Key (copy now):</strong><br><br>' + d.api_key + '<br><br><small>Run: <code>claude-tracker setup</code></small>';
+  loadDevices();
+});
+
+load(); loadDevices();
+</script>
+</body>
+</html>
