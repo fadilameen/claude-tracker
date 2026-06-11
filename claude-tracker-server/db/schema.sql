@@ -51,3 +51,75 @@ CREATE INDEX IF NOT EXISTS idx_usage_reports_date ON usage_reports(date);
 CREATE INDEX IF NOT EXISTS idx_usage_reports_device ON usage_reports(device_id);
 CREATE INDEX IF NOT EXISTS idx_devices_user ON devices(user_id);
 CREATE INDEX IF NOT EXISTS idx_devices_api_key ON devices(api_key);
+
+CREATE TABLE IF NOT EXISTS hourly_reports (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  device_id INTEGER NOT NULL REFERENCES devices(id) ON DELETE CASCADE,
+  hour_slot TEXT NOT NULL,
+  model TEXT NOT NULL,
+  input_tokens INTEGER DEFAULT 0,
+  output_tokens INTEGER DEFAULT 0,
+  cache_creation_tokens INTEGER DEFAULT 0,
+  cache_creation_1h_tokens INTEGER DEFAULT 0,
+  cache_read_tokens INTEGER DEFAULT 0,
+  total_tokens INTEGER DEFAULT 0,
+  api_calls INTEGER DEFAULT 0,
+  UNIQUE(device_id, hour_slot, model)
+);
+
+CREATE INDEX IF NOT EXISTS idx_hourly_reports_slot ON hourly_reports(hour_slot);
+CREATE INDEX IF NOT EXISTS idx_hourly_reports_device ON hourly_reports(device_id);
+
+CREATE TABLE IF NOT EXISTS session_windows (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  device_id INTEGER NOT NULL REFERENCES devices(id) ON DELETE CASCADE,
+  window_start TEXT NOT NULL,
+  window_end TEXT NOT NULL,
+  model TEXT NOT NULL,
+  input_tokens INTEGER DEFAULT 0,
+  output_tokens INTEGER DEFAULT 0,
+  cache_creation_tokens INTEGER DEFAULT 0,
+  cache_creation_1h_tokens INTEGER DEFAULT 0,
+  cache_read_tokens INTEGER DEFAULT 0,
+  total_tokens INTEGER DEFAULT 0,
+  api_calls INTEGER DEFAULT 0,
+  UNIQUE(device_id, window_start, model)
+);
+
+CREATE INDEX IF NOT EXISTS idx_session_windows_start ON session_windows(window_start);
+CREATE INDEX IF NOT EXISTS idx_session_windows_device ON session_windows(device_id);
+
+CREATE TABLE IF NOT EXISTS teams (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  session_limit_tokens INTEGER DEFAULT 0,
+  weekly_limit_tokens INTEGER DEFAULT 0,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS team_members (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  team_id INTEGER NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  role TEXT NOT NULL DEFAULT 'member',
+  added_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE(team_id, user_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_team_members_team ON team_members(team_id);
+CREATE INDEX IF NOT EXISTS idx_team_members_user ON team_members(user_id);
+
+CREATE TABLE IF NOT EXISTS rate_limit_snapshots (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  device_id INTEGER NOT NULL REFERENCES devices(id) ON DELETE CASCADE,
+  session_resets_at TEXT,
+  session_utilization REAL,
+  weekly_resets_at TEXT,
+  weekly_utilization REAL,
+  fetched_at TEXT NOT NULL,
+  UNIQUE(device_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_rls_device ON rate_limit_snapshots(device_id);
+CREATE INDEX IF NOT EXISTS idx_rls_fetched ON rate_limit_snapshots(fetched_at);

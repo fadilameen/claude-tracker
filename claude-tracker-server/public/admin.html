@@ -3,12 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Admin — Claude Tracker</title>
+<title>Super Admin — Claude Tracker</title>
 <link rel="icon" type="image/png" href="/assets/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <style>
 :root{
   --background:oklch(0.16 0.02 270);
@@ -24,7 +23,6 @@
   --border:oklch(0.30 0.03 270);
   --gradient-primary:linear-gradient(135deg,oklch(0.72 0.22 295),oklch(0.78 0.16 200));
   --gradient-surface:linear-gradient(180deg,oklch(0.22 0.03 270),oklch(0.18 0.025 270));
-  --shadow-glow:0 10px 40px -10px oklch(0.72 0.22 295/0.4);
   --shadow-card:0 1px 0 0 oklch(1 0 0/0.05) inset,0 8px 24px -12px oklch(0 0 0/0.6);
   --radius:0.75rem;
 }
@@ -62,14 +60,13 @@ h1,h2,h3,h4{font-family:'Space Grotesk',sans-serif;letter-spacing:-0.02em}
 @media(min-width:768px){.main-header{padding:0 32px}}
 .header-logo-mobile{display:flex;width:32px;height:32px;border-radius:8px;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden}
 @media(min-width:768px){.header-logo-mobile{display:none}}
-.admin-badge{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:600;padding:3px 10px;border-radius:20px;background:oklch(0.68 0.22 25/0.10);color:oklch(0.68 0.22 25);border:1px solid oklch(0.68 0.22 25/0.3)}
 .header-right{margin-left:auto;display:flex;align-items:center;gap:8px}
 .mobile-nav{display:flex;gap:4px;padding:8px 12px;border-bottom:1px solid var(--border);background:oklch(0.20 0.025 270/0.4);overflow-x:auto}
 @media(min-width:768px){.mobile-nav{display:none}}
 .mobile-nav-link{display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:8px;font-size:12px;white-space:nowrap;text-decoration:none;color:var(--muted-foreground);transition:all .15s}
 .mobile-nav-link.active{background:oklch(0.72 0.22 295/0.15);color:var(--foreground)}
 
-.content{padding:24px 16px;max-width:1500px;margin:0 auto;width:100%}
+.content{padding:24px 16px;max-width:1200px;margin:0 auto;width:100%}
 @media(min-width:768px){.content{padding:24px 32px}}
 
 .glass-card{background:var(--gradient-surface);border:1px solid var(--border);border-radius:calc(var(--radius) + 4px);box-shadow:var(--shadow-card)}
@@ -77,22 +74,6 @@ h1,h2,h3,h4{font-family:'Space Grotesk',sans-serif;letter-spacing:-0.02em}
 .section-card header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:16px}
 .section-card header>div h3{font-family:'Space Grotesk',sans-serif;font-size:15px;font-weight:600}
 .section-card header>div p{font-size:12px;color:var(--muted-foreground);margin-top:2px}
-
-.stat-grid{display:grid;gap:16px;grid-template-columns:repeat(2,1fr)}
-@media(min-width:1024px){.stat-grid{grid-template-columns:repeat(5,1fr)}}
-.stat-card{padding:18px 20px}
-.stat-inner{display:flex;align-items:flex-start;justify-content:space-between}
-.stat-label{font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.08em;color:var(--muted-foreground)}
-.stat-value{margin-top:4px;font-family:'JetBrains Mono',monospace;font-size:22px;font-weight:700;line-height:1.2}
-.stat-sub{margin-top:2px;font-size:12px;color:var(--muted-foreground)}
-.stat-icon-box{width:36px;height:36px;border-radius:10px;background:var(--surface-2);display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.stat-icon-box.primary{color:var(--primary)}.stat-icon-box.accent{color:var(--accent)}.stat-icon-box.success{color:var(--success)}.stat-icon-box.warning{color:var(--warning)}.stat-icon-box.danger{color:var(--destructive)}
-
-.chart-h56{height:224px;position:relative}
-.chart-h80{height:320px;position:relative}
-
-.grid-2{display:grid;gap:16px;grid-template-columns:1fr}
-@media(min-width:1024px){.grid-2{grid-template-columns:2fr 1fr}}
 
 table{width:100%;border-collapse:collapse}
 thead tr{border-bottom:1px solid var(--border)}
@@ -104,48 +85,18 @@ tbody tr:hover td{background:oklch(0.72 0.22 295/0.04)}
 .num{font-family:'JetBrains Mono',monospace;font-size:12px;text-align:right}
 .muted-cell{color:var(--muted-foreground)}
 
-.user-avatar{width:32px;height:32px;border-radius:50%;background:var(--gradient-primary);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:oklch(0.13 0.02 270);flex-shrink:0}
-
-.device-grid{display:flex;flex-direction:column;gap:10px}
-.device-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 16px;display:flex;align-items:center;gap:12px}
-.device-icon{width:36px;height:36px;border-radius:10px;background:var(--surface-2);display:flex;align-items:center;justify-content:center;flex-shrink:0;color:var(--muted-foreground)}
-.device-name{font-size:13px;font-weight:500}
-.device-meta{font-size:11px;color:var(--muted-foreground)}
-.device-status{margin-left:auto;display:flex;align-items:center;gap:8px}
-.status-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
-.status-online{background:var(--success)}.status-offline{background:oklch(0.50 0.03 270)}
-.revoke-btn{padding:4px 10px;border-radius:6px;border:1px solid oklch(0.68 0.22 25/0.4);background:oklch(0.68 0.22 25/0.1);color:oklch(0.68 0.22 25);font-size:11px;font-weight:500;cursor:pointer;font-family:inherit;transition:all .15s}
-.revoke-btn:hover{background:oklch(0.68 0.22 25/0.2)}
-
 .search-wrap{position:relative;display:flex;align-items:center}
 .search-wrap svg{position:absolute;left:10px;color:var(--muted-foreground)}
 .search-input{width:100%;max-width:280px;border-radius:10px;background:var(--surface);border:1px solid var(--border);padding:6px 12px 6px 32px;font-size:13px;color:var(--foreground);font-family:inherit;outline:none;transition:border-color .15s}
 .search-input::placeholder{color:oklch(0.68 0.03 270/0.6)}
 .search-input:focus{border-color:oklch(0.72 0.22 295/0.6)}
 
-.progress-track{height:6px;border-radius:3px;background:var(--surface-2);overflow:hidden;display:inline-block;vertical-align:middle}
-.progress-fill{height:100%;border-radius:3px}
+.badge{display:inline-flex;align-items:center;gap:4px;border-radius:9999px;padding:2px 8px;font-size:10px;font-weight:600;letter-spacing:.03em}
+.badge-super{background:oklch(0.68 0.22 25/0.12);color:oklch(0.68 0.22 25);border:1px solid oklch(0.68 0.22 25/0.3)}
+.badge-user{background:oklch(0.72 0.22 295/0.10);color:var(--primary);border:1px solid oklch(0.72 0.22 295/0.25)}
 
-.mix-item{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid oklch(0.30 0.03 270/0.5)}
-.mix-item:last-child{border-bottom:none}
-.mix-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
-.mix-name{font-size:13px;flex:1}
-.mix-pct{font-size:12px;color:var(--muted-foreground);min-width:36px;text-align:right}
-
-.tab-group{display:flex;border-bottom:1px solid var(--border);margin-bottom:16px}
-.tab-btn{padding:8px 16px;font-size:13px;font-weight:500;border:none;border-bottom:2px solid transparent;background:transparent;color:var(--muted-foreground);cursor:pointer;font-family:inherit;transition:all .15s;margin-bottom:-1px}
-.tab-btn:hover{color:var(--foreground)}
-.tab-btn.active{color:var(--foreground);border-bottom-color:var(--primary)}
-.tab-panel{display:none}
-.tab-panel.active{display:block}
-
-.range-group{display:flex;gap:6px}
 .range-btn{padding:5px 12px;border-radius:8px;font-size:12px;font-weight:500;border:1px solid var(--border);background:var(--surface);color:var(--muted-foreground);cursor:pointer;font-family:inherit;transition:all .15s}
 .range-btn:hover{color:var(--foreground);border-color:oklch(0.72 0.22 295/0.4)}
-.range-btn.active{background:oklch(0.72 0.22 295/0.15);border-color:oklch(0.72 0.22 295/0.4);color:var(--foreground)}
-
-.space-y-4>*+*{margin-top:16px}
-.space-y-6>*+*{margin-top:24px}
 </style>
 </head>
 <body>
@@ -171,9 +122,13 @@ tbody tr:hover td{background:oklch(0.72 0.22 295/0.04)}
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
       Leaderboard
     </a>
+    <a href="/teams.html" class="sb-link">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      Teams
+    </a>
     <a href="/admin.html" class="sb-link active">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-      Admin
+      Super Admin
     </a>
   </nav>
   <div class="sb-user">
@@ -196,7 +151,7 @@ tbody tr:hover td{background:oklch(0.72 0.22 295/0.04)}
     <div class="header-logo-mobile">
       <img src="/assets/logo-transparent.png" alt="Claude Tracker" style="width:100%;height:100%;object-fit:contain;border-radius:8px">
     </div>
-    <span style="font-size:13px;font-weight:600;color:var(--foreground)">Admin</span>
+    <span style="font-size:13px;font-weight:600;color:var(--foreground)">Super Admin</span>
     <div class="header-right">
       <button class="range-btn" onclick="location.href='/dashboard.html'">My Dashboard</button>
     </div>
@@ -205,132 +160,44 @@ tbody tr:hover td{background:oklch(0.72 0.22 295/0.04)}
   <nav class="mobile-nav">
     <a href="/dashboard.html" class="mobile-nav-link">Dashboard</a>
     <a href="/leaderboard.html" class="mobile-nav-link">Leaderboard</a>
-    <a href="/admin.html" class="mobile-nav-link active">Admin</a>
+    <a href="/teams.html" class="mobile-nav-link">Teams</a>
+    <a href="/admin.html" class="mobile-nav-link active">Super Admin</a>
     <a href="/auth/logout" class="mobile-nav-link">Logout</a>
   </nav>
 
-  <div class="content space-y-6">
+  <div class="content">
 
     <!-- Hero -->
-    <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px">
-      <div>
-        <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--muted-foreground)">Workspace overview</div>
-        <h1 style="font-size:28px;font-weight:700;margin-top:4px">Admin console</h1>
-        <p style="font-size:13px;color:var(--muted-foreground);margin-top:4px">Team-wide visibility into Claude Code spend, models and per-user activity</p>
-      </div>
-      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-        <div class="range-group">
-          <button class="range-btn active" data-days="7"  onclick="setDays(7)">7d</button>
-          <button class="range-btn" data-days="30" onclick="setDays(30)">30d</button>
-          <button class="range-btn" data-days="90" onclick="setDays(90)">90d</button>
-        </div>
-        <button class="range-btn" style="display:flex;align-items:center;gap:6px" onclick="exportAllCSV()">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-          Export CSV
-        </button>
-        <button class="range-btn" id="btn-update-all" style="display:flex;align-items:center;gap:6px;border-color:oklch(0.72 0.22 295/0.4);color:var(--primary)" onclick="updateAll()">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.96"/></svg>
-          Update All
-        </button>
-        <button class="range-btn" style="display:flex;align-items:center;gap:6px;border-color:oklch(0.78 0.16 200/0.4);color:var(--accent)" onclick="openBroadcast()">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 17H2a3 3 0 0 0 3-3V9a7 7 0 0 1 14 0v5a3 3 0 0 0 3 3zm-8.27 4a2 2 0 0 1-3.46 0"/></svg>
-          Send Notification
-        </button>
-      </div>
+    <div style="margin-bottom:24px">
+      <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--muted-foreground)">Platform management</div>
+      <h1 style="font-size:28px;font-weight:700;margin-top:4px">Super Admin</h1>
+      <p style="font-size:13px;color:var(--muted-foreground);margin-top:4px">All registered users across the platform</p>
     </div>
 
-    <!-- Broadcast modal -->
-    <div id="broadcast-modal" style="display:none;position:fixed;inset:0;z-index:100;background:oklch(0 0 0/0.6);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center">
-      <div class="glass-card" style="width:100%;max-width:440px;padding:28px;margin:16px">
-        <h3 style="margin-bottom:4px">Send Notification</h3>
-        <p style="font-size:12px;color:var(--muted-foreground);margin-bottom:20px">Delivered to all registered devices on their next poll (≤1 min).</p>
-        <div style="display:flex;flex-direction:column;gap:12px">
-          <div>
-            <label style="font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.07em;color:var(--muted-foreground);display:block;margin-bottom:6px">Title</label>
-            <input id="bc-title" type="text" placeholder="e.g. Deploy freeze tonight" style="width:100%;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px 12px;font-size:13px;color:var(--foreground);font-family:inherit;outline:none" onfocus="this.style.borderColor='oklch(0.72 0.22 295/0.6)'" onblur="this.style.borderColor='oklch(0.30 0.03 270)'">
-          </div>
-          <div>
-            <label style="font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.07em;color:var(--muted-foreground);display:block;margin-bottom:6px">Message</label>
-            <textarea id="bc-body" rows="3" placeholder="Message body…" style="width:100%;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px 12px;font-size:13px;color:var(--foreground);font-family:inherit;outline:none;resize:vertical" onfocus="this.style.borderColor='oklch(0.72 0.22 295/0.6)'" onblur="this.style.borderColor='oklch(0.30 0.03 270)'"></textarea>
-          </div>
-          <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:4px">
-            <button class="range-btn" onclick="closeBroadcast()">Cancel</button>
-            <button id="btn-bc-send" class="range-btn" style="border-color:oklch(0.78 0.16 200/0.4);color:var(--accent)" onclick="sendBroadcast()">Send to All Devices</button>
-          </div>
-          <div id="bc-result" style="font-size:12px;color:var(--muted-foreground);text-align:center;min-height:16px"></div>
-        </div>
-      </div>
-    </div>
-
-    <!-- KPI cards -->
-    <div class="stat-grid">
-      <div class="glass-card stat-card"><div class="stat-inner"><div><div class="stat-label">Active Engineers</div><div class="stat-value" id="kpi-engineers">—</div><div class="stat-sub" id="kpi-devices">— devices</div></div><div class="stat-icon-box primary"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div></div></div>
-      <div class="glass-card stat-card"><div class="stat-inner"><div><div class="stat-label">Period Spend</div><div class="stat-value" id="kpi-spend">—</div><div class="stat-sub">API est. cost</div></div><div class="stat-icon-box accent"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div></div></div>
-      <div class="glass-card stat-card"><div class="stat-inner"><div><div class="stat-label">Total Tokens</div><div class="stat-value" id="kpi-tokens">—</div><div class="stat-sub" id="kpi-tokens-full">—</div></div><div class="stat-icon-box success"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="9" x2="20" y2="9"/><line x1="4" y1="15" x2="20" y2="15"/><line x1="10" y1="3" x2="8" y2="21"/><line x1="16" y1="3" x2="14" y2="21"/></svg></div></div></div>
-      <div class="glass-card stat-card"><div class="stat-inner"><div><div class="stat-label">API Calls</div><div class="stat-value" id="kpi-calls">—</div><div class="stat-sub">across all users</div></div><div class="stat-icon-box warning"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div></div></div>
-      <div class="glass-card stat-card"><div class="stat-inner"><div><div class="stat-label">Models in Use</div><div class="stat-value" id="kpi-models">—</div><div class="stat-sub">unique models</div></div><div class="stat-icon-box danger"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></svg></div></div></div>
-    </div>
-
-    <!-- Team cost area chart -->
+    <!-- Users table -->
     <section class="glass-card section-card">
-      <header><div><h3>Team Cost Trend</h3><p>Daily aggregate token usage across all engineers</p></div></header>
-      <div class="chart-h80"><canvas id="chart-daily"></canvas></div>
-    </section>
-
-    <!-- Top spenders + Model mix -->
-    <div class="grid-2">
-      <section class="glass-card section-card">
-        <header><div><h3>Top Users</h3><p>Highest token consumption by engineer</p></div></header>
-        <div id="top-spenders"><div style="color:var(--muted-foreground);font-size:13px">Loading…</div></div>
-      </section>
-      <section class="glass-card section-card">
-        <header><div><h3>Model Mix</h3><p>Token share by model</p></div></header>
-        <div class="chart-h56" style="margin-bottom:12px"><canvas id="chart-model-mix"></canvas></div>
-        <div id="model-mix-list"></div>
-      </section>
-    </div>
-
-    <!-- Engineers + devices (tabbed) -->
-    <section class="glass-card section-card">
-      <div class="tab-group">
-        <button class="tab-btn active" onclick="switchTab('engineers')">Engineers</button>
-        <button class="tab-btn" onclick="switchTab('devices')">Device Management</button>
-      </div>
-
-      <div class="tab-panel active" id="tab-engineers">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;flex-wrap:wrap">
-          <div style="font-size:13px;color:var(--muted-foreground)" id="eng-count">Loading…</div>
-          <div class="search-wrap">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-            <input class="search-input" placeholder="Search engineers…" oninput="filterEngineers(this.value)">
-          </div>
+      <header>
+        <div>
+          <h3>All Users</h3>
+          <p id="user-count-sub">Loading…</p>
         </div>
-        <div style="overflow-x:auto">
-          <table style="min-width:600px">
-            <thead><tr>
-              <th>Engineer</th>
-              <th class="tr">All-time Tokens</th>
-              <th class="tr">All-time Calls</th>
-              <th class="tr">This Week</th>
-              <th class="tr">Today</th>
-              <th class="tr">Devices</th>
-              <th class="tr">Status</th>
-            </tr></thead>
-            <tbody id="engineers-body"></tbody>
-          </table>
+        <div class="search-wrap">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input class="search-input" placeholder="Search users…" oninput="filterUsers(this.value)">
         </div>
+      </header>
+      <div style="overflow-x:auto">
+        <table style="min-width:640px">
+          <thead><tr>
+            <th>User</th>
+            <th class="tr">Role</th>
+            <th class="tr">Devices</th>
+            <th class="tr">Teams</th>
+            <th class="tr">Joined</th>
+          </tr></thead>
+          <tbody id="users-body"></tbody>
+        </table>
       </div>
-
-      <div class="tab-panel" id="tab-devices">
-        <div style="margin-bottom:12px;font-size:13px;color:var(--muted-foreground)">Registered devices across all users</div>
-        <div class="device-grid" id="devices-grid"><div style="color:var(--muted-foreground);font-size:13px">Loading…</div></div>
-      </div>
-    </section>
-
-    <!-- Cost efficiency line chart -->
-    <section class="glass-card section-card">
-      <header><div><h3>Cost Efficiency</h3><p>Average cost per API call over time</p></div></header>
-      <div class="chart-h56"><canvas id="chart-efficiency"></canvas></div>
     </section>
 
   </div>
@@ -338,38 +205,18 @@ tbody tr:hover td{background:oklch(0.72 0.22 295/0.04)}
 </div>
 
 <script>
-function esc(s){const d=document.createElement('div');d.textContent=String(s??'');return d.innerHTML}
-function userAvatar(u,size,accentColor){
+function esc(s){const d=document.createElement('div');d.textContent=String(s==null?'':s);return d.innerHTML}
+function userAvatar(u,size){
   const sz=size||32;const fs=Math.round(sz*0.34);
   const initial=(u.name||u.email||'?')[0].toUpperCase();
-  const bg=accentColor?`linear-gradient(135deg,${accentColor},oklch(0.78 0.16 200))`:`linear-gradient(135deg,oklch(0.72 0.22 295),oklch(0.78 0.16 200))`;
+  const bg='linear-gradient(135deg,oklch(0.72 0.22 295),oklch(0.78 0.16 200))';
   const base=`width:${sz}px;height:${sz}px;border-radius:50%;flex-shrink:0;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:${fs}px;font-weight:700;color:oklch(0.13 0.02 270)`;
-  if(u.avatar){return`<div style="${base};background:${bg}"><img src="${esc(u.avatar)}" alt="${esc(initial)}" style="width:100%;height:100%;object-fit:cover"></div>`;}
+  if(u.avatar)return`<div style="${base};background:${bg}"><img src="${esc(u.avatar)}" style="width:100%;height:100%;object-fit:cover"></div>`;
   return`<div style="${base};background:${bg}">${initial}</div>`;
 }
-function fmt(n){n=n||0;if(n>=1e9)return(n/1e9).toFixed(2)+'B';if(n>=1e6)return(n/1e6).toFixed(2)+'M';if(n>=1e3)return(n/1e3).toFixed(1)+'K';return n.toLocaleString()}
-function fmtFull(n){return(n||0).toLocaleString()}
-function fmtCost(c){if(!c)return'—';return'$'+c.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}
+function fmtDate(s){if(!s)return'—';return new Date(s).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'});}
 
-const PRICING={'claude-opus-4-8':{input:5,output:25,cache_write:6.25,cache_read:.5},'claude-opus-4-7':{input:5,output:25,cache_write:6.25,cache_read:.5},'claude-opus-4':{input:15,output:75,cache_write:18.75,cache_read:1.5},'claude-sonnet-4-6':{input:3,output:15,cache_write:3.75,cache_read:.3},'claude-sonnet-4-5':{input:3,output:15,cache_write:3.75,cache_read:.3},'claude-sonnet-4':{input:3,output:15,cache_write:3.75,cache_read:.3},'claude-3-7-sonnet':{input:3,output:15,cache_write:3.75,cache_read:.3},'claude-3-5-sonnet':{input:3,output:15,cache_write:3.75,cache_read:.3},'claude-haiku-4-5':{input:1,output:5,cache_write:1.25,cache_read:.1},'claude-haiku-4':{input:1,output:5,cache_write:1.25,cache_read:.1},'claude-3-5-haiku':{input:.8,output:4,cache_write:1,cache_read:.08},'claude-3-haiku':{input:.25,output:1.25,cache_write:.3,cache_read:.03},'claude-fable-5':{input:10,output:50,cache_write:12.5,cache_read:1},'claude-fable-4':{input:3,output:15,cache_write:3.75,cache_read:.3}};
-const _PK=Object.keys(PRICING).sort((a,b)=>b.length-a.length);
-function getPricing(m){if(!m)return null;if(PRICING[m])return PRICING[m];for(const k of _PK){if(m.startsWith(k))return PRICING[k];}const ml=m.toLowerCase();if(ml.includes('opus'))return PRICING['claude-opus-4-8'];if(ml.includes('sonnet'))return PRICING['claude-sonnet-4-6'];if(ml.includes('haiku'))return PRICING['claude-haiku-4-5'];if(ml.includes('fable'))return PRICING['claude-fable-5'];return null;}
-function isBillable(m){if(!m)return false;const ml=m.toLowerCase();return ml.includes('opus')||ml.includes('sonnet')||ml.includes('haiku')||ml.includes('fable');}
-function calcModelCost(m,inp,out,cr,cc,cc1h){const p=getPricing(m);if(!p)return 0;return((inp||0)*p.input+(out||0)*p.output+(cr||0)*p.cache_read+(cc||0)*p.cache_write+(cc1h||0)*p.input*2)/1e6;}
-
-const FNAME={'claude-opus-4-8':'Opus 4.8','claude-opus-4-7':'Opus 4.7','claude-opus-4':'Opus 4','claude-sonnet-4-6':'Sonnet 4.6','claude-sonnet-4-5':'Sonnet 4.5','claude-sonnet-4':'Sonnet 4','claude-haiku-4-5':'Haiku 4.5','claude-haiku-4':'Haiku 4','claude-fable-5':'Fable 5','claude-fable-4':'Fable 4','claude-3-5-sonnet-20241022':'Sonnet 3.5','claude-3-5-haiku-20241022':'Haiku 3.5','claude-3-opus-20240229':'Opus 3','claude-3-haiku-20240307':'Haiku 3'};
-function fName(m){const base=m.replace(/-fast$/,'');const s=m.endsWith('-fast')?' ⚡':'';return(FNAME[base]||base.replace(/^claude-/,'').replace(/-(\d)/g,' $1'))+s;}
-const MC=['oklch(0.72 0.22 295)','oklch(0.78 0.16 200)','oklch(0.78 0.17 155)','oklch(0.82 0.16 80)','oklch(0.68 0.22 25)','oklch(0.75 0.18 240)'];
-const TCOL=['oklch(0.72 0.22 295)','oklch(0.78 0.16 200)','oklch(0.78 0.17 155)','oklch(0.82 0.16 80)','oklch(0.68 0.22 25)'];
-
-let allUsers=[],allDaily=[],allModels=[],selectedDays=7,charts={},allDevices=[];
-let _engineersFull=[];
-
-function setDays(d){selectedDays=d;document.querySelectorAll('.range-btn').forEach(b=>b.classList.toggle('active',parseInt(b.dataset.days)===d));loadAll();}
-function switchTab(name){document.querySelectorAll('.tab-btn').forEach((b,i)=>b.classList.toggle('active',['engineers','devices'][i]===name));document.querySelectorAll('.tab-panel').forEach(p=>p.classList.toggle('active',p.id==='tab-'+name));if(name==='devices')renderDevices();}
-
-Chart.defaults.color='oklch(0.68 0.03 270)';
-const tooltipCfg={backgroundColor:'oklch(0.20 0.025 270)',borderColor:'oklch(0.30 0.03 270)',borderWidth:1,borderRadius:10,padding:10,titleColor:'oklch(0.96 0.01 260)',bodyColor:'oklch(0.68 0.03 270)'};
+let allUsers=[];
 
 async function loadUser(){
   try{
@@ -381,217 +228,46 @@ async function loadUser(){
     const name=me.name||me.email||'Admin';
     const initials=name.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);
     const avatarEl=document.getElementById('sb-avatar');
-    if(me.avatar){
-      avatarEl.innerHTML=`<img src="${esc(me.avatar)}" alt="${esc(initials)}" style="width:100%;height:100%;border-radius:50%;object-fit:cover">`;
-    }else{
-      avatarEl.textContent=initials;
-    }
+    if(me.avatar){avatarEl.innerHTML=`<img src="${esc(me.avatar)}" alt="${esc(initials)}" style="width:100%;height:100%;border-radius:50%;object-fit:cover">`;}
+    else{avatarEl.textContent=initials;}
     document.getElementById('sb-name').textContent=name;
     document.getElementById('sb-email').textContent=me.email||'';
   }catch{location.href='/';}
 }
 
-async function loadAll(){
+async function loadUsers(){
   try{
-    const[summary,daily,models]=await Promise.all([
-      fetch('/api/stats/summary').then(r=>{if(r.status===401||r.status===403)throw new Error('forbidden');return r.json();}),
-      fetch(`/api/stats/daily?days=${selectedDays}`).then(r=>r.json()),
-      fetch(`/api/stats/models?days=${selectedDays}`).then(r=>r.json()),
-    ]);
-    allUsers=summary;allDaily=daily;allModels=models;
-    renderKPIs(summary,daily,models);
-    renderDailyChart(daily);
-    renderEfficiencyChart(daily);
-    renderTopSpenders(summary);
-    renderModelMix(models);
-    renderEngineers(summary);
-    allDevices=summary.flatMap(u=>(u.devices||[]).map(d=>({...d,user_name:u.name||u.email,user_email:u.email})));
-  }catch(e){if(e.message==='forbidden')location.href='/';else console.error(e);}
+    const r=await fetch('/api/admin/users');
+    if(!r.ok)throw new Error('forbidden');
+    allUsers=await r.json();
+    document.getElementById('user-count-sub').textContent=allUsers.length+' user'+(allUsers.length===1?'':'s')+' registered';
+    filterUsers('');
+  }catch(e){console.error(e);}
 }
 
-function renderKPIs(users,daily,models){
-  const totalDevices=users.reduce((s,u)=>s+(u.devices||[]).length,0);
-  const totalTokens=daily.reduce((s,r)=>s+(r.total_tokens||0),0);
-  const totalCalls=daily.reduce((s,r)=>s+(r.api_calls||0),0);
-  const totalCost=models.reduce((s,m)=>s+calcModelCost(m.model,m.input_tokens,m.output_tokens,m.cache_read_tokens,m.cache_creation_tokens,m.cache_creation_1h_tokens),0);
-  const uniqueModels=new Set(models.filter(m=>isBillable(m.model)).map(m=>m.model)).size;
-  document.getElementById('kpi-engineers').textContent=users.length;
-  document.getElementById('kpi-devices').textContent=totalDevices+' device'+(totalDevices===1?'':'s');
-  document.getElementById('kpi-spend').textContent=fmtCost(totalCost)||'$0.00';
-  document.getElementById('kpi-tokens').textContent=fmt(totalTokens);
-  document.getElementById('kpi-tokens-full').textContent=fmtFull(totalTokens)+' total';
-  document.getElementById('kpi-calls').textContent=fmt(totalCalls);
-  document.getElementById('kpi-models').textContent=uniqueModels||'—';
-}
-
-function renderDailyChart(daily){
-  const ctx=document.getElementById('chart-daily').getContext('2d');
-  if(charts.daily)charts.daily.destroy();
-  const g1=ctx.createLinearGradient(0,0,0,300);g1.addColorStop(0,'oklch(0.72 0.22 295/0.35)');g1.addColorStop(1,'oklch(0.72 0.22 295/0.02)');
-  const g2=ctx.createLinearGradient(0,0,0,300);g2.addColorStop(0,'oklch(0.78 0.16 200/0.25)');g2.addColorStop(1,'oklch(0.78 0.16 200/0.02)');
-  charts.daily=new Chart(ctx,{
-    type:'line',
-    data:{labels:daily.map(r=>r.date),datasets:[
-      {label:'Total Tokens',data:daily.map(r=>r.total_tokens||0),borderColor:'oklch(0.72 0.22 295)',backgroundColor:g1,borderWidth:2.5,pointRadius:3,pointHoverRadius:6,pointBackgroundColor:'oklch(0.72 0.22 295)',tension:.35,fill:true},
-      {label:'API Calls',data:daily.map(r=>r.api_calls||0),borderColor:'oklch(0.78 0.16 200)',backgroundColor:g2,borderWidth:2,pointRadius:2,pointHoverRadius:5,pointBackgroundColor:'oklch(0.78 0.16 200)',tension:.35,fill:true,yAxisID:'y1'},
-    ]},
-    options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
-      plugins:{legend:{labels:{color:'oklch(0.68 0.03 270)',usePointStyle:true,boxWidth:8,boxHeight:8}},tooltip:{...tooltipCfg,callbacks:{label:(i)=>i.dataset.label?.includes('Tokens')?' Tokens: '+fmt(i.parsed.y):' Calls: '+i.parsed.y.toLocaleString()}}},
-      scales:{x:{ticks:{color:'oklch(0.68 0.03 270)'},grid:{color:'oklch(0.30 0.03 270)'}},y:{position:'left',beginAtZero:true,ticks:{color:'oklch(0.78 0.17 155)',callback:v=>fmt(v)},grid:{color:'oklch(0.30 0.03 270)'},title:{display:true,text:'Tokens',color:'oklch(0.78 0.17 155)'}},y1:{position:'right',beginAtZero:true,ticks:{color:'oklch(0.78 0.16 200)',callback:v=>v.toLocaleString()},grid:{drawOnChartArea:false},title:{display:true,text:'API Calls',color:'oklch(0.78 0.16 200)'}}}
-    }
-  });
-}
-
-function renderTopSpenders(users){
-  const sorted=[...users].sort((a,b)=>(b.totals_alltime?.total_tokens||0)-(a.totals_alltime?.total_tokens||0)).slice(0,5);
-  const max=sorted[0]?.totals_alltime?.total_tokens||1;
-  document.getElementById('top-spenders').innerHTML=sorted.map((u,i)=>{
-    const tok=u.totals_alltime?.total_tokens||0;const pct=(tok/max)*100;
-    return`<div style="padding:8px 0;border-bottom:1px solid oklch(0.30 0.03 270/0.5)">
-      <div style="display:flex;align-items:center;gap:8px;margin-bottom:5px">
-        <div style="width:20px;height:20px;border-radius:5px;background:${TCOL[i]}22;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:${TCOL[i]};flex-shrink:0">${i+1}</div>
-        ${userAvatar(u,26,TCOL[i])}
-        <span style="font-size:13px;font-weight:500;flex:1">${esc(u.name||u.email)}</span>
-        <span style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--muted-foreground)">${fmt(tok)}</span>
-      </div>
-      <div style="height:6px;border-radius:3px;background:var(--surface-2);overflow:hidden">
-        <div style="height:100%;width:${pct}%;background:${TCOL[i]};border-radius:3px;transition:width .4s"></div>
-      </div>
-    </div>`;
-  }).join('');
-}
-
-function renderModelMix(models){
-  const ctx=document.getElementById('chart-model-mix').getContext('2d');
-  if(charts.modelMix)charts.modelMix.destroy();
-  const b=models.filter(m=>isBillable(m.model));
-  const total=b.reduce((s,m)=>s+(m.total_tokens||0),0)||1;
-  if(!b.length){document.getElementById('model-mix-list').innerHTML='<div style="color:var(--muted-foreground);font-size:13px">No data</div>';return;}
-  charts.modelMix=new Chart(ctx,{type:'doughnut',data:{labels:b.map(m=>fName(m.model)),datasets:[{data:b.map(m=>m.total_tokens||0),backgroundColor:MC,borderWidth:2,borderColor:'oklch(0.18 0.025 270)',hoverOffset:6}]},options:{responsive:true,maintainAspectRatio:false,cutout:'58%',plugins:{legend:{display:false},tooltip:{...tooltipCfg,callbacks:{label:ctx=>` ${ctx.label}: ${fmt(ctx.raw)}`}}}}});
-  document.getElementById('model-mix-list').innerHTML=b.map((m,i)=>{const pct=((m.total_tokens||0)/total)*100;return`<div class="mix-item"><span class="mix-dot" style="background:${MC[i]||MC[MC.length-1]}"></span><span class="mix-name">${esc(fName(m.model))}</span><div class="progress-track" style="width:80px"><div class="progress-fill" style="width:${pct}%;background:${MC[i]||MC[MC.length-1]}"></div></div><span class="mix-pct">${pct.toFixed(1)}%</span></div>`;}).join('');
-}
-
-function renderEngineers(users){
-  _engineersFull=users;
-  document.getElementById('eng-count').textContent=users.length+' engineer'+(users.length===1?'':'s');
-  filterEngineers('');
-}
-function filterEngineers(q){
+function filterUsers(q){
   const lq=q.toLowerCase();
-  const shown=_engineersFull.filter(u=>!lq||(u.name||'').toLowerCase().includes(lq)||(u.email||'').toLowerCase().includes(lq));
-  const avgTokens=shown.length?shown.reduce((s,u)=>s+(u.totals_week?.total_tokens||0),0)/shown.length:0;
-  document.getElementById('engineers-body').innerHTML=shown.map(u=>{
-    const t=u.totals_alltime||{},tw=u.totals_week||{},td=u.totals_today||{};
-    const isHeavy=avgTokens>0&&(tw.total_tokens||0)>avgTokens*1.4;
-    const statusBadge=isHeavy
-      ?`<span style="display:inline-flex;align-items:center;gap:4px;border-radius:9999px;padding:2px 8px;font-size:10px;font-weight:500;background:oklch(0.82 0.16 80/0.15);color:oklch(0.82 0.16 80)"><span style="width:6px;height:6px;border-radius:50%;background:oklch(0.82 0.16 80)"></span>Heavy user</span>`
-      :`<span style="display:inline-flex;align-items:center;gap:4px;border-radius:9999px;padding:2px 8px;font-size:10px;font-weight:500;background:oklch(0.78 0.17 155/0.15);color:oklch(0.78 0.17 155)"><span style="width:6px;height:6px;border-radius:50%;background:oklch(0.78 0.17 155)"></span>Healthy</span>`;
-    return`<tr>
-      <td><div style="display:flex;align-items:center;gap:10px">${userAvatar(u,32)}<div><div style="font-weight:500">${esc(u.name||u.email)}</div><div style="font-size:11px;color:var(--muted-foreground)">${esc(u.email)}</div></div></div></td>
-      <td class="num">${fmt(t.total_tokens||0)}</td>
-      <td class="num">${fmt(t.api_calls||0)}</td>
-      <td class="num">${fmt(tw.total_tokens||0)}</td>
-      <td class="num">${fmt(td.total_tokens||0)}</td>
-      <td class="num">${(u.devices||[]).length}</td>
-      <td class="tr">${statusBadge}</td>
-    </tr>`;
-  }).join('');
+  const shown=allUsers.filter(u=>!lq||(u.name||'').toLowerCase().includes(lq)||(u.email||'').toLowerCase().includes(lq));
+  document.getElementById('users-body').innerHTML=shown.map(u=>`<tr>
+    <td>
+      <div style="display:flex;align-items:center;gap:10px">
+        ${userAvatar(u,32)}
+        <div>
+          <div style="font-weight:500">${esc(u.name||u.email)}</div>
+          <div style="font-size:11px;color:var(--muted-foreground)">${esc(u.email)}</div>
+        </div>
+      </div>
+    </td>
+    <td class="tr">${u.is_admin
+      ?'<span class="badge badge-super">Super Admin</span>'
+      :'<span class="badge badge-user">User</span>'}</td>
+    <td class="num">${u.device_count||0}</td>
+    <td class="num">${u.team_count||0}</td>
+    <td class="muted-cell" style="text-align:right;font-size:12px">${fmtDate(u.created_at)}</td>
+  </tr>`).join('');
 }
 
-function renderDevices(){
-  const ICmac=`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>`;
-  const ICcomp=`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>`;
-  const ICterm=`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>`;
-  if(!allDevices.length){document.getElementById('devices-grid').innerHTML=`<div style="color:var(--muted-foreground);font-size:13px;padding:20px 0;text-align:center">No devices registered</div>`;return;}
-  document.getElementById('devices-grid').innerHTML=allDevices.map(d=>{
-    const plat=(d.platform||'').toLowerCase();const icon=plat.includes('darwin')?ICmac:plat.includes('linux')?ICterm:ICcomp;
-    const lastSeen=d.last_seen?new Date(d.last_seen):null;const isOnline=lastSeen&&(Date.now()-lastSeen.getTime()<300000);const seenAgo=lastSeen?timeSince(lastSeen):'never';
-    return`<div class="device-card"><div class="device-icon">${icon}</div><div><div class="device-name">${esc(d.device_name||d.hostname||'Unknown')}</div><div class="device-meta">${esc(d.user_name)} · ${esc(d.platform||'—')} · ${seenAgo}</div></div><div class="device-status"><span class="status-dot ${isOnline?'status-online':'status-offline'}"></span><span style="font-size:11px;color:var(--muted-foreground)">${isOnline?'Online':'Offline'}</span><button class="revoke-btn" onclick="revokeDevice(${d.id},this)">Revoke</button></div></div>`;
-  }).join('');
-}
-
-async function revokeDevice(id,btn){
-  if(!confirm('Revoke this device? It will no longer be able to sync.'))return;
-  try{const r=await fetch('/api/devices/'+id,{method:'DELETE'});if(r.ok)btn.closest('.device-card').remove();else alert('Failed to revoke');}catch(e){alert('Error: '+e.message);}
-}
-
-function timeSince(d){const s=Math.floor((Date.now()-d.getTime())/1000);if(s<60)return s+'s ago';if(s<3600)return Math.floor(s/60)+'m ago';if(s<86400)return Math.floor(s/3600)+'h ago';return Math.floor(s/86400)+'d ago';}
-
-function renderEfficiencyChart(daily){
-  const ctx=document.getElementById('chart-efficiency')?.getContext('2d');
-  if(!ctx)return;
-  if(charts.efficiency)charts.efficiency.destroy();
-  const labels=daily.map(d=>d.date.slice(5));
-  // blended $/token from allModels
-  const totTok=allModels.reduce((s,m)=>s+(m.total_tokens||0),0);
-  const totCost=allModels.reduce((s,m)=>s+calcModelCost(m.model,m.input_tokens,m.output_tokens,m.cache_read_tokens,m.cache_creation_tokens,m.cache_creation_1h_tokens),0);
-  const blended=totTok>0?totCost/totTok:3/1e6;
-  const data=daily.map(d=>{
-    const cost=(d.total_tokens||0)*blended;
-    return d.api_calls>0?+(cost/d.api_calls*1000).toFixed(4):null;
-  });
-  charts.efficiency=new Chart(ctx,{
-    type:'line',
-    data:{labels,datasets:[{label:'Cost / call (m$)',data,borderColor:'oklch(0.78 0.17 155)',borderWidth:2.5,pointRadius:3,pointBackgroundColor:'oklch(0.78 0.17 155)',tension:.35,fill:false}]},
-    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{...tooltipCfg,callbacks:{label:c=>`$${(c.raw/1000).toFixed(4)} per call`}}},scales:{x:{ticks:{color:'oklch(0.68 0.03 270)',maxTicksLimit:10},grid:{color:'oklch(0.30 0.03 270)'}},y:{ticks:{color:'oklch(0.68 0.03 270)',callback:v=>`${v}m$`},grid:{color:'oklch(0.30 0.03 270)'}}}}
-  });
-}
-
-function exportAllCSV(){
-  if(!allUsers.length)return;
-  const rows=[['Name','Email','All-time Tokens','All-time Calls','Week Tokens','Today Tokens','Devices']];
-  allUsers.forEach(u=>{
-    const t=u.totals_alltime||{},tw=u.totals_week||{},td=u.totals_today||{};
-    rows.push([u.name||u.email,u.email,t.total_tokens||0,t.api_calls||0,tw.total_tokens||0,td.total_tokens||0,(u.devices||[]).length]);
-  });
-  const csv=rows.map(r=>r.map(v=>typeof v==='string'&&v.includes(',')? `"${v}"`:v).join(',')).join('\n');
-  const a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);a.download='engineers.csv';a.click();
-}
-
-async function updateAll(){
-  const btn=document.getElementById('btn-update-all');
-  btn.disabled=true;btn.textContent='Sending…';
-  try{
-    const r=await fetch('/api/commands/update-all',{method:'POST'});
-    const d=await r.json();
-    btn.textContent=`Sent to ${d.sent}`;
-    setTimeout(()=>{btn.disabled=false;btn.innerHTML='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.96"/></svg> Update All';},3000);
-  }catch{btn.disabled=false;btn.textContent='Update All';}
-}
-
-function openBroadcast(){const m=document.getElementById('broadcast-modal');m.style.display='flex';document.getElementById('bc-result').textContent='';document.getElementById('bc-title').focus();}
-function closeBroadcast(){document.getElementById('broadcast-modal').style.display='none';}
-
-async function sendBroadcast(){
-  const title=document.getElementById('bc-title').value.trim();
-  const body=document.getElementById('bc-body').value.trim();
-  const res=document.getElementById('bc-result');
-  if(!title||!body){res.style.color='var(--destructive)';res.textContent='Title and message are required.';return;}
-  const btn=document.getElementById('btn-bc-send');
-  btn.disabled=true;btn.textContent='Sending…';
-  try{
-    const r=await fetch('/api/commands/broadcast',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({title,body})});
-    const d=await r.json();
-    res.style.color='var(--success)';res.textContent=`Queued for ${d.sent} device${d.sent===1?'':'s'}.`;
-    document.getElementById('bc-title').value='';document.getElementById('bc-body').value='';
-  }catch(e){res.style.color='var(--destructive)';res.textContent='Failed: '+e.message;}
-  finally{btn.disabled=false;btn.textContent='Send to All Devices';}
-}
-
-// Close modal on backdrop click
-document.getElementById('broadcast-modal').addEventListener('click',function(e){if(e.target===this)closeBroadcast();});
-
-// SSE — auto-refresh dashboard when any device reports
-(function initSSE(){
-  function connect(){
-    const es=new EventSource('/api/events');
-    es.addEventListener('data_updated',()=>loadAll());
-    es.onerror=()=>{es.close();setTimeout(connect,5000);};
-  }
-  connect();
-})();
-
-loadUser();loadAll();
+loadUser();loadUsers();
 </script>
 </body>
 </html>

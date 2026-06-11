@@ -336,6 +336,36 @@ tbody tr:hover td{background:oklch(0.72 0.22 295/0.04)}
 /* Spacing helpers */
 .space-y-4>*+*{margin-top:16px}
 .space-y-6>*+*{margin-top:24px}
+
+/* Team limits */
+.limit-status-grid{display:grid;gap:16px;grid-template-columns:1fr 1fr}
+@media(max-width:640px){.limit-status-grid{grid-template-columns:1fr}}
+.leaderboard-grid{display:grid;gap:16px;grid-template-columns:1fr 1fr}
+@media(max-width:768px){.leaderboard-grid{grid-template-columns:1fr}}
+.tl-bar-track{height:8px;border-radius:4px;background:var(--surface-2);overflow:hidden;margin-top:16px}
+.tl-bar-fill{height:100%;border-radius:4px;transition:width .8s cubic-bezier(.4,0,.2,1)}
+@keyframes tl-spin{to{transform:rotate(360deg)}}
+.tl-section-header{margin-bottom:20px}
+.tl-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.tl-badge-session{background:oklch(0.72 0.22 295/0.15);color:oklch(0.72 0.22 295);border:1px solid oklch(0.72 0.22 295/0.3)}
+.tl-badge-weekly{background:oklch(0.78 0.16 200/0.15);color:oklch(0.78 0.16 200);border:1px solid oklch(0.78 0.16 200/0.3)}
+.tl-stat-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:var(--muted-foreground);margin-bottom:6px}
+.tl-stat-value{font-family:'JetBrains Mono',monospace;font-size:46px;font-weight:800;line-height:1;letter-spacing:-.04em}
+.tl-sub-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;padding-top:14px;border-top:1px solid var(--border)}
+.tl-sub-stat{display:flex;flex-direction:column;gap:3px}
+.tl-sub-stat-label{font-size:10px;color:var(--muted-foreground);text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+.tl-sub-stat-val{font-size:14px;font-weight:600;font-family:'JetBrains Mono',monospace}
+.tl-pie-grid{display:grid;gap:16px;grid-template-columns:1fr 1fr;margin-bottom:16px}
+@media(max-width:768px){.tl-pie-grid{grid-template-columns:1fr}}
+.tl-pie-wrap{display:flex;align-items:center;gap:20px;padding:12px 20px 20px}
+.tl-pie-legend{flex:1;display:flex;flex-direction:column;gap:10px;min-width:0}
+.tl-legend-item{display:flex;align-items:center;gap:9px;font-size:12px;min-width:0}
+.tl-legend-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.tl-legend-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--foreground)}
+.tl-legend-pct{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted-foreground);flex-shrink:0}
+.tl-refresh-btn{background:oklch(0.72 0.22 295/0.1);border:1px solid oklch(0.72 0.22 295/0.3);border-radius:8px;padding:6px 14px;font-size:13px;color:oklch(0.72 0.22 295);font-family:inherit;cursor:pointer;display:flex;align-items:center;gap:6px;font-weight:600;transition:all .15s}
+.tl-refresh-btn:hover{background:oklch(0.72 0.22 295/0.18);border-color:oklch(0.72 0.22 295/0.5)}
+.tl-refresh-btn:disabled{opacity:.5;cursor:not-allowed}
 </style>
 </head>
 <body>
@@ -361,9 +391,13 @@ tbody tr:hover td{background:oklch(0.72 0.22 295/0.04)}
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
       Leaderboard
     </a>
-    <a href="/admin.html" class="sb-link">
+    <a href="/teams.html" class="sb-link">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      Teams
+    </a>
+    <a href="/admin.html" class="sb-link" id="sb-admin-link" style="display:none">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-      Admin
+      Super Admin
     </a>
   </nav>
   <div class="sb-user">
@@ -404,10 +438,8 @@ tbody tr:hover td{background:oklch(0.72 0.22 295/0.04)}
       Dashboard
     </a>
     <a href="/leaderboard.html" class="mobile-nav-link">Leaderboard</a>
-    <a href="/admin.html" class="mobile-nav-link">
-      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-      Admin
-    </a>
+    <a href="/teams.html" class="mobile-nav-link">Teams</a>
+    <a href="/admin.html" class="mobile-nav-link" id="mobile-admin-link" style="display:none">Admin</a>
     <a href="/auth/logout" class="mobile-nav-link">Logout</a>
   </nav>
 
@@ -448,6 +480,106 @@ tbody tr:hover td{background:oklch(0.72 0.22 295/0.04)}
         </div>
       </div>
     </div>
+
+    <!-- ── Team Account Limits ── -->
+    <div id="team-limits-section" style="display:none;margin-bottom:8px">
+
+      <!-- Section Header -->
+      <div class="tl-section-header" style="display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap">
+        <select id="tl-team-selector" style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:6px 12px;font-size:13px;color:var(--foreground);font-family:inherit;outline:none;cursor:pointer" onchange="switchTeamLimits(this.value)"></select>
+        <button id="tl-refresh-btn" class="tl-refresh-btn" onclick="refreshTL()">
+          <span id="tl-refresh-icon" style="font-size:15px;display:inline-block">↻</span> Refresh
+        </button>
+        <button onclick="document.getElementById('tl-notif-modal').style.display='flex'" title="Notify team" style="background:var(--surface);border:1px solid var(--border);border-radius:8px;width:34px;height:34px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--muted-foreground);transition:color .15s" onmouseover="this.style.color='var(--foreground)'" onmouseout="this.style.color='var(--muted-foreground)'"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></button>
+        <span id="tl-fetched-ago" style="font-size:11px;color:var(--muted-foreground)"></span>
+      </div>
+
+      <!-- Status Cards -->
+      <div class="limit-status-grid" style="margin-bottom:16px">
+
+        <!-- Current Session -->
+        <div class="glass-card" style="padding:24px">
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px">
+            <div style="flex:1;min-width:0">
+              <div class="tl-stat-label">Current Session</div>
+              <div style="display:flex;align-items:baseline;gap:8px;margin-top:2px">
+                <span id="tl-session-pct" class="tl-stat-value">—</span>
+                <span style="font-size:15px;color:var(--muted-foreground);font-weight:500">used</span>
+              </div>
+              <div class="tl-sub-stats" style="grid-template-columns:1fr">
+                <div class="tl-sub-stat">
+                  <span class="tl-sub-stat-label">Resets in</span>
+                  <span id="tl-session-countdown" class="tl-sub-stat-val" style="font-size:17px">—</span>
+                </div>
+              </div>
+            </div>
+            <canvas id="chart-tl-session-donut" width="100" height="100" style="flex-shrink:0"></canvas>
+          </div>
+          <div class="tl-bar-track"><div class="tl-bar-fill" id="tl-session-bar"></div></div>
+        </div>
+
+        <!-- Weekly Limit -->
+        <div class="glass-card" style="padding:24px">
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px">
+            <div style="flex:1;min-width:0">
+              <div class="tl-stat-label">Weekly Limit</div>
+              <div style="display:flex;align-items:baseline;gap:8px;margin-top:2px">
+                <span id="tl-weekly-pct" class="tl-stat-value">—</span>
+                <span style="font-size:15px;color:var(--muted-foreground);font-weight:500">used</span>
+              </div>
+              <div class="tl-sub-stats">
+                <div class="tl-sub-stat">
+                  <span class="tl-sub-stat-label">Resets</span>
+                  <span id="tl-weekly-resets" class="tl-sub-stat-val" style="font-size:13px">—</span>
+                </div>
+                <div class="tl-sub-stat">
+                  <span class="tl-sub-stat-label">In</span>
+                  <span id="tl-weekly-countdown" class="tl-sub-stat-val" style="font-size:17px">—</span>
+                </div>
+              </div>
+            </div>
+            <canvas id="chart-tl-weekly-donut" width="100" height="100" style="flex-shrink:0"></canvas>
+          </div>
+          <div class="tl-bar-track"><div class="tl-bar-fill" id="tl-weekly-bar" style="background:oklch(0.78 0.16 200)"></div></div>
+        </div>
+      </div>
+
+      <!-- Pie charts — token distribution by member -->
+      <div class="tl-pie-grid">
+        <section class="glass-card section-card">
+          <header><div><h3>Session Share by Member</h3><p id="tl-session-pie-range">Who consumed the current 5-hour window</p></div></header>
+          <div id="tl-session-pie-empty" style="display:none;color:var(--muted-foreground);font-size:13px;text-align:center;padding:32px">No sync data for this window yet.</div>
+          <div class="tl-pie-wrap">
+            <canvas id="chart-tl-session-pie" width="160" height="160" style="flex-shrink:0"></canvas>
+            <div id="tl-session-pie-legend" class="tl-pie-legend"></div>
+          </div>
+        </section>
+        <section class="glass-card section-card">
+          <header><div><h3>Weekly Share by Member</h3><p id="tl-weekly-pie-range">Who consumed the weekly window</p></div></header>
+          <div id="tl-weekly-pie-empty" style="display:none;color:var(--muted-foreground);font-size:13px;text-align:center;padding:32px">No sync data for this window yet.</div>
+          <div class="tl-pie-wrap">
+            <canvas id="chart-tl-weekly-pie" width="160" height="160" style="flex-shrink:0"></canvas>
+            <div id="tl-weekly-pie-legend" class="tl-pie-legend"></div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Token leaderboard bars -->
+      <div class="leaderboard-grid">
+        <section class="glass-card section-card">
+          <header><div><h3>Session Token Leaderboard</h3><p id="tl-session-range">Token usage in the current 5-hour window</p></div></header>
+          <div id="tl-session-empty" style="display:none;color:var(--muted-foreground);font-size:13px;text-align:center;padding:32px">No sync data yet for this window.</div>
+          <canvas id="chart-tl-session-lb"></canvas>
+        </section>
+        <section class="glass-card section-card">
+          <header><div><h3>Weekly Token Leaderboard</h3><p id="tl-weekly-range">Token usage since the weekly reset</p></div></header>
+          <div id="tl-weekly-empty" style="display:none;color:var(--muted-foreground);font-size:13px;text-align:center;padding:32px">No sync data yet for this window.</div>
+          <canvas id="chart-tl-weekly-lb"></canvas>
+        </section>
+      </div>
+
+    </div>
+    <!-- ── end Team Account Limits ── -->
 
     <!-- KPI stat cards -->
     <div class="stat-grid" id="stat-grid">
@@ -1364,6 +1496,10 @@ async function loadUser(){
     }
     document.getElementById('sb-name').textContent=name;
     document.getElementById('sb-email').textContent=me.email||'';
+    if(me.is_admin){
+      document.getElementById('sb-admin-link').style.display='flex';
+      document.getElementById('mobile-admin-link').style.display='flex';
+    }
     // fetch leaderboard rank
     try{
       const lb=await(await fetch('/api/stats/leaderboard?days=30')).json();
@@ -1396,7 +1532,244 @@ function scheduleAutoRefresh(){
   connect();
 })();
 
-loadUser();loadData();loadDevices();scheduleAutoRefresh();
+// ── Team Limits ──
+const TL_COLORS=['oklch(0.72 0.22 295)','oklch(0.78 0.16 200)','oklch(0.78 0.17 155)','oklch(0.82 0.16 80)','oklch(0.68 0.22 25)','oklch(0.75 0.18 240)'];
+let tlTeams=[],tlCurrentTeamId=null,tlData=null,tlTimer=null;
+let tlChartSD=null,tlChartWD=null,tlChartSLB=null,tlChartWLB=null,tlChartSP=null,tlChartWP=null;
+
+function tlFmt(n){n=n||0;if(n>=1e9)return(n/1e9).toFixed(1)+'B';if(n>=1e6)return(n/1e6).toFixed(1)+'M';if(n>=1e3)return(n/1e3).toFixed(1)+'K';return n.toLocaleString()}
+function tlCountdown(iso){if(!iso)return'—';const d=new Date(iso)-new Date();if(d<=0)return'resetting…';const tot=Math.floor(d/60000);const dy=Math.floor(tot/1440),h=Math.floor((tot%1440)/60),m=tot%60,s=Math.floor((d%60000)/1000);if(dy>0)return dy+'d '+h+'h '+m+'m';if(h>0)return h+'h '+m+'m';if(m>0)return m+'m '+s+'s';return s+'s';}
+function tlFmtDay(iso){if(!iso)return'—';const d=new Date(iso);const days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];const h=d.getHours(),m=d.getMinutes(),ampm=h>=12?'PM':'AM',h12=h%12||12;return days[d.getDay()]+' '+h12+':'+String(m).padStart(2,'0')+' '+ampm;}
+function tlBarColor(p){return p>=90?'oklch(0.68 0.22 25)':p>=70?'oklch(0.82 0.16 80)':'oklch(0.72 0.22 295)';}
+function tlAgo(iso){if(!iso)return'';const m=Math.floor((Date.now()-new Date(iso))/60000);if(m<1)return'just now';if(m<60)return m+'m ago';return Math.floor(m/60)+'h ago';}
+
+async function loadTeamLimits(){
+  try{
+    const r=await fetch('/api/teams');
+    if(!r.ok)return;
+    tlTeams=await r.json();
+    if(!tlTeams.length)return;
+    const sel=document.getElementById('tl-team-selector');
+    sel.innerHTML=tlTeams.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('');
+    tlCurrentTeamId=tlTeams[0].id;
+    await fetchAndRenderTL();
+  }catch(_){}
+}
+
+async function switchTeamLimits(id){tlCurrentTeamId=id;await fetchAndRenderTL();}
+
+async function sendTLNotif(){
+  if(!tlCurrentTeamId)return;
+  const title=(document.getElementById('tl-notif-title').value||'').trim();
+  const body=(document.getElementById('tl-notif-body').value||'').trim();
+  const st=document.getElementById('tl-notif-status');
+  if(!title||!body){st.textContent='Title and message required.';st.style.color='oklch(0.68 0.22 25)';return;}
+  try{
+    const r=await fetch('/api/teams/'+tlCurrentTeamId+'/notify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({title,body})});
+    const j=await r.json();
+    if(!r.ok){st.textContent=j.error||'Failed.';st.style.color='oklch(0.68 0.22 25)';}
+    else{
+      st.textContent='Sent to '+j.sent+' device'+(j.sent!==1?'s':'')+'.';
+      st.style.color='oklch(0.78 0.17 155)';
+      document.getElementById('tl-notif-title').value='';
+      document.getElementById('tl-notif-body').value='';
+      setTimeout(()=>{st.textContent='';document.getElementById('tl-notif-modal').style.display='none';},1500);
+    }
+  }catch(_){st.textContent='Network error.';st.style.color='oklch(0.68 0.22 25)';}
+}
+
+async function fetchAndRenderTL(bypass){
+  if(!tlCurrentTeamId)return;
+  try{
+    const rlUrl='/api/usage/rate-limits'+(bypass?'?bypass=1':'');
+    const [rlRes,teamRes]=await Promise.all([fetch(rlUrl),fetch('/api/teams/'+tlCurrentTeamId+'/limits-usage')]);
+    if(!teamRes.ok)return;
+    tlData=await teamRes.json();
+    // Overlay live rate limits over stale DB snapshot when available
+    if(rlRes.ok){
+      const rlJson=await rlRes.json();
+      if(rlJson.rate_limits){
+        tlData.rate_limits=rlJson.rate_limits;
+        tlData._live=true;
+        const rl=rlJson.rate_limits;
+        // Recompute window starts from live timestamps so leaderboard ranges are accurate
+        if(rl.session_resets_at)
+          tlData.session_start=new Date(new Date(rl.session_resets_at).getTime()-5*3600000).toISOString().replace('T',' ').slice(0,16);
+        if(rl.weekly_resets_at)
+          tlData.weekly_start=new Date(new Date(rl.weekly_resets_at).getTime()-7*24*3600000).toISOString().replace('T',' ').slice(0,16);
+      }
+    }
+    renderTL();
+  }catch(_){}
+}
+
+async function refreshTL(){
+  const btn=document.getElementById('tl-refresh-btn');
+  const icon=document.getElementById('tl-refresh-icon');
+  if(btn)btn.disabled=true;
+  if(icon)icon.style.animation='tl-spin 0.8s linear infinite';
+  try{await fetchAndRenderTL(true);}finally{
+    if(btn)btn.disabled=false;
+    if(icon)icon.style.animation='';
+  }
+}
+
+function renderTL(){
+  if(!tlData)return;
+  document.getElementById('team-limits-section').style.display='';
+  const rl=tlData.rate_limits;
+  if(!rl){document.getElementById('tl-fetched-ago').textContent='No data — click Refresh.';return;}
+  document.getElementById('tl-fetched-ago').textContent='';
+
+  const sp=rl.session_utilization!=null?rl.session_utilization:0;
+  const wp=rl.weekly_utilization!=null?rl.weekly_utilization:0;
+
+  // Session card
+  const sPctEl=document.getElementById('tl-session-pct');
+  sPctEl.textContent=sp.toFixed(1)+'%';sPctEl.style.color=tlBarColor(sp);
+  document.getElementById('tl-session-countdown').textContent=tlCountdown(rl.session_resets_at);
+  const sBar=document.getElementById('tl-session-bar');
+  sBar.style.width=Math.min(sp,100)+'%';sBar.style.background=tlBarColor(sp);
+
+  // Weekly card
+  const wPctEl=document.getElementById('tl-weekly-pct');
+  wPctEl.textContent=wp.toFixed(1)+'%';wPctEl.style.color=tlBarColor(wp);
+  document.getElementById('tl-weekly-resets').textContent=tlFmtDay(rl.weekly_resets_at);
+  document.getElementById('tl-weekly-countdown').textContent=tlCountdown(rl.weekly_resets_at);
+  const wBar=document.getElementById('tl-weekly-bar');
+  wBar.style.width=Math.min(wp,100)+'%';wBar.style.background=tlBarColor(wp);
+
+  // Donuts
+  tlChartSD=renderTLDonut('chart-tl-session-donut',sp,tlBarColor(sp),tlChartSD);
+  tlChartWD=renderTLDonut('chart-tl-weekly-donut',wp,tlBarColor(wp),tlChartWD);
+
+  // Range subtitles
+  if(tlData.session_start){const t=new Date(tlData.session_start.replace(' ','T'));document.getElementById('tl-session-range').textContent='Since '+t.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+' today';}
+  if(tlData.weekly_start){const t=new Date(tlData.weekly_start.replace(' ','T'));document.getElementById('tl-weekly-range').textContent='Since '+t.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'});}
+
+  // Pie charts
+  tlChartSP=renderTLPieChart('chart-tl-session-pie','tl-session-pie-legend','tl-session-pie-empty',tlData.session_users||[],tlChartSP);
+  tlChartWP=renderTLPieChart('chart-tl-weekly-pie','tl-weekly-pie-legend','tl-weekly-pie-empty',tlData.weekly_users||[],tlChartWP);
+  // Pie range subtitles
+  if(tlData.session_start){const t=new Date(tlData.session_start.replace(' ','T'));document.getElementById('tl-session-pie-range').textContent='Since '+t.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+' today';}
+  if(tlData.weekly_start){const t=new Date(tlData.weekly_start.replace(' ','T'));document.getElementById('tl-weekly-pie-range').textContent='Since '+t.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'});}
+
+  // Leaderboard charts
+  tlChartSLB=renderTLLBChart('chart-tl-session-lb',tlData.session_users||[],'tl-session-empty',tlChartSLB);
+  tlChartWLB=renderTLLBChart('chart-tl-weekly-lb',tlData.weekly_users||[],'tl-weekly-empty',tlChartWLB);
+
+  // Live countdown
+  if(tlTimer)clearInterval(tlTimer);
+  tlTimer=setInterval(()=>{
+    if(!tlData||!tlData.rate_limits)return;
+    const r2=tlData.rate_limits;
+    document.getElementById('tl-session-countdown').textContent=tlCountdown(r2.session_resets_at);
+    document.getElementById('tl-weekly-countdown').textContent=tlCountdown(r2.weekly_resets_at);
+  },1000);
+}
+
+function renderTLDonut(id,pct,color,existing){
+  const ctx=document.getElementById(id);if(!ctx)return null;
+  if(existing)existing.destroy();
+  return new Chart(ctx,{
+    type:'doughnut',
+    data:{datasets:[{data:[Math.min(pct,100),Math.max(100-pct,0)],backgroundColor:[color,'oklch(0.22 0.02 270)'],borderWidth:0}]},
+    options:{responsive:false,cutout:'72%',plugins:{legend:{display:false},tooltip:{enabled:false}},animation:{duration:800}}
+  });
+}
+
+function renderTLPieChart(canvasId,legendId,emptyId,users,existing){
+  const ctx=document.getElementById(canvasId);
+  const legEl=document.getElementById(legendId);
+  const emEl=document.getElementById(emptyId);
+  if(!ctx)return null;
+  if(existing)existing.destroy();
+  if(!users||!users.length){
+    ctx.style.display='none';
+    if(legEl)legEl.innerHTML='';
+    if(emEl)emEl.style.display='';
+    return null;
+  }
+  ctx.style.display='';if(emEl)emEl.style.display='none';
+  const total=users.reduce((s,u)=>s+(u.total_tokens||0),0);
+  const colors=users.map((_,i)=>TL_COLORS[i%TL_COLORS.length]);
+  if(legEl){
+    legEl.innerHTML=users.map((u,i)=>{
+      const pct=total>0?((u.total_tokens||0)/total*100).toFixed(1):'0.0';
+      return '<div class="tl-legend-item"><span class="tl-legend-dot" style="background:'+colors[i]+'"></span><span class="tl-legend-name">'+esc(u.name||u.email)+'</span><span class="tl-legend-pct">'+pct+'%&nbsp;·&nbsp;'+tlFmt(u.total_tokens||0)+'</span></div>';
+    }).join('');
+  }
+  return new Chart(ctx,{
+    type:'doughnut',
+    data:{
+      labels:users.map(u=>u.name||u.email),
+      datasets:[{
+        data:users.map(u=>u.total_tokens||0),
+        backgroundColor:colors,
+        borderWidth:2,
+        borderColor:'oklch(0.18 0.02 270)',
+        hoverOffset:8,
+      }]
+    },
+    options:{
+      responsive:false,cutout:'52%',
+      plugins:{
+        legend:{display:false},
+        tooltip:{callbacks:{label:(c)=>' '+tlFmt(c.raw)+' ('+(total>0?(c.raw/total*100).toFixed(1):'0')+'%)'}}
+      },
+      animation:{duration:800}
+    }
+  });
+}
+
+function renderTLLBChart(id,users,emptyId,existing){
+  const ctx=document.getElementById(id);const emEl=document.getElementById(emptyId);
+  if(!ctx)return null;
+  if(existing)existing.destroy();
+  if(!users||!users.length){ctx.style.display='none';if(emEl)emEl.style.display='';return null;}
+  ctx.style.display='';if(emEl)emEl.style.display='none';
+  const total=users.reduce((s,u)=>s+(u.total_tokens||0),0);
+  return new Chart(ctx,{
+    type:'bar',
+    data:{
+      labels:users.map(u=>u.name||u.email),
+      datasets:[{
+        data:users.map(u=>u.total_tokens||0),
+        backgroundColor:users.map((_,i)=>TL_COLORS[i%TL_COLORS.length]),
+        borderRadius:6,borderSkipped:false,
+      }]
+    },
+    options:{
+      indexAxis:'y',responsive:true,
+      plugins:{
+        legend:{display:false},
+        tooltip:{callbacks:{label:(c)=>' '+tlFmt(c.raw)+' ('+( total>0?((c.raw/total)*100).toFixed(1):'0')+'%)'}}
+      },
+      scales:{
+        x:{grid:{color:'oklch(0.30 0.03 270/0.4)'},ticks:{color:'oklch(0.68 0.03 270)',callback:(v)=>tlFmt(v),font:{family:"'JetBrains Mono',monospace",size:10}},border:{color:'oklch(0.30 0.03 270)'}},
+        y:{grid:{display:false},ticks:{color:'oklch(0.96 0.01 260)',font:{family:"'Inter',sans-serif",size:12}},border:{color:'oklch(0.30 0.03 270)'}}
+      }
+    }
+  });
+}
+
+loadUser();loadData();loadDevices();loadTeamLimits();scheduleAutoRefresh();
 </script>
+
+<!-- Notify team modal -->
+<div id="tl-notif-modal" onclick="if(event.target===this)this.style.display='none'" style="display:none;position:fixed;inset:0;background:oklch(0 0 0/0.6);z-index:1000;align-items:center;justify-content:center">
+  <div style="background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:28px;width:100%;max-width:420px;margin:16px;box-shadow:0 24px 64px oklch(0 0 0/0.5)">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
+      <div style="font-size:16px;font-weight:700">Notify Team</div>
+      <button onclick="document.getElementById('tl-notif-modal').style.display='none'" style="background:none;border:none;color:var(--muted-foreground);font-size:20px;cursor:pointer;line-height:1;padding:2px 6px">×</button>
+    </div>
+    <input id="tl-notif-title" placeholder="Title" maxlength="80" style="width:100%;box-sizing:border-box;background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:9px 12px;font-size:14px;color:var(--foreground);font-family:inherit;outline:none;margin-bottom:10px">
+    <textarea id="tl-notif-body" placeholder="Message" maxlength="300" rows="3" style="width:100%;box-sizing:border-box;background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:9px 12px;font-size:14px;color:var(--foreground);font-family:inherit;outline:none;resize:vertical;margin-bottom:14px"></textarea>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+      <span id="tl-notif-status" style="font-size:12px;color:var(--muted-foreground)"></span>
+      <button onclick="sendTLNotif()" style="background:oklch(0.72 0.22 295/0.15);border:1px solid oklch(0.72 0.22 295/0.4);border-radius:8px;padding:9px 20px;font-size:13px;font-weight:600;color:oklch(0.72 0.22 295);font-family:inherit;cursor:pointer;white-space:nowrap">Send to All</button>
+    </div>
+  </div>
+</div>
 </body>
 </html>

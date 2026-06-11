@@ -1,0 +1,20 @@
+services:
+  claude-tracker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "${PORT:-3050}:${PORT:-3050}"
+    volumes:
+      # Persist SQLite DB
+      - ct-data:/data
+      # Let scanner read local Claude projects + credentials (read-only)
+      - ~/.claude:/root/.claude:ro
+    env_file:
+      - claude-tracker-server/.env
+    environment:
+      - DB_PATH=/data/data.db
+    restart: unless-stopped
+
+volumes:
+  ct-data:

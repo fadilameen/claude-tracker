@@ -150,6 +150,31 @@ router.get('/leaderboard', requireAuth, (req, res) => {
   res.json({ me: req.user.id, rows });
 });
 
+// GET /api/stats/window?hours=5 — per-user token totals in last N hours (any auth user)
+router.get('/window', requireAuth, (req, res) => {
+  const db = getDb();
+  const hours = Math.min(Math.max(parseInt(req.query.hours, 10) || 5, 1), 720);
+  const rows = db.prepare(`
+    SELECT
+      u.id as user_id, u.name, u.email, u.avatar,
+      SUM(hr.total_tokens) as total_tokens,
+      SUM(hr.input_tokens) as input_tokens,
+      SUM(hr.output_tokens) as output_tokens,
+      SUM(hr.cache_creation_tokens) as cache_creation_tokens,
+      SUM(hr.cache_creation_1h_tokens) as cache_creation_1h_tokens,
+      SUM(hr.cache_read_tokens) as cache_read_tokens,
+      SUM(hr.api_calls) as api_calls
+    FROM hourly_reports hr
+    JOIN devices d ON hr.device_id = d.id
+    JOIN users u ON d.user_id = u.id
+    WHERE hr.hour_slot >= datetime('now', '-' || ? || ' hours')
+    GROUP BY u.id
+    ORDER BY total_tokens DESC
+  `).all(hours);
+  const windowTotal = rows.reduce((s, r) => s + (r.total_tokens || 0), 0);
+  res.json({ hours, window_total: windowTotal, users: rows });
+});
+
 // GET /api/me — current user info + their devices (self-service)
 router.get('/me', requireAuth, (req, res) => {
   const db = getDb();

@@ -1,0 +1,9 @@
+node_modules
+claude-tracker-server/node_modules
+claude-tracker-server/data.db
+.env
+claude-tracker-server/.env
+*.log
+.git
+test
+lovable-project-a6237cf5

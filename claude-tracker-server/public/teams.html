@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Teams — Claude Tracker</title>
+<link rel="icon" type="image/png" href="/assets/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --background:oklch(0.16 0.02 270);
+  --foreground:oklch(0.96 0.01 260);
+  --surface:oklch(0.20 0.025 270);
+  --surface-2:oklch(0.235 0.03 270);
+  --muted-foreground:oklch(0.68 0.03 270);
+  --primary:oklch(0.72 0.22 295);
+  --accent:oklch(0.78 0.16 200);
+  --success:oklch(0.78 0.17 155);
+  --destructive:oklch(0.68 0.22 25);
+  --border:oklch(0.30 0.03 270);
+  --gradient-primary:linear-gradient(135deg,oklch(0.72 0.22 295),oklch(0.78 0.16 200));
+  --gradient-surface:linear-gradient(180deg,oklch(0.22 0.03 270),oklch(0.18 0.025 270));
+  --shadow-card:0 1px 0 0 oklch(1 0 0/0.05) inset,0 8px 24px -12px oklch(0 0 0/0.6);
+  --radius:0.75rem;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{height:100%}
+body{background:var(--background);color:var(--foreground);font-family:'Inter',sans-serif;font-size:14px;line-height:1.5;min-height:100vh;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4{font-family:'Space Grotesk',sans-serif;letter-spacing:-0.02em}
+*{scrollbar-width:thin;scrollbar-color:oklch(0.32 0.03 270) transparent}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-thumb{background:oklch(0.32 0.03 270);border-radius:6px}
+
+.app{display:flex;min-height:100vh}
+.sidebar{display:none;width:240px;flex-shrink:0;flex-direction:column;border-right:1px solid var(--border);background:oklch(0.20 0.025 270/0.6);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);position:sticky;top:0;height:100vh;overflow-y:auto}
+@media(min-width:768px){.sidebar{display:flex}}
+.sb-logo{display:flex;align-items:center;gap:10px;padding:20px}
+.sb-logo-mark{width:36px;height:36px;border-radius:12px;flex-shrink:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.sb-logo-text{display:flex;flex-direction:column;line-height:1.2}
+.sb-logo-name{font-family:'Space Grotesk',sans-serif;font-size:15px;font-weight:700}
+.sb-logo-sub{font-size:11px;color:var(--muted-foreground)}
+.sb-nav{flex:1;padding:8px 12px;display:flex;flex-direction:column;gap:2px}
+.sb-link{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:10px;font-size:14px;color:var(--muted-foreground);text-decoration:none;transition:all .15s}
+.sb-link:hover{color:var(--foreground);background:var(--surface-2)}
+.sb-link.active{background:oklch(0.72 0.22 295/0.15);color:var(--foreground);box-shadow:inset 0 0 0 1px oklch(0.72 0.22 295/0.35)}
+.sb-link.active svg{color:var(--primary)}
+.sb-user{padding:12px;border-top:1px solid var(--border)}
+.sb-user-inner{display:flex;align-items:center;gap:10px;padding:8px;border-radius:10px;cursor:default;transition:background .15s}
+.sb-user-inner:hover{background:var(--surface-2)}
+.sb-avatar{width:36px;height:36px;border-radius:50%;flex-shrink:0;background:var(--gradient-primary);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:oklch(0.13 0.02 270);overflow:hidden}
+.sb-user-info{flex:1;min-width:0}
+.sb-user-name{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sb-user-email{font-size:11px;color:var(--muted-foreground);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sb-admin-link{display:none}
+
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.main-header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--border);background:oklch(0.16 0.02 270/0.70);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);padding:0 16px;height:56px}
+@media(min-width:768px){.main-header{padding:0 32px}}
+.header-logo-mobile{display:flex;width:32px;height:32px;border-radius:8px;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden}
+@media(min-width:768px){.header-logo-mobile{display:none}}
+.header-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+.mobile-nav{display:flex;gap:4px;padding:8px 12px;border-bottom:1px solid var(--border);background:oklch(0.20 0.025 270/0.4);overflow-x:auto}
+@media(min-width:768px){.mobile-nav{display:none}}
+.mobile-nav-link{display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:8px;font-size:12px;white-space:nowrap;text-decoration:none;color:var(--muted-foreground);transition:all .15s}
+.mobile-nav-link.active{background:oklch(0.72 0.22 295/0.15);color:var(--foreground)}
+.mobile-admin-link{display:none}
+
+.content{padding:24px 16px;max-width:1200px;margin:0 auto;width:100%}
+@media(min-width:768px){.content{padding:24px 32px}}
+
+.glass-card{background:var(--gradient-surface);border:1px solid var(--border);border-radius:calc(var(--radius) + 4px);box-shadow:var(--shadow-card)}
+.section-card{padding:20px}
+.section-card header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:16px}
+.section-card header>div h3{font-family:'Space Grotesk',sans-serif;font-size:15px;font-weight:600}
+.section-card header>div p{font-size:12px;color:var(--muted-foreground);margin-top:2px}
+
+.team-grid{display:grid;gap:16px;grid-template-columns:1fr}
+@media(min-width:640px){.team-grid{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:1024px){.team-grid{grid-template-columns:repeat(3,1fr)}}
+
+.team-card{padding:20px;cursor:pointer;transition:border-color .15s}
+.team-card:hover{border-color:oklch(0.72 0.22 295/0.5)}
+.team-name{font-family:'Space Grotesk',sans-serif;font-size:16px;font-weight:600;margin-bottom:4px}
+.team-meta{font-size:12px;color:var(--muted-foreground);margin-bottom:16px}
+
+.badge{display:inline-flex;align-items:center;gap:4px;border-radius:9999px;padding:2px 8px;font-size:10px;font-weight:600;letter-spacing:.03em}
+.badge-admin{background:oklch(0.72 0.22 295/0.12);color:var(--primary);border:1px solid oklch(0.72 0.22 295/0.25)}
+.badge-member{background:oklch(0.78 0.17 155/0.10);color:var(--success);border:1px solid oklch(0.78 0.17 155/0.25)}
+.badge-super{background:oklch(0.68 0.22 25/0.12);color:oklch(0.68 0.22 25);border:1px solid oklch(0.68 0.22 25/0.3)}
+
+.btn-primary{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:10px;background:var(--gradient-primary);border:none;color:oklch(0.13 0.02 270);font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;transition:opacity .15s}
+.btn-primary:hover{opacity:.9}
+.btn-ghost{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:8px;background:transparent;border:1px solid var(--border);color:var(--muted-foreground);font-size:12px;font-weight:500;font-family:inherit;cursor:pointer;transition:all .15s}
+.btn-ghost:hover{color:var(--foreground);border-color:oklch(0.72 0.22 295/0.4)}
+.btn-danger{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:8px;background:oklch(0.68 0.22 25/0.1);border:1px solid oklch(0.68 0.22 25/0.3);color:oklch(0.68 0.22 25);font-size:12px;font-weight:500;font-family:inherit;cursor:pointer;transition:all .15s}
+.btn-danger:hover{background:oklch(0.68 0.22 25/0.2)}
+
+table{width:100%;border-collapse:collapse}
+thead tr{border-bottom:1px solid var(--border)}
+th{text-align:left;padding:8px 12px;font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.07em;color:var(--muted-foreground);white-space:nowrap}
+th.tr{text-align:right}
+td{padding:10px 12px;border-bottom:1px solid oklch(0.30 0.03 270/0.6);font-size:13px}
+tr:last-child td{border-bottom:none}
+tbody tr:hover td{background:oklch(0.72 0.22 295/0.04)}
+
+/* Modal */
+.modal-backdrop{display:none;position:fixed;inset:0;z-index:100;background:oklch(0 0 0/0.6);backdrop-filter:blur(4px);align-items:center;justify-content:center;padding:16px}
+.modal-backdrop.open{display:flex}
+.modal{background:var(--gradient-surface);border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow-card);width:100%;max-width:560px;max-height:90vh;overflow-y:auto;padding:28px}
+
+.form-label{font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.07em;color:var(--muted-foreground);display:block;margin-bottom:6px}
+.form-input{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px 12px;font-size:13px;color:var(--foreground);font-family:inherit;outline:none;transition:border-color .15s}
+.form-input:focus{border-color:oklch(0.72 0.22 295/0.6)}
+.form-select{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px 12px;font-size:13px;color:var(--foreground);font-family:inherit;outline:none;cursor:pointer}
+
+.error-msg{font-size:12px;color:oklch(0.68 0.22 25);margin-top:8px;min-height:16px}
+.success-msg{font-size:12px;color:var(--success);margin-top:8px;min-height:16px}
+
+.window-btn{padding:5px 12px;border-radius:8px;font-size:12px;font-weight:500;border:1px solid var(--border);background:var(--surface);color:var(--muted-foreground);cursor:pointer;font-family:inherit;transition:all .15s}
+.window-btn:hover{color:var(--foreground);border-color:oklch(0.72 0.22 295/0.4)}
+.window-btn.active{background:oklch(0.72 0.22 295/0.15);border-color:oklch(0.72 0.22 295/0.4);color:var(--foreground)}
+
+.limit-bar-track{height:10px;border-radius:5px;background:var(--surface-2);overflow:hidden;margin-top:6px}
+.limit-bar-fill{height:100%;border-radius:5px;transition:width .4s}
+
+.rank-number{display:inline-flex;width:24px;height:24px;border-radius:6px;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- Sidebar -->
+<aside class="sidebar">
+  <div class="sb-logo">
+    <div class="sb-logo-mark">
+      <img src="/assets/logo-transparent.png" alt="Claude Tracker" style="width:100%;height:100%;object-fit:contain;border-radius:12px">
+    </div>
+    <div class="sb-logo-text">
+      <span class="sb-logo-name">Claude Tracker</span>
+      <span class="sb-logo-sub">Usage dashboard</span>
+    </div>
+  </div>
+  <nav class="sb-nav">
+    <a href="/dashboard.html" class="sb-link">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+      Dashboard
+    </a>
+    <a href="/leaderboard.html" class="sb-link">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+      Leaderboard
+    </a>
+    <a href="/teams.html" class="sb-link active">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      Teams
+    </a>
+    <a href="/admin.html" class="sb-link sb-admin-link" id="sb-admin-link">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      Super Admin
+    </a>
+  </nav>
+  <div class="sb-user">
+    <div class="sb-user-inner">
+      <div class="sb-avatar" id="sb-avatar">—</div>
+      <div class="sb-user-info">
+        <div class="sb-user-name" id="sb-name">Loading…</div>
+        <div class="sb-user-email" id="sb-email"></div>
+      </div>
+      <a href="/auth/logout" style="color:var(--muted-foreground);flex-shrink:0" title="Logout">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      </a>
+    </div>
+  </div>
+</aside>
+
+<!-- Main -->
+<main class="main">
+  <header class="main-header">
+    <div class="header-logo-mobile">
+      <img src="/assets/logo-transparent.png" alt="Claude Tracker" style="width:100%;height:100%;object-fit:contain;border-radius:8px">
+    </div>
+    <span style="font-size:13px;font-weight:600;color:var(--foreground)">Teams</span>
+    <div class="header-right">
+      <button class="btn-primary" onclick="openCreateTeam()">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        New Team
+      </button>
+    </div>
+  </header>
+
+  <nav class="mobile-nav">
+    <a href="/dashboard.html" class="mobile-nav-link">Dashboard</a>
+    <a href="/leaderboard.html" class="mobile-nav-link">Leaderboard</a>
+    <a href="/teams.html" class="mobile-nav-link active">Teams</a>
+    <a href="/admin.html" class="mobile-nav-link mobile-admin-link" id="mobile-admin-link">Admin</a>
+    <a href="/auth/logout" class="mobile-nav-link">Logout</a>
+  </nav>
+
+  <div class="content">
+
+    <!-- Hero -->
+    <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:24px;flex-wrap:wrap">
+      <div>
+        <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--muted-foreground)">Collaboration</div>
+        <h1 style="font-size:28px;font-weight:700;margin-top:4px">Teams</h1>
+        <p style="font-size:13px;color:var(--muted-foreground);margin-top:4px">Create teams, add members, and manage access.</p>
+      </div>
+      <button class="btn-primary" onclick="openCreateTeam()" style="flex-shrink:0">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        New Team
+      </button>
+    </div>
+
+    <!-- Teams list -->
+    <div class="team-grid" id="teams-grid">
+      <div style="color:var(--muted-foreground);font-size:13px;padding:40px 0;text-align:center;grid-column:1/-1">Loading…</div>
+    </div>
+
+  </div>
+</main>
+</div>
+
+<!-- Create Team Modal -->
+<div class="modal-backdrop" id="create-modal">
+  <div class="modal">
+    <h3 style="margin-bottom:4px">Create Team</h3>
+    <p style="font-size:12px;color:var(--muted-foreground);margin-bottom:20px">You'll be the team admin and can add members after creation.</p>
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div>
+        <label class="form-label">Team Name</label>
+        <input id="create-name" class="form-input" placeholder="e.g. Backend, Data Science…" onkeydown="if(event.key==='Enter')submitCreateTeam()">
+      </div>
+      <div id="create-error" class="error-msg"></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end">
+        <button class="btn-ghost" onclick="closeCreateTeam()">Cancel</button>
+        <button class="btn-primary" onclick="submitCreateTeam()">Create Team</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Manage Team Modal -->
+<div class="modal-backdrop" id="manage-modal">
+  <div class="modal">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:20px">
+      <div>
+        <h3 id="manage-title">Team</h3>
+        <p id="manage-sub" style="font-size:12px;color:var(--muted-foreground);margin-top:2px"></p>
+      </div>
+      <div style="display:flex;gap:6px;flex-shrink:0">
+        <button class="btn-danger" id="manage-delete-btn" onclick="deleteTeam()">Delete</button>
+        <button class="btn-ghost" onclick="closeManage()">Close</button>
+      </div>
+    </div>
+
+    <!-- Rename -->
+    <div id="manage-rename-section" style="margin-bottom:20px">
+      <label class="form-label">Rename Team</label>
+      <div style="display:flex;gap:8px">
+        <input id="manage-rename-input" class="form-input" style="flex:1" placeholder="New name…">
+        <button class="btn-ghost" onclick="renameTeam()">Save</button>
+      </div>
+    </div>
+
+    <!-- Members table -->
+    <div style="margin-bottom:16px">
+      <div style="font-size:13px;font-weight:500;margin-bottom:10px" id="manage-member-count">Members</div>
+      <table>
+        <thead><tr>
+          <th>Member</th>
+          <th class="tr">Role</th>
+          <th class="tr">Actions</th>
+        </tr></thead>
+        <tbody id="manage-members-body"></tbody>
+      </table>
+    </div>
+
+    <!-- Add member -->
+    <div id="manage-add-section">
+      <label class="form-label">Add Member by Email</label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <input id="add-email" class="form-input" style="flex:1;min-width:180px" placeholder="user@example.com" onkeydown="if(event.key==='Enter')addMember()">
+        <select id="add-role" class="form-select" style="width:auto">
+          <option value="member">Member</option>
+          <option value="admin">Admin</option>
+        </select>
+        <button class="btn-primary" onclick="addMember()">Add</button>
+      </div>
+      <div id="add-error" class="error-msg"></div>
+      <div id="add-success" class="success-msg"></div>
+    </div>
+
+    <!-- Session limits config (team admin only) -->
+    <div id="manage-limits-section" style="margin-top:20px;padding-top:20px;border-top:1px solid var(--border)">
+      <div style="font-size:13px;font-weight:500;margin-bottom:10px">Session Limits</div>
+      <p style="font-size:12px;color:var(--muted-foreground);margin-bottom:12px">Configure token limits for this team's shared Claude account. 0 = unlimited.</p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div>
+          <label class="form-label">5-Hour Session Limit (tokens)</label>
+          <input id="limit-session" type="number" min="0" class="form-input" placeholder="e.g. 500000">
+        </div>
+        <div>
+          <label class="form-label">7-Day Weekly Limit (tokens)</label>
+          <input id="limit-weekly" type="number" min="0" class="form-input" placeholder="e.g. 5000000">
+        </div>
+      </div>
+      <div style="margin-top:8px;display:flex;gap:8px;align-items:center">
+        <button class="btn-ghost" onclick="saveLimits()">Save Limits</button>
+        <span id="limits-saved" class="success-msg" style="margin:0"></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Session Windows Modal -->
+<div class="modal-backdrop" id="windows-modal">
+  <div class="modal" style="max-width:680px">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px">
+      <div>
+        <h3 id="windows-title">Session Windows</h3>
+        <p style="font-size:12px;color:var(--muted-foreground);margin-top:2px" id="windows-sub">Token usage by team member per time window</p>
+      </div>
+      <button class="btn-ghost" onclick="closeWindows()">Close</button>
+    </div>
+
+    <!-- Rate limit status cards (shown when data available) -->
+    <div id="rate-limits-section" style="display:none;margin-bottom:20px">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px">
+        <!-- Session card -->
+        <div style="background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:14px">
+          <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--muted-foreground);margin-bottom:6px">Current Session</div>
+          <div style="font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:600" id="session-pct-label">—</div>
+          <div style="font-size:11px;color:var(--muted-foreground);margin-top:2px">Resets in <span id="session-countdown" style="color:var(--foreground);font-weight:500">—</span></div>
+          <div class="limit-bar-track" style="margin-top:8px"><div class="limit-bar-fill" id="session-bar-fill" style="width:0%;background:oklch(0.72 0.22 295)"></div></div>
+        </div>
+        <!-- Weekly card -->
+        <div style="background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:14px">
+          <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--muted-foreground);margin-bottom:6px">Weekly Limit</div>
+          <div style="font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:600" id="weekly-pct-label">—</div>
+          <div style="font-size:11px;color:var(--muted-foreground);margin-top:2px">Resets <span id="weekly-reset-label" style="color:var(--foreground);font-weight:500">—</span></div>
+          <div class="limit-bar-track" style="margin-top:8px"><div class="limit-bar-fill" id="weekly-bar-fill" style="width:0%;background:oklch(0.78 0.16 200)"></div></div>
+        </div>
+      </div>
+      <!-- Tab selector -->
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button class="window-btn active" data-view="session" onclick="setWindowView('session')">This Session</button>
+        <button class="window-btn" data-view="weekly" onclick="setWindowView('weekly')">This Week</button>
+        <button class="window-btn" data-view="custom" onclick="setWindowView('custom')">Custom</button>
+      </div>
+    </div>
+
+    <!-- Custom window selector (shown when no rate limits or custom tab) -->
+    <div id="custom-window-selector" style="display:none;gap:6px;margin-bottom:16px;flex-wrap:wrap">
+      <button class="window-btn active" data-hours="5" onclick="setWindowHours(5)">Last 5h</button>
+      <button class="window-btn" data-hours="24" onclick="setWindowHours(24)">Last 24h</button>
+      <button class="window-btn" data-hours="168" onclick="setWindowHours(168)">Last 7 days</button>
+    </div>
+
+    <!-- Limit progress bar (custom mode) -->
+    <div id="window-limit-bar" style="display:none;margin-bottom:16px"></div>
+
+    <!-- Leaderboard -->
+    <div id="window-leaderboard">
+      <div style="color:var(--muted-foreground);font-size:13px;text-align:center;padding:24px">Loading…</div>
+    </div>
+
+    <div style="margin-top:16px;font-size:11px;color:var(--muted-foreground)">Only counts usage from devices that have synced hourly data to this server.</div>
+  </div>
+</div>
+
+<script>
+function esc(s){const d=document.createElement('div');d.textContent=String(s==null?'':s);return d.innerHTML}
+function userAvatar(u,size){
+  const sz=size||28;const fs=Math.round(sz*0.38);
+  const initial=(u.name||u.email||'?')[0].toUpperCase();
+  const bg='linear-gradient(135deg,oklch(0.72 0.22 295),oklch(0.78 0.16 200))';
+  const base=`width:${sz}px;height:${sz}px;border-radius:50%;flex-shrink:0;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:${fs}px;font-weight:700;color:oklch(0.13 0.02 270)`;
+  if(u.avatar)return`<div style="${base};background:${bg}"><img src="${esc(u.avatar)}" style="width:100%;height:100%;object-fit:cover"></div>`;
+  return`<div style="${base};background:${bg}">${initial}</div>`;
+}
+
+let me=null, teams=[], currentTeam=null;
+
+async function init(){
+  try{
+    const r=await fetch('/api/stats/me');
+    if(r.status===401){location.href='/';return;}
+    me=await r.json();
+    if(!me||me.error){location.href='/';return;}
+    const name=me.name||me.email||'?';
+    const initials=name.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);
+    const avatarEl=document.getElementById('sb-avatar');
+    if(me.avatar){avatarEl.innerHTML=`<img src="${esc(me.avatar)}" style="width:100%;height:100%;border-radius:50%;object-fit:cover">`;}
+    else{avatarEl.textContent=initials;}
+    document.getElementById('sb-name').textContent=name;
+    document.getElementById('sb-email').textContent=me.email||'';
+    if(me.is_admin){
+      document.getElementById('sb-admin-link').style.display='flex';
+      document.getElementById('mobile-admin-link').style.display='flex';
+    }
+    await loadTeams();
+  }catch{location.href='/';}
+}
+
+async function loadTeams(){
+  const r=await fetch('/api/teams');
+  teams=await r.json();
+  renderTeams();
+}
+
+function renderTeams(){
+  const grid=document.getElementById('teams-grid');
+  if(!teams.length){
+    grid.innerHTML=`<div style="color:var(--muted-foreground);font-size:13px;padding:60px 0;text-align:center;grid-column:1/-1">
+      <div style="font-size:32px;margin-bottom:12px">👥</div>
+      <div style="font-weight:500;margin-bottom:6px">No teams yet</div>
+      <div style="font-size:12px">Create a team to start collaborating.</div>
+    </div>`;
+    return;
+  }
+  grid.innerHTML=teams.map(t=>{
+    const myRole=me.is_admin?'admin':(t.role||'member');
+    const badge=myRole==='admin'?'<span class="badge badge-admin">Admin</span>':'<span class="badge badge-member">Member</span>';
+    const superBadge=me.is_admin?'<span class="badge badge-super" style="margin-left:4px">Super</span>':'';
+    return`<div class="glass-card team-card" onclick="openManage(${t.id})">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:12px">
+        <div style="width:40px;height:40px;border-radius:12px;background:oklch(0.72 0.22 295/0.15);display:flex;align-items:center;justify-content:center;flex-shrink:0">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="oklch(0.72 0.22 295)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        </div>
+        <div>${badge}${superBadge}</div>
+      </div>
+      <div class="team-name">${esc(t.name)}</div>
+      <div class="team-meta">${t.member_count} member${t.member_count===1?'':'s'}${t.created_by_name?` · Created by ${esc(t.created_by_name.split(' ')[0])}`:''}</div>
+      <div style="display:flex;gap:8px">
+        <button class="btn-ghost" style="flex:1;justify-content:center" onclick="event.stopPropagation();openManage(${t.id})">Manage</button>
+        <button class="btn-ghost" style="flex:1;justify-content:center" onclick="event.stopPropagation();openWindows(${t.id})">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          Sessions
+        </button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── Create team ──
+function openCreateTeam(){
+  document.getElementById('create-name').value='';
+  document.getElementById('create-error').textContent='';
+  document.getElementById('create-modal').classList.add('open');
+  setTimeout(()=>document.getElementById('create-name').focus(),50);
+}
+function closeCreateTeam(){document.getElementById('create-modal').classList.remove('open');}
+async function submitCreateTeam(){
+  const name=document.getElementById('create-name').value.trim();
+  if(!name){document.getElementById('create-error').textContent='Name required.';return;}
+  try{
+    const r=await fetch('/api/teams',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name})});
+    if(!r.ok){const e=await r.json();document.getElementById('create-error').textContent=e.error||'Failed';return;}
+    closeCreateTeam();
+    await loadTeams();
+  }catch(e){document.getElementById('create-error').textContent='Error: '+e.message;}
+}
+
+// ── Manage team ──
+async function openManage(id){
+  const r=await fetch('/api/teams/'+id);
+  if(!r.ok)return;
+  currentTeam=await r.json();
+  renderManage();
+  document.getElementById('manage-modal').classList.add('open');
+}
+function closeManage(){document.getElementById('manage-modal').classList.remove('open');currentTeam=null;}
+
+function renderManage(){
+  if(!currentTeam)return;
+  const canAdmin=me.is_admin||currentTeam.my_role==='admin';
+  document.getElementById('manage-title').textContent=currentTeam.name;
+  document.getElementById('manage-sub').textContent=currentTeam.members.length+' member'+(currentTeam.members.length===1?'':'s');
+  document.getElementById('manage-member-count').textContent='Members ('+currentTeam.members.length+')';
+  document.getElementById('manage-rename-input').value=currentTeam.name;
+  document.getElementById('manage-rename-section').style.display=canAdmin?'':'none';
+  document.getElementById('manage-add-section').style.display=canAdmin?'':'none';
+  document.getElementById('manage-limits-section').style.display=canAdmin?'':'none';
+  document.getElementById('manage-delete-btn').style.display=canAdmin?'':'none';
+  if(canAdmin){
+    document.getElementById('limit-session').value=currentTeam.session_limit_tokens||'';
+    document.getElementById('limit-weekly').value=currentTeam.weekly_limit_tokens||'';
+  }
+  document.getElementById('add-error').textContent='';
+  document.getElementById('add-success').textContent='';
+  document.getElementById('add-email').value='';
+
+  document.getElementById('manage-members-body').innerHTML=currentTeam.members.map(m=>{
+    const isSelf=m.id===me.id;
+    const canChange=canAdmin&&!isSelf;
+    const roleOptions=canChange
+      ?`<select class="form-select" style="width:90px;padding:4px 8px;font-size:11px" onchange="changeRole(${m.id},this.value)">
+          <option value="member"${m.role==='member'?' selected':''}>Member</option>
+          <option value="admin"${m.role==='admin'?' selected':''}>Admin</option>
+        </select>`
+      :`<span class="badge ${m.role==='admin'?'badge-admin':'badge-member'}">${m.role}</span>`;
+    const removeBtn=canChange?`<button class="btn-danger" style="padding:3px 8px;font-size:11px" onclick="removeMember(${m.id})">Remove</button>`:'';
+    return`<tr>
+      <td>
+        <div style="display:flex;align-items:center;gap:8px">
+          ${userAvatar(m)}
+          <div>
+            <div style="font-weight:500">${esc(m.name||m.email)}${isSelf?' <span style="font-size:10px;color:var(--muted-foreground)">(you)</span>':''}</div>
+            <div style="font-size:11px;color:var(--muted-foreground)">${esc(m.email)}</div>
+          </div>
+        </div>
+      </td>
+      <td style="text-align:right">${roleOptions}</td>
+      <td style="text-align:right">${removeBtn}</td>
+    </tr>`;
+  }).join('');
+}
+
+async function renameTeam(){
+  const name=document.getElementById('manage-rename-input').value.trim();
+  if(!name||!currentTeam)return;
+  const r=await fetch('/api/teams/'+currentTeam.id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({name})});
+  if(r.ok){currentTeam.name=name;renderManage();await loadTeams();}
+}
+
+async function deleteTeam(){
+  if(!currentTeam)return;
+  if(!confirm(`Delete team "${currentTeam.name}"? This cannot be undone.`))return;
+  await fetch('/api/teams/'+currentTeam.id,{method:'DELETE'});
+  closeManage();
+  await loadTeams();
+}
+
+async function addMember(){
+  const email=document.getElementById('add-email').value.trim();
+  const role=document.getElementById('add-role').value;
+  if(!email||!currentTeam){document.getElementById('add-error').textContent='Email required.';return;}
+  document.getElementById('add-error').textContent='';
+  document.getElementById('add-success').textContent='';
+  try{
+    const r=await fetch('/api/teams/'+currentTeam.id+'/members',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,role})});
+    const d=await r.json();
+    if(!r.ok){document.getElementById('add-error').textContent=d.error||'Failed';return;}
+    document.getElementById('add-email').value='';
+    document.getElementById('add-success').textContent=`Added ${d.name||d.email}.`;
+    // Refresh team detail
+    const tr=await fetch('/api/teams/'+currentTeam.id);
+    currentTeam=await tr.json();
+    renderManage();
+    await loadTeams();
+  }catch(e){document.getElementById('add-error').textContent='Error: '+e.message;}
+}
+
+async function changeRole(userId,role){
+  if(!currentTeam)return;
+  await fetch('/api/teams/'+currentTeam.id+'/members/'+userId,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({role})});
+  const r=await fetch('/api/teams/'+currentTeam.id);
+  currentTeam=await r.json();
+  renderManage();
+}
+
+async function removeMember(userId){
+  if(!currentTeam)return;
+  if(!confirm('Remove this member from the team?'))return;
+  await fetch('/api/teams/'+currentTeam.id+'/members/'+userId,{method:'DELETE'});
+  const r=await fetch('/api/teams/'+currentTeam.id);
+  currentTeam=await r.json();
+  renderManage();
+  await loadTeams();
+}
+
+async function saveLimits(){
+  if(!currentTeam)return;
+  const session=parseInt(document.getElementById('limit-session').value)||0;
+  const weekly=parseInt(document.getElementById('limit-weekly').value)||0;
+  const r=await fetch('/api/teams/'+currentTeam.id+'/limits',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({session_limit_tokens:session,weekly_limit_tokens:weekly})});
+  if(r.ok){
+    currentTeam.session_limit_tokens=session;currentTeam.weekly_limit_tokens=weekly;
+    document.getElementById('limits-saved').textContent='Saved.';
+    setTimeout(()=>{document.getElementById('limits-saved').textContent='';},2000);
+    await loadTeams();
+  }
+}
+
+// ── Session Windows ──
+let windowsTeamId=null, windowsTeam=null, currentWindowHours=5, currentWindowView='session';
+let limitsData=null, countdownTimer=null;
+
+function fmt(n){n=n||0;if(n>=1e9)return(n/1e9).toFixed(2)+'B';if(n>=1e6)return(n/1e6).toFixed(2)+'M';if(n>=1e3)return(n/1e3).toFixed(1)+'K';return n.toLocaleString()}
+
+function fmtCountdown(isoStr){
+  if(!isoStr)return'—';
+  const diff=new Date(isoStr)-new Date();
+  if(diff<=0)return'resetting…';
+  const h=Math.floor(diff/3600000);
+  const m=Math.floor((diff%3600000)/60000);
+  const s=Math.floor((diff%60000)/1000);
+  if(h>0)return h+'h '+m+'m';
+  if(m>0)return m+'m '+s+'s';
+  return s+'s';
+}
+
+function fmtResetDay(isoStr){
+  if(!isoStr)return'—';
+  const d=new Date(isoStr);
+  const days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const hh=String(d.getHours()).padStart(2,'0');
+  const mm=String(d.getMinutes()).padStart(2,'0');
+  return days[d.getDay()]+' '+hh+':'+mm;
+}
+
+function barColor(pct){return pct>=90?'oklch(0.68 0.22 25)':pct>=70?'oklch(0.82 0.16 80)':'oklch(0.72 0.22 295)';}
+
+function updateCountdowns(){
+  if(!limitsData||!limitsData.rate_limits)return;
+  const rl=limitsData.rate_limits;
+  if(rl.session_resets_at)document.getElementById('session-countdown').textContent=fmtCountdown(rl.session_resets_at);
+}
+
+async function openWindows(teamId){
+  windowsTeamId=teamId;
+  currentWindowHours=5;
+  document.getElementById('windows-modal').classList.add('open');
+  await loadLimitsUsage();
+}
+
+function closeWindows(){
+  document.getElementById('windows-modal').classList.remove('open');
+  windowsTeamId=null;windowsTeam=null;limitsData=null;
+  if(countdownTimer){clearInterval(countdownTimer);countdownTimer=null;}
+}
+
+async function setWindowView(view){
+  currentWindowView=view;
+  document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));
+  const customSel=document.getElementById('custom-window-selector');
+  customSel.style.display=view==='custom'?'flex':'none';
+  document.getElementById('window-limit-bar').style.display='none';
+  if(view==='session'||view==='weekly'){
+    renderLimitsLeaderboard(view);
+  } else {
+    await loadWindowData();
+  }
+}
+
+async function setWindowHours(h){
+  currentWindowHours=h;
+  document.querySelectorAll('[data-hours]').forEach(b=>b.classList.toggle('active',parseInt(b.dataset.hours)===h));
+  await loadWindowData();
+}
+
+async function loadLimitsUsage(){
+  if(!windowsTeamId)return;
+  document.getElementById('window-leaderboard').innerHTML='<div style="color:var(--muted-foreground);font-size:13px;text-align:center;padding:24px">Loading…</div>';
+
+  try{
+    const r=await fetch('/api/teams/'+windowsTeamId+'/limits-usage');
+    limitsData=await r.json();
+    windowsTeam=limitsData.team;
+    document.getElementById('windows-title').textContent=esc(limitsData.team.name)+' — Usage';
+    document.getElementById('windows-sub').textContent='Session & weekly limit tracking for this team\'s Claude account';
+
+    const rl=limitsData.rate_limits;
+    const rlSection=document.getElementById('rate-limits-section');
+    const customSel=document.getElementById('custom-window-selector');
+
+    if(rl){
+      rlSection.style.display='';
+      customSel.style.display='none';
+
+      // Session card
+      const sPct=rl.session_utilization!=null?rl.session_utilization:0;
+      document.getElementById('session-pct-label').textContent=sPct.toFixed(1)+'% used';
+      document.getElementById('session-countdown').textContent=fmtCountdown(rl.session_resets_at);
+      document.getElementById('session-bar-fill').style.width=Math.min(sPct,100)+'%';
+      document.getElementById('session-bar-fill').style.background=barColor(sPct);
+
+      // Weekly card
+      const wPct=rl.weekly_utilization!=null?rl.weekly_utilization:0;
+      document.getElementById('weekly-pct-label').textContent=wPct.toFixed(1)+'% used';
+      document.getElementById('weekly-reset-label').textContent=fmtResetDay(rl.weekly_resets_at);
+      document.getElementById('weekly-bar-fill').style.width=Math.min(wPct,100)+'%';
+      document.getElementById('weekly-bar-fill').style.background=barColor(wPct);
+
+      // Set active tab and render
+      currentWindowView='session';
+      document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view==='session'));
+
+      // Start countdown timer
+      if(countdownTimer)clearInterval(countdownTimer);
+      countdownTimer=setInterval(updateCountdowns,1000);
+
+      renderLimitsLeaderboard('session');
+    } else {
+      // No rate limits data yet — fall back to custom window view
+      rlSection.style.display='none';
+      customSel.style.display='flex';
+      currentWindowView='custom';
+      document.getElementById('window-limit-bar').style.display='none';
+      document.getElementById('windows-sub').textContent='No rate limit data yet. Devices need to sync with a valid token.';
+      await loadWindowData();
+    }
+  }catch(e){
+    document.getElementById('window-leaderboard').innerHTML='<div style="color:var(--muted-foreground);font-size:13px;text-align:center;padding:24px">Failed to load: '+esc(e.message)+'</div>';
+  }
+}
+
+function renderLimitsLeaderboard(view){
+  const users=view==='session'?(limitsData&&limitsData.session_users||[]):(limitsData&&limitsData.weekly_users||[]);
+  const label=view==='session'?'this session':'this week';
+  renderLeaderboard(users,label);
+}
+
+async function loadWindowData(){
+  if(!windowsTeamId)return;
+  document.getElementById('window-leaderboard').innerHTML='<div style="color:var(--muted-foreground);font-size:13px;text-align:center;padding:24px">Loading…</div>';
+  try{
+    const r=await fetch('/api/teams/'+windowsTeamId+'/window?hours='+currentWindowHours);
+    const d=await r.json();
+    windowsTeam=d.team;
+    const wLabel=currentWindowHours===5?'Last 5h':currentWindowHours===24?'Last 24h':'Last 7 days';
+    if(!limitsData)document.getElementById('windows-title').textContent=esc(d.team.name)+' — '+wLabel;
+
+    // Limit bar
+    const limit=currentWindowHours<=5?d.team.session_limit_tokens:d.team.weekly_limit_tokens;
+    const limitBar=document.getElementById('window-limit-bar');
+    if(limit>0){
+      const pct=Math.min((d.window_total/limit)*100,100);
+      const bc=barColor(pct);
+      limitBar.style.display='';
+      limitBar.innerHTML=`<div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px">
+        <span style="color:var(--muted-foreground)">Account limit (${wLabel})</span>
+        <span style="font-family:'JetBrains Mono',monospace">${fmt(d.window_total)} / ${fmt(limit)} <span style="color:${bc}">(${pct.toFixed(1)}%)</span></span>
+      </div>
+      <div class="limit-bar-track"><div class="limit-bar-fill" style="width:${pct}%;background:${bc}"></div></div>`;
+    }else{limitBar.style.display='none';}
+
+    renderLeaderboard(d.users, wLabel.toLowerCase(), d.window_total);
+  }catch(e){document.getElementById('window-leaderboard').innerHTML='<div style="color:var(--muted-foreground);font-size:13px;text-align:center;padding:24px">Failed to load: '+esc(e.message)+'</div>';}
+}
+
+function renderLeaderboard(users, windowLabel, windowTotal){
+  const COLORS=['oklch(0.72 0.22 295)','oklch(0.78 0.16 200)','oklch(0.78 0.17 155)','oklch(0.82 0.16 80)','oklch(0.68 0.22 25)','oklch(0.75 0.18 240)'];
+  const total=windowTotal||users.reduce((s,u)=>s+(u.total_tokens||0),0);
+  if(!users||!users.length){
+    document.getElementById('window-leaderboard').innerHTML='<div style="color:var(--muted-foreground);font-size:13px;text-align:center;padding:24px">No usage data for '+esc(windowLabel)+'. Devices need to sync.</div>';
+    return;
+  }
+  const maxTok=users[0].total_tokens||1;
+  document.getElementById('window-leaderboard').innerHTML=users.map((u,i)=>{
+    const col=COLORS[i%COLORS.length];
+    const barPct=maxTok>0?((u.total_tokens||0)/maxTok)*100:0;
+    const sharePct=total>0?(((u.total_tokens||0)/total)*100).toFixed(1):'0.0';
+    return`<div style="padding:10px 0;border-bottom:1px solid oklch(0.30 0.03 270/0.5)">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
+        <span class="rank-number" style="background:${col}22;color:${col}">${i+1}</span>
+        ${userAvatar(u,28)}
+        <div style="flex:1;min-width:0">
+          <div style="font-size:13px;font-weight:500">${esc(u.name||u.email)}</div>
+          <div style="font-size:11px;color:var(--muted-foreground)">${esc(u.email)}</div>
+        </div>
+        <div style="text-align:right;flex-shrink:0">
+          <div style="font-family:'JetBrains Mono',monospace;font-size:13px">${fmt(u.total_tokens)}</div>
+          <div style="font-size:11px;color:var(--muted-foreground)">${sharePct}% of ${esc(windowLabel)}</div>
+        </div>
+      </div>
+      <div style="height:6px;border-radius:3px;background:var(--surface-2)"><div style="height:100%;width:${barPct}%;background:${col};border-radius:3px;transition:width .4s"></div></div>
+    </div>`;
+  }).join('')+`<div style="padding:10px 0;display:flex;justify-content:space-between;font-size:12px;color:var(--muted-foreground)"><span>Total</span><span style="font-family:'JetBrains Mono',monospace">${fmt(total)}</span></div>`;
+}
+
+// Close modals on backdrop click
+document.getElementById('create-modal').addEventListener('click',function(e){if(e.target===this)closeCreateTeam();});
+document.getElementById('manage-modal').addEventListener('click',function(e){if(e.target===this)closeManage();});
+document.getElementById('windows-modal').addEventListener('click',function(e){if(e.target===this)closeWindows();});
+
+init();
+</script>
+</body>
+</html>

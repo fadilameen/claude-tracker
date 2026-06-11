@@ -20,8 +20,9 @@ const { execSync } = require('child_process');
 const command = process.argv[2];
 
 async function runSync() {
-  const { scan } = require('../lib/scanner');
+  const { scanFull } = require('../lib/scanner');
   const { report } = require('../lib/reporter');
+  const { fetchRateLimits } = require('../lib/rate-limits');
   const { getConfig, CONFIG_DIR } = require('../lib/config');
 
   const config = getConfig();
@@ -31,14 +32,67 @@ async function runSync() {
   }
 
   console.log('Scanning Claude usage logs...');
-  const dailyUsage = scan();
-  console.log(`Found ${dailyUsage.length} daily-model rows.`);
+  const data = scanFull();
+  const dailyUsage = data.daily_by_model.map(function(r) {
+    return {
+      date: r.day,
+      model: r.model,
+      input_tokens: r.input,
+      output_tokens: r.output,
+      cache_creation_tokens: r.cache_creation || 0,
+      cache_creation_1h_tokens: r.cache_creation_1h || 0,
+      cache_read_tokens: r.cache_read,
+      total_tokens: r.input + r.output + r.cache_creation + (r.cache_creation_1h || 0) + r.cache_read,
+      api_calls: r.turns,
+    };
+  });
+  const hourlyUsage = data.hourly_by_model.map(function(r) {
+    return {
+      hour_slot: r.day + ' ' + String(r.hour).padStart(2, '0') + ':00',
+      model: r.model,
+      input_tokens: r.input || 0,
+      output_tokens: r.output || 0,
+      cache_creation_tokens: r.cache_creation || 0,
+      cache_creation_1h_tokens: r.cache_creation_1h || 0,
+      cache_read_tokens: r.cache_read || 0,
+      total_tokens: (r.input || 0) + (r.output || 0) + (r.cache_creation || 0) + (r.cache_creation_1h || 0) + (r.cache_read || 0),
+      api_calls: r.turns || 0,
+    };
+  });
+  var sessionWindows = [];
+  var wins = data.session_windows || [];
+  for (var wi = 0; wi < wins.length; wi++) {
+    var w = wins[wi];
+    Object.keys(w.by_model).forEach(function(model) {
+      var bm = w.by_model[model];
+      sessionWindows.push({
+        window_start: w.window_start,
+        window_end: w.window_end,
+        model: model,
+        input_tokens: bm.input || 0,
+        output_tokens: bm.output || 0,
+        cache_creation_tokens: bm.cache_creation || 0,
+        cache_creation_1h_tokens: bm.cache_creation_1h || 0,
+        cache_read_tokens: bm.cache_read || 0,
+        total_tokens: (bm.input || 0) + (bm.output || 0) + (bm.cache_creation || 0) + (bm.cache_creation_1h || 0) + (bm.cache_read || 0),
+        api_calls: bm.turns || 0,
+      });
+    });
+  }
+  console.log('Found ' + dailyUsage.length + ' daily-model rows, ' + hourlyUsage.length + ' hourly rows, ' + wins.length + ' session windows.');
+
+  const rateLimits = await fetchRateLimits();
+  if (rateLimits) {
+    console.log('Rate limits: session ' + (rateLimits.session_utilization || 0).toFixed(1) + '% used, resets ' + rateLimits.session_resets_at);
+  } else {
+    console.log('Rate limits: skipped (token expired or unavailable).');
+  }
 
   if (dailyUsage.length === 0) {
     console.log('No usage data found.');
   } else {
     console.log('Sending report to server...');
-    await report(dailyUsage);
+    await report(dailyUsage, hourlyUsage, sessionWindows, rateLimits);
     console.log('Report sent successfully.');
   }
 

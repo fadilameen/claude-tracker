@@ -1,0 +1,294 @@
+'use strict';
+
+const express = require('express');
+const { getDb } = require('../db/database');
+const { requireAuth, requireTeamAdmin, requireTeamMember } = require('../middleware/auth');
+
+const router = express.Router();
+
+// GET /api/teams — list teams the user belongs to (super admin sees all)
+router.get('/', requireAuth, (req, res) => {
+  const db = getDb();
+  let rows;
+  if (req.user.is_admin) {
+    rows = db.prepare(`
+      SELECT t.id, t.name, t.created_at,
+        (SELECT COUNT(*) FROM team_members tm WHERE tm.team_id = t.id) AS member_count,
+        u.name AS created_by_name, u.email AS created_by_email
+      FROM teams t
+      LEFT JOIN users u ON t.created_by = u.id
+      ORDER BY t.created_at DESC
+    `).all();
+  } else {
+    rows = db.prepare(`
+      SELECT t.id, t.name, t.created_at, tm.role,
+        (SELECT COUNT(*) FROM team_members tm2 WHERE tm2.team_id = t.id) AS member_count,
+        u.name AS created_by_name, u.email AS created_by_email
+      FROM teams t
+      JOIN team_members tm ON tm.team_id = t.id AND tm.user_id = ?
+      LEFT JOIN users u ON t.created_by = u.id
+      ORDER BY t.created_at DESC
+    `).all(req.user.id);
+  }
+  res.json(rows);
+});
+
+// POST /api/teams — create team (creator becomes admin)
+router.post('/', requireAuth, (req, res) => {
+  const { name } = req.body;
+  if (!name || !name.trim()) return res.status(400).json({ error: 'Name required' });
+  const db = getDb();
+  const team = db.prepare('INSERT INTO teams (name, created_by) VALUES (?, ?)').run(name.trim(), req.user.id);
+  db.prepare('INSERT INTO team_members (team_id, user_id, role) VALUES (?, ?, ?)').run(team.lastInsertRowid, req.user.id, 'admin');
+  res.json({ id: team.lastInsertRowid, name: name.trim() });
+});
+
+// GET /api/teams/:id — team detail with members
+router.get('/:id', requireTeamMember, (req, res) => {
+  const db = getDb();
+  const team = db.prepare('SELECT * FROM teams WHERE id = ?').get(req.params.id);
+  if (!team) return res.status(404).json({ error: 'Not found' });
+  const members = db.prepare(`
+    SELECT u.id, u.name, u.email, u.avatar, tm.role, tm.added_at
+    FROM team_members tm
+    JOIN users u ON tm.user_id = u.id
+    WHERE tm.team_id = ?
+    ORDER BY tm.role ASC, u.name ASC
+  `).all(req.params.id);
+  const myRole = req.user.is_admin ? 'admin' : (members.find(m => m.id === req.user.id) || {}).role;
+  res.json({ ...team, members, my_role: myRole });
+});
+
+// PUT /api/teams/:id — rename team
+router.put('/:id', requireTeamAdmin, (req, res) => {
+  const { name } = req.body;
+  if (!name || !name.trim()) return res.status(400).json({ error: 'Name required' });
+  const db = getDb();
+  db.prepare('UPDATE teams SET name = ? WHERE id = ?').run(name.trim(), req.params.id);
+  res.json({ ok: true });
+});
+
+// DELETE /api/teams/:id — delete team
+router.delete('/:id', requireTeamAdmin, (req, res) => {
+  const db = getDb();
+  db.prepare('DELETE FROM teams WHERE id = ?').run(req.params.id);
+  res.json({ ok: true });
+});
+
+// POST /api/teams/:id/members — add member by email
+router.post('/:id/members', requireTeamAdmin, (req, res) => {
+  const { email, role = 'member' } = req.body;
+  if (!email) return res.status(400).json({ error: 'Email required' });
+  if (!['admin', 'member'].includes(role)) return res.status(400).json({ error: 'Role must be admin or member' });
+  const db = getDb();
+  const user = db.prepare('SELECT id, name, email, avatar FROM users WHERE email = ?').get(email.trim().toLowerCase());
+  if (!user) return res.status(404).json({ error: 'User not found — they must sign in first' });
+  try {
+    db.prepare('INSERT INTO team_members (team_id, user_id, role) VALUES (?, ?, ?)').run(req.params.id, user.id, role);
+  } catch (_) {
+    return res.status(409).json({ error: 'Already a member' });
+  }
+  res.json({ ...user, role });
+});
+
+// PATCH /api/teams/:id/members/:userId — change role
+router.patch('/:id/members/:userId', requireTeamAdmin, (req, res) => {
+  const { role } = req.body;
+  if (!['admin', 'member'].includes(role)) return res.status(400).json({ error: 'Invalid role' });
+  const db = getDb();
+  db.prepare('UPDATE team_members SET role = ? WHERE team_id = ? AND user_id = ?').run(role, req.params.id, req.params.userId);
+  res.json({ ok: true });
+});
+
+// DELETE /api/teams/:id/members/:userId — remove member
+router.delete('/:id/members/:userId', requireTeamAdmin, (req, res) => {
+  const db = getDb();
+  db.prepare('DELETE FROM team_members WHERE team_id = ? AND user_id = ?').run(req.params.id, req.params.userId);
+  res.json({ ok: true });
+});
+
+// PUT /api/teams/:id/limits — set session/weekly token limits (team admin)
+router.put('/:id/limits', requireTeamAdmin, (req, res) => {
+  const { session_limit_tokens = 0, weekly_limit_tokens = 0 } = req.body;
+  const db = getDb();
+  db.prepare('UPDATE teams SET session_limit_tokens = ?, weekly_limit_tokens = ? WHERE id = ?')
+    .run(Math.max(0, parseInt(session_limit_tokens, 10) || 0), Math.max(0, parseInt(weekly_limit_tokens, 10) || 0), req.params.id);
+  res.json({ ok: true });
+});
+
+// GET /api/teams/:id/window?hours=5 — window usage via hourly_reports (rolling window)
+router.get('/:id/window', requireTeamMember, (req, res) => {
+  const db = getDb();
+  const hours = Math.min(Math.max(parseInt(req.query.hours, 10) || 5, 1), 720);
+  const team = db.prepare('SELECT id, name, session_limit_tokens, weekly_limit_tokens FROM teams WHERE id = ?').get(req.params.id);
+  if (!team) return res.status(404).json({ error: 'Not found' });
+
+  const rows = db.prepare(`
+    SELECT
+      u.id as user_id, u.name, u.email, u.avatar,
+      SUM(hr.total_tokens) as total_tokens,
+      SUM(hr.input_tokens) as input_tokens,
+      SUM(hr.output_tokens) as output_tokens,
+      SUM(hr.api_calls) as api_calls
+    FROM hourly_reports hr
+    JOIN devices d ON hr.device_id = d.id
+    JOIN users u ON d.user_id = u.id
+    JOIN team_members tm ON tm.user_id = u.id AND tm.team_id = ?
+    WHERE hr.hour_slot >= datetime('now', '-' || ? || ' hours')
+    GROUP BY u.id
+    ORDER BY total_tokens DESC
+  `).all(req.params.id, hours);
+
+  const windowTotal = rows.reduce((s, r) => s + (r.total_tokens || 0), 0);
+  res.json({ hours, team, window_total: windowTotal, users: rows });
+});
+
+// GET /api/teams/:id/limits-usage — rate limit snapshot + per-user leaderboard for current session & week
+router.get('/:id/limits-usage', requireTeamMember, (req, res) => {
+  const db = getDb();
+  const team = db.prepare('SELECT id, name, session_limit_tokens, weekly_limit_tokens FROM teams WHERE id = ?').get(req.params.id);
+  if (!team) return res.status(404).json({ error: 'Not found' });
+
+  // Latest rate limit snapshot from any team member's device
+  const rateLimits = db.prepare(`
+    SELECT rls.session_resets_at, rls.session_utilization, rls.weekly_resets_at, rls.weekly_utilization, rls.fetched_at
+    FROM rate_limit_snapshots rls
+    JOIN devices d ON rls.device_id = d.id
+    JOIN users u ON d.user_id = u.id
+    JOIN team_members tm ON tm.user_id = u.id AND tm.team_id = ?
+    ORDER BY rls.fetched_at DESC
+    LIMIT 1
+  `).get(req.params.id);
+
+  const userQuery = `
+    SELECT u.id as user_id, u.name, u.email, u.avatar,
+      SUM(hr.total_tokens) as total_tokens,
+      SUM(hr.input_tokens) as input_tokens,
+      SUM(hr.output_tokens) as output_tokens,
+      SUM(hr.api_calls) as api_calls
+    FROM hourly_reports hr
+    JOIN devices d ON hr.device_id = d.id
+    JOIN users u ON d.user_id = u.id
+    JOIN team_members tm ON tm.user_id = u.id AND tm.team_id = ?
+    WHERE hr.hour_slot >= ?
+    GROUP BY u.id
+    ORDER BY total_tokens DESC
+  `;
+
+  let sessionUsers = [], weeklyUsers = [], sessionStart = null, weeklyStart = null;
+
+  if (rateLimits && rateLimits.session_resets_at) {
+    sessionStart = new Date(new Date(rateLimits.session_resets_at).getTime() - 5 * 60 * 60 * 1000)
+      .toISOString().replace('T', ' ').slice(0, 16);
+    sessionUsers = db.prepare(userQuery).all(req.params.id, sessionStart);
+  }
+
+  if (rateLimits && rateLimits.weekly_resets_at) {
+    weeklyStart = new Date(new Date(rateLimits.weekly_resets_at).getTime() - 7 * 24 * 60 * 60 * 1000)
+      .toISOString().replace('T', ' ').slice(0, 16);
+    weeklyUsers = db.prepare(userQuery).all(req.params.id, weeklyStart);
+  }
+
+  res.json({ team, rate_limits: rateLimits || null, session_users: sessionUsers, weekly_users: weeklyUsers, session_start: sessionStart, weekly_start: weeklyStart });
+});
+
+// GET /api/teams/:id/sessions — list detected 5-hour session windows for this team
+// Merges all members' session_windows, detects shared account windows by finding
+// overlapping/consecutive windows and re-detecting boundaries server-side
+router.get('/:id/sessions', requireTeamMember, (req, res) => {
+  const db = getDb();
+  const limit = Math.min(parseInt(req.query.limit, 10) || 20, 100);
+  const team = db.prepare('SELECT id, name, session_limit_tokens, weekly_limit_tokens FROM teams WHERE id = ?').get(req.params.id);
+  if (!team) return res.status(404).json({ error: 'Not found' });
+
+  // Get all per-user window data for this team's members
+  const rawWindows = db.prepare(`
+    SELECT
+      sw.window_start, sw.window_end,
+      u.id as user_id, u.name, u.email, u.avatar,
+      SUM(sw.total_tokens) as total_tokens,
+      SUM(sw.input_tokens) as input_tokens,
+      SUM(sw.output_tokens) as output_tokens,
+      SUM(sw.cache_creation_tokens) as cache_creation_tokens,
+      SUM(sw.cache_creation_1h_tokens) as cache_creation_1h_tokens,
+      SUM(sw.cache_read_tokens) as cache_read_tokens,
+      SUM(sw.api_calls) as api_calls
+    FROM session_windows sw
+    JOIN devices d ON sw.device_id = d.id
+    JOIN users u ON d.user_id = u.id
+    JOIN team_members tm ON tm.user_id = u.id AND tm.team_id = ?
+    GROUP BY sw.window_start, u.id
+    ORDER BY sw.window_start DESC
+  `).all(req.params.id);
+
+  // Merge individual device windows into shared account session windows:
+  // Two windows overlap (are in the same shared session) when one window_start
+  // falls before another's window_end. We group by window_start proximity.
+  const WINDOW_MS = 5 * 60 * 60 * 1000;
+  const sharedSessions = [];
+  const sorted = rawWindows.slice().sort((a, b) => a.window_start.localeCompare(b.window_start));
+
+  let sessionStart = null, sessionEndMs = 0, currentSession = null;
+  for (const row of sorted) {
+    const startMs = new Date(row.window_start).getTime();
+    if (!currentSession || startMs >= sessionEndMs) {
+      // New shared session
+      sessionStart = row.window_start;
+      sessionEndMs = startMs + WINDOW_MS;
+      currentSession = {
+        session_start: sessionStart,
+        session_end: new Date(sessionEndMs).toISOString(),
+        total_tokens: 0, api_calls: 0,
+        users: {},
+      };
+      sharedSessions.push(currentSession);
+    } else {
+      // Extend session end if this user's window reaches further
+      const rowEndMs = new Date(row.window_end).getTime();
+      if (rowEndMs > sessionEndMs) {
+        sessionEndMs = rowEndMs;
+        currentSession.session_end = row.window_end;
+      }
+    }
+    currentSession.total_tokens += row.total_tokens || 0;
+    currentSession.api_calls += row.api_calls || 0;
+    const uid = row.user_id;
+    if (!currentSession.users[uid]) {
+      currentSession.users[uid] = { user_id: uid, name: row.name, email: row.email, avatar: row.avatar, total_tokens: 0, api_calls: 0 };
+    }
+    currentSession.users[uid].total_tokens += row.total_tokens || 0;
+    currentSession.users[uid].api_calls += row.api_calls || 0;
+  }
+
+  // Format and slice
+  const sessions = sharedSessions.reverse().slice(0, limit).map(s => ({
+    ...s,
+    users: Object.values(s.users).sort((a, b) => b.total_tokens - a.total_tokens),
+  }));
+
+  res.json({ team, sessions });
+});
+
+// POST /api/teams/:id/notify — any team member sends desktop notification to all team devices
+router.post('/:id/notify', requireTeamMember, (req, res) => {
+  const { title, body } = req.body;
+  if (!title || !body) return res.status(400).json({ error: 'title and body required' });
+
+  const db = getDb();
+  const devices = db.prepare(`
+    SELECT d.id FROM devices d
+    JOIN users u ON d.user_id = u.id
+    JOIN team_members tm ON tm.user_id = u.id AND tm.team_id = ?
+    WHERE d.is_active = 1
+  `).all(req.params.id);
+
+  const insert = db.prepare('INSERT INTO commands (device_id, type, payload) VALUES (?, ?, ?)');
+  const payload = JSON.stringify({ title, body, sender: req.user.name || req.user.email });
+  db.transaction((devs) => {
+    for (const d of devs) insert.run(d.id, 'notification', payload);
+  })(devices);
+
+  res.json({ ok: true, sent: devices.length });
+});
+
+module.exports = router;

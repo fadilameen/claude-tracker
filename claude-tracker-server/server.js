@@ -38,6 +38,8 @@ app.use('/api/stats', require('./routes/api'));
 app.use('/api/usage', require('./routes/data'));
 app.use('/api/commands', require('./routes/commands'));
 app.use('/api/events', require('./routes/events'));
+app.use('/api/teams', require('./routes/teams'));
+app.use('/api/admin', require('./routes/admin'));
 
 // Static files
 app.use(express.static(path.join(__dirname, 'public')));
