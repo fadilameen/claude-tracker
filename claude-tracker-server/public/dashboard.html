@@ -222,35 +222,53 @@ h1,h2,h3,h4{font-family:'Space Grotesk',sans-serif;letter-spacing:-0.02em}
 .stat-trend.down{color:var(--destructive)}
 .stat-trend .trend-vs{color:var(--muted-foreground)}
 
-/* ── Model filter ── */
-.model-filter{
-  background:var(--gradient-surface);
-  border:1px solid var(--border);
-  border-radius:calc(var(--radius) + 4px);
-  padding:10px 14px;
-  display:flex;align-items:center;gap:12px;flex-wrap:wrap;
-}
-.model-filter-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:oklch(0.50 0.03 270);white-space:nowrap}
-#model-chips{display:flex;flex-wrap:wrap;gap:6px;flex:1}
-.model-chip{
+/* ── Model filter popover ── */
+.filter-wrap{position:relative;display:inline-flex}
+.filter-btn{
   display:inline-flex;align-items:center;gap:6px;
-  padding:4px 12px;border-radius:20px;
-  border:1px solid var(--border);
-  background:transparent;color:var(--muted-foreground);
-  font-size:12px;font-weight:500;font-family:inherit;
-  cursor:pointer;transition:all .18s;user-select:none;
+  padding:5px 12px;border-radius:8px;font-size:12px;font-weight:500;
+  border:1px solid var(--border);background:var(--surface);color:var(--muted-foreground);
+  cursor:pointer;font-family:inherit;transition:all .15s;
 }
-.model-chip:hover{color:var(--foreground);border-color:oklch(0.40 0.04 270)}
-.model-chip.on{color:var(--foreground)}
-.model-chip .chip-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;transition:opacity .18s;opacity:.35}
-.model-chip.on .chip-dot{opacity:1}
-.model-filter-actions{display:flex;gap:4px;flex-shrink:0}
+.filter-btn:hover,.filter-btn.open{color:var(--foreground);border-color:oklch(0.72 0.22 295/0.4);background:var(--surface-2)}
+.filter-badge{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-width:17px;height:17px;padding:0 4px;border-radius:20px;
+  background:var(--primary);color:oklch(0.13 0.02 270);
+  font-size:10px;font-weight:700;line-height:1;
+}
+.filter-badge.all{background:var(--surface-2);color:var(--muted-foreground)}
+.filter-dropdown{
+  display:none;position:absolute;top:calc(100% + 8px);right:0;z-index:100;
+  background:var(--gradient-surface);border:1px solid var(--border);
+  border-radius:14px;box-shadow:0 16px 48px -8px oklch(0 0 0/0.7),0 1px 0 oklch(1 0 0/0.05) inset;
+  padding:14px;min-width:240px;
+}
+.filter-dropdown.open{display:block}
+.filter-dropdown-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.filter-dropdown-title{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:oklch(0.50 0.03 270)}
+.filter-dropdown-actions{display:flex;gap:4px}
 .filter-action-btn{
-  padding:4px 10px;border-radius:8px;border:1px solid var(--border);
+  padding:3px 9px;border-radius:6px;border:1px solid var(--border);
   background:transparent;color:oklch(0.50 0.03 270);font-size:11px;font-weight:500;
   cursor:pointer;font-family:inherit;transition:all .15s;
 }
 .filter-action-btn:hover{border-color:oklch(0.72 0.22 295/0.5);color:var(--foreground)}
+#model-chips{display:flex;flex-direction:column;gap:4px}
+.model-chip{
+  display:flex;align-items:center;gap:8px;
+  width:100%;padding:6px 10px;border-radius:8px;
+  border:1px solid transparent;
+  background:transparent;color:var(--muted-foreground);
+  font-size:13px;font-weight:500;font-family:inherit;
+  cursor:pointer;transition:all .15s;text-align:left;user-select:none;
+}
+.model-chip:hover{color:var(--foreground);background:var(--surface-2)}
+.model-chip.on{color:var(--foreground);background:var(--surface-2)}
+.model-chip .chip-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;opacity:.3;transition:opacity .15s}
+.model-chip.on .chip-dot{opacity:1}
+.model-chip .chip-check{margin-left:auto;opacity:0;color:var(--success);transition:opacity .15s}
+.model-chip.on .chip-check{opacity:1}
 
 /* ── Range buttons ── */
 .range-group{display:flex;gap:6px;flex-wrap:wrap}
@@ -438,23 +456,32 @@ tbody tr:hover td{background:oklch(0.72 0.22 295/0.04)}
         <h1 style="font-size:28px;font-weight:700;margin-top:4px" id="hero-title">Loading…</h1>
         <p style="font-size:13px;color:var(--muted-foreground);margin-top:4px" id="hero-sub">Your Claude Code activity dashboard</p>
       </div>
-      <div class="range-group">
-        <button class="range-btn" data-range="today"      onclick="setRange('today')">Today</button>
-        <button class="range-btn" data-range="week"       onclick="setRange('week')">This Week</button>
-        <button class="range-btn" data-range="7d"         onclick="setRange('7d')">7d</button>
-        <button class="range-btn" data-range="30d"        onclick="setRange('30d')">30d</button>
-        <button class="range-btn" data-range="90d"        onclick="setRange('90d')">90d</button>
-        <button class="range-btn" data-range="all"        onclick="setRange('all')">All</button>
-      </div>
-    </div>
-
-    <!-- Model filter -->
-    <div class="model-filter">
-      <span class="model-filter-label">Models</span>
-      <div id="model-chips"></div>
-      <div class="model-filter-actions">
-        <button class="filter-action-btn" onclick="selectAllModels()">All</button>
-        <button class="filter-action-btn" onclick="clearAllModels()">None</button>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <div class="range-group">
+          <button class="range-btn" data-range="today"    onclick="setRange('today')">Today</button>
+          <button class="range-btn" data-range="week"     onclick="setRange('week')">This Week</button>
+          <button class="range-btn" data-range="7d"       onclick="setRange('7d')">7d</button>
+          <button class="range-btn" data-range="30d"      onclick="setRange('30d')">30d</button>
+          <button class="range-btn" data-range="90d"      onclick="setRange('90d')">90d</button>
+          <button class="range-btn" data-range="all"      onclick="setRange('all')">All</button>
+        </div>
+        <div class="filter-wrap" id="filter-wrap">
+          <button class="filter-btn" id="filter-btn" onclick="toggleFilterDropdown()">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+            Models
+            <span class="filter-badge" id="filter-badge"></span>
+          </button>
+          <div class="filter-dropdown" id="filter-dropdown">
+            <div class="filter-dropdown-head">
+              <span class="filter-dropdown-title">Select models</span>
+              <div class="filter-dropdown-actions">
+                <button class="filter-action-btn" onclick="selectAllModels()">All</button>
+                <button class="filter-action-btn" onclick="clearAllModels()">None</button>
+              </div>
+            </div>
+            <div id="model-chips"></div>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -742,33 +769,54 @@ function setRange(r){
 }
 function setHourlyTZ(mode){hourlyTZ=mode;document.querySelectorAll('.tz-btn').forEach(b=>b.classList.toggle('active',b.dataset.tz===mode));applyFilter();}
 
-// ── Model filter ──
+// ── Model filter popover ──
 function isDefaultSel(all){const b=all.filter(m=>isBillable(m));const exp=b.length?b:all;if(selectedModels.size!==exp.length)return false;return exp.every(m=>selectedModels.has(m));}
 let _allModels=[];
+const CHECKSVG=`<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
 function buildFilterUI(all){
   _allModels=all.filter(m=>!m.startsWith('<'));
   const sorted=[..._allModels].sort((a,b)=>mPrio(a)!==mPrio(b)?mPrio(a)-mPrio(b):a.localeCompare(b));
   selectedModels=readURLModels(_allModels);
   document.getElementById('model-chips').innerHTML=sorted.map(m=>{
     const on=selectedModels.has(m);const col=FCOL[mFamily(m)];
-    return`<button class="model-chip${on?' on':''}" data-model="${esc(m)}" onclick="toggleChip(this,'${esc(m)}')" style="${on?`border-color:${col}40;background:${col}12`:''}">
-      <span class="chip-dot" style="background:${col}"></span>${esc(fName(m))}
+    return`<button class="model-chip${on?' on':''}" data-model="${esc(m)}" onclick="toggleChip(this,'${esc(m)}')">
+      <span class="chip-dot" style="background:${col}"></span>${esc(fName(m))}<span class="chip-check">${CHECKSVG}</span>
     </button>`;
   }).join('');
+  updateFilterBadge();
+}
+function updateFilterBadge(){
+  const badge=document.getElementById('filter-badge');if(!badge)return;
+  const total=_allModels.length,sel=selectedModels.size;
+  if(sel===total){badge.textContent='All';badge.className='filter-badge all';}
+  else{badge.textContent=sel+'/'+total;badge.className='filter-badge';}
 }
 function toggleChip(btn,m){
-  if(selectedModels.has(m)){selectedModels.delete(m);btn.classList.remove('on');btn.style.borderColor='';btn.style.background='';}
-  else{selectedModels.add(m);btn.classList.add('on');const col=FCOL[mFamily(m)];btn.style.borderColor=col+'40';btn.style.background=col+'12';}
-  updateURL();applyFilter();
+  if(selectedModels.has(m))selectedModels.delete(m);else selectedModels.add(m);
+  btn.classList.toggle('on',selectedModels.has(m));
+  updateFilterBadge();updateURL();applyFilter();
 }
 function selectAllModels(){
-  document.querySelectorAll('#model-chips .model-chip').forEach(btn=>{const m=btn.dataset.model;selectedModels.add(m);btn.classList.add('on');const col=FCOL[mFamily(m)];btn.style.borderColor=col+'40';btn.style.background=col+'12';});
-  updateURL();applyFilter();
+  _allModels.forEach(m=>selectedModels.add(m));
+  document.querySelectorAll('#model-chips .model-chip').forEach(btn=>btn.classList.add('on'));
+  updateFilterBadge();updateURL();applyFilter();
 }
 function clearAllModels(){
-  document.querySelectorAll('#model-chips .model-chip').forEach(btn=>{selectedModels.delete(btn.dataset.model);btn.classList.remove('on');btn.style.borderColor='';btn.style.background='';});
-  updateURL();applyFilter();
+  selectedModels.clear();
+  document.querySelectorAll('#model-chips .model-chip').forEach(btn=>btn.classList.remove('on'));
+  updateFilterBadge();updateURL();applyFilter();
 }
+function toggleFilterDropdown(){
+  const dd=document.getElementById('filter-dropdown'),btn=document.getElementById('filter-btn');
+  const open=dd.classList.toggle('open');btn.classList.toggle('open',open);
+}
+function closeFilterDropdown(){
+  document.getElementById('filter-dropdown')?.classList.remove('open');
+  document.getElementById('filter-btn')?.classList.remove('open');
+}
+document.addEventListener('click',e=>{
+  if(!document.getElementById('filter-wrap')?.contains(e.target))closeFilterDropdown();
+});
 function updateURL(){const p=new URLSearchParams();if(selectedRange!=='30d')p.set('range',selectedRange);if(!isDefaultSel(_allModels))p.set('models',Array.from(selectedModels).join(','));const s=p.toString()?'?'+p.toString():'';history.replaceState(null,'',window.location.pathname+s);}
 function readURLModels(all){const p=new URLSearchParams(window.location.search).get('models');if(!p){const b=all.filter(m=>isBillable(m));return new Set(b.length?b:all);}const f=new Set(p.split(',').map(s=>s.trim()).filter(Boolean));return new Set(all.filter(m=>f.has(m)));}
 
