@@ -514,11 +514,10 @@ tbody tr:hover td{background:oklch(0.72 0.22 295/0.04)}
       <section class="glass-card section-card">
         <header>
           <div>
-            <h3 id="hourly-chart-title">Hourly Activity</h3>
-            <p>Average turns &amp; output tokens by hour</p>
+            <h3>Hourly Activity</h3>
+            <p>Avg turns &amp; output tokens by hour · <span style="color:rgba(240,185,50,0.9)">⚡ orange = Anthropic peak throttle window</span></p>
           </div>
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-            <span class="peak-legend" title="Mon–Fri 05:00–11:00 PT — Anthropic peak throttling"><span class="peak-swatch"></span>Peak (PT)</span>
             <span id="hourly-day-count" style="font-size:11px;color:var(--muted-foreground)"></span>
             <div class="tz-group">
               <button class="tz-btn" data-tz="local" onclick="setHourlyTZ('local')">Local</button>
@@ -526,7 +525,7 @@ tbody tr:hover td{background:oklch(0.72 0.22 295/0.04)}
             </div>
           </div>
         </header>
-        <div class="chart-h56"><canvas id="chart-hourly"></canvas></div>
+        <div class="chart-h72"><canvas id="chart-hourly"></canvas></div>
       </section>
     </div>
 
@@ -954,18 +953,100 @@ function renderDailyChart(daily){
 
 function renderHourlyChart(agg){
   document.getElementById('hourly-day-count').textContent=agg.dayCount?agg.dayCount+' day'+(agg.dayCount===1?'':'s')+' · '+tzName(hourlyTZ):'No data';
-  const ctx=document.getElementById('chart-hourly').getContext('2d');
+  const canvas=document.getElementById('chart-hourly');
+  const ctx=canvas.getContext('2d');
   if(charts.hourly)charts.hourly.destroy();
-  const bc=agg.hours.map(h=>h.peak?'oklch(0.68 0.22 25/0.85)':TC.accent);
-  const bh=agg.hours.map(h=>h.peak?'oklch(0.68 0.22 25)':TH.accent);
+
+  // Gradient bar colors — created per-bar in scriptable fn
+  function barBg(ctx2){
+    const {chart,dataIndex}=ctx2;const{ctx:c,chartArea}=chart;
+    if(!chartArea)return'rgba(40,195,220,0.7)';
+    const peak=agg.hours[dataIndex]?.peak;
+    const g=c.createLinearGradient(0,chartArea.top,0,chartArea.bottom);
+    if(peak){g.addColorStop(0,'rgba(240,185,50,0.95)');g.addColorStop(1,'rgba(225,90,60,0.45)');}
+    else{g.addColorStop(0,'rgba(40,195,220,0.90)');g.addColorStop(1,'rgba(130,90,240,0.40)');}
+    return g;
+  }
+  function barHover(ctx2){
+    const {chart,dataIndex}=ctx2;const{ctx:c,chartArea}=chart;
+    if(!chartArea)return'rgba(40,195,220,1)';
+    const peak=agg.hours[dataIndex]?.peak;
+    const g=c.createLinearGradient(0,chartArea.top,0,chartArea.bottom);
+    if(peak){g.addColorStop(0,'rgba(240,185,50,1)');g.addColorStop(1,'rgba(225,90,60,0.7)');}
+    else{g.addColorStop(0,'rgba(40,195,220,1)');g.addColorStop(1,'rgba(130,90,240,0.65)');}
+    return g;
+  }
+
+  // Area fill gradient for output line
+  const areaGrad=ctx.createLinearGradient(0,0,0,200);
+  areaGrad.addColorStop(0,'rgba(140,100,240,0.22)');
+  areaGrad.addColorStop(1,'rgba(140,100,240,0.01)');
+
   charts.hourly=new Chart(ctx,{
-    data:{labels:agg.hours.map(h=>fmtH(h.hour)),datasets:[
-      {type:'bar',label:'Avg turns / hour',hidden:hiddenSeries.hourly.has('Avg turns / hour'),data:agg.hours.map(h=>h.avgTurns),backgroundColor:bc,hoverBackgroundColor:bh,pointStyle:'rect',yAxisID:'y',order:2},
-      {type:'line',label:'Avg output tokens / hour',hidden:hiddenSeries.hourly.has('Avg output tokens / hour'),data:agg.hours.map(h=>h.avgOutput),borderColor:TC.output,backgroundColor:'oklch(0.72 0.22 295/0.10)',borderWidth:2,pointRadius:2,pointHoverRadius:4,pointBackgroundColor:TC.output,pointBorderColor:TC.output,tension:.3,yAxisID:'y1',order:1},
-    ]},
-    options:{responsive:true,maintainAspectRatio:false,resizeDelay:100,interaction:{mode:'index',intersect:false},
-      plugins:{legend:{onClick:legendToggle('hourly'),labels:{color:CH.muted,usePointStyle:true,boxWidth:8,boxHeight:8}},tooltip:{...tooltipCfg,usePointStyle:true,callbacks:{title:(items)=>{if(!items.length)return'';const h=agg.hours[items[0].dataIndex];const base=fmtH(h.hour)+' '+tzName(hourlyTZ);return h.peak?base+' · Peak':base;},label:(item)=>item.dataset.label?.includes('turns')?' Avg turns: '+item.parsed.y.toFixed(2):' Avg output: '+fmt(item.parsed.y)}}},
-      scales:{x:{ticks:{color:CH.muted,maxRotation:0,autoSkip:false,font:{size:10}},grid:{color:CH.border}},y:{position:'left',beginAtZero:true,ticks:{color:CH.muted,callback:v=>v.toFixed(1)},grid:{color:CH.border}},y1:{position:'right',beginAtZero:true,ticks:{color:CH.muted,callback:v=>fmt(v)},grid:{drawOnChartArea:false}}}
+    data:{
+      labels:agg.hours.map(h=>fmtH(h.hour)),
+      datasets:[
+        {type:'bar',label:'Avg turns / hour',
+          data:agg.hours.map(h=>h.avgTurns),
+          backgroundColor:barBg,hoverBackgroundColor:barHover,
+          borderRadius:{topLeft:4,topRight:4},borderSkipped:'bottom',
+          barPercentage:0.72,categoryPercentage:0.9,
+          yAxisID:'y',order:2},
+        {type:'line',label:'Avg output tokens / hour',
+          data:agg.hours.map(h=>h.avgOutput),
+          borderColor:'rgba(140,100,240,0.9)',backgroundColor:areaGrad,
+          borderWidth:2,pointRadius:0,pointHoverRadius:5,
+          pointHoverBackgroundColor:'rgba(140,100,240,1)',
+          pointHoverBorderColor:'#fff',pointHoverBorderWidth:2,
+          tension:0.4,fill:true,yAxisID:'y1',order:1},
+      ]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,resizeDelay:100,
+      interaction:{mode:'index',intersect:false},
+      plugins:{
+        legend:{
+          onClick:legendToggle('hourly'),
+          labels:{color:CH.muted,usePointStyle:true,boxWidth:8,boxHeight:8,padding:16}
+        },
+        tooltip:{
+          ...tooltipCfg,
+          usePointStyle:true,
+          callbacks:{
+            title(items){
+              if(!items.length)return'';
+              const h=agg.hours[items[0].dataIndex];
+              const label=fmtH(h.hour)+' – '+fmtH((h.hour+1)%24)+' '+tzName(hourlyTZ);
+              return h.peak?label+' · ⚡ Peak throttle':label;
+            },
+            label(item){
+              if(item.dataset.label?.includes('turns'))return'  Turns: '+item.parsed.y.toFixed(2)+' avg';
+              return'  Output: '+fmt(item.parsed.y)+' tokens avg';
+            }
+          }
+        }
+      },
+      scales:{
+        x:{
+          grid:{color:'oklch(0.30 0.03 270/0.4)'},
+          ticks:{
+            color:CH.muted,maxRotation:0,autoSkip:false,font:{size:10},
+            callback(v,i){return i%4===0?String(i).padStart(2,'0'):''}
+          }
+        },
+        y:{
+          position:'left',beginAtZero:true,
+          grid:{color:'oklch(0.30 0.03 270/0.4)'},
+          ticks:{color:'rgba(40,195,220,0.8)',callback:v=>v%1===0?v:v.toFixed(1),maxTicksLimit:5},
+          title:{display:true,text:'Avg turns',color:'rgba(40,195,220,0.7)',font:{size:11}}
+        },
+        y1:{
+          position:'right',beginAtZero:true,
+          grid:{drawOnChartArea:false},
+          ticks:{color:'rgba(140,100,240,0.8)',callback:v=>fmt(v),maxTicksLimit:5},
+          title:{display:true,text:'Avg output tokens',color:'rgba(140,100,240,0.7)',font:{size:11}}
+        }
+      }
     }
   });
 }
