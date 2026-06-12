@@ -487,7 +487,7 @@ tbody tr:hover td{background:oklch(0.72 0.22 295/0.04)}
       </div>
     </div>
 
-    <div id="team-usage-view" style="display:none">
+    <div id="team-usage-view" class="space-y-6" style="display:none">
     <!-- ── Team Account Limits ── -->
     <div id="team-limits-section" style="display:none;margin-bottom:8px">
 
@@ -589,7 +589,7 @@ tbody tr:hover td{background:oklch(0.72 0.22 295/0.04)}
     <!-- ── end Team Account Limits ── -->
     </div>
 
-    <div id="my-usage-view">
+    <div id="my-usage-view" class="space-y-6">
     <!-- KPI stat cards -->
     <div class="stat-grid" id="stat-grid">
       <!-- rendered by JS -->
@@ -814,7 +814,6 @@ function switchView(v) {
   if (btnTeam) { btnTeam.style.borderBottomColor = v === 'team' ? 'var(--primary)' : 'transparent'; btnTeam.style.color = v === 'team' ? 'var(--primary)' : 'var(--muted-foreground)'; }
   document.getElementById('hero-title').textContent = v === 'my' ? 'My Usage' : 'Team';
   document.getElementById('hero-sub').textContent = v === 'my' ? 'Token usage and cost from local Claude Code sessions' : 'Team token usage and rate limit tracking';
-  if (v === 'team') { const tls = document.getElementById('team-limits-section'); if (tls) tls.style.display = ''; }
 }
 
 // ── State ──
