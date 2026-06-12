@@ -102,3 +102,4 @@ router.post('/broadcast', requireAdmin, (req, res) => {
 });
 
 module.exports = router;
+module.exports.notifyDevice = notifyDevice;

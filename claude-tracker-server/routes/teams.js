@@ -269,6 +269,26 @@ router.get('/:id/sessions', requireTeamMember, (req, res) => {
   res.json({ team, sessions });
 });
 
+// POST /api/teams/:id/sync — trigger rescan on all active team member devices
+router.post('/:id/sync', requireTeamMember, (req, res) => {
+  const { notifyDevice } = require('./commands');
+  const db = getDb();
+  const member = db.prepare('SELECT id FROM team_members WHERE team_id = ? AND user_id = ?').get(req.params.id, req.user.id);
+  if (!member && !req.user.is_admin) return res.status(403).json({ error: 'Forbidden' });
+
+  const devices = db.prepare(`
+    SELECT d.id FROM devices d
+    JOIN users u ON d.user_id = u.id
+    JOIN team_members tm ON tm.user_id = u.id AND tm.team_id = ?
+    WHERE d.is_active = 1
+  `).all(req.params.id);
+
+  const insert = db.prepare('INSERT INTO commands (device_id, type) VALUES (?, ?)');
+  db.transaction((devs) => { for (const d of devs) insert.run(d.id, 'rescan'); })(devices);
+  for (const d of devices) notifyDevice(d.id);
+  res.json({ ok: true, queued: devices.length });
+});
+
 // POST /api/teams/:id/notify — any team member sends desktop notification to all team devices
 router.post('/:id/notify', requireTeamMember, (req, res) => {
   const { title, body } = req.body;

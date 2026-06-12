@@ -343,7 +343,10 @@ tbody tr:hover td{background:oklch(0.72 0.22 295/0.04)}
         <h3 id="windows-title">Usage</h3>
         <p style="font-size:12px;color:var(--muted-foreground);margin-top:2px" id="windows-sub">Session &amp; weekly limit tracking</p>
       </div>
-      <button class="btn-ghost" onclick="closeWindows()" style="flex-shrink:0">Close</button>
+      <div style="display:flex;gap:8px;flex-shrink:0">
+        <button class="btn-ghost" id="pull-now-btn" onclick="pullNow()" style="font-size:12px">⟳ Pull Now</button>
+        <button class="btn-ghost" onclick="closeWindows()">Close</button>
+      </div>
     </div>
 
     <!-- Rate limit ring cards -->
@@ -765,6 +768,23 @@ function closeWindows(){
   if(countdownTimer){clearInterval(countdownTimer);countdownTimer=null;}
   if(sessionChart){sessionChart.destroy();sessionChart=null;}
   if(weeklyChart){weeklyChart.destroy();weeklyChart=null;}
+}
+
+async function pullNow(){
+  if(!windowsTeamId) return;
+  const btn=document.getElementById('pull-now-btn');
+  btn.disabled=true; btn.textContent='Pulling…';
+  try {
+    const r=await fetch(`/api/teams/${windowsTeamId}/sync`,{method:'POST',headers:{'Content-Type':'application/json'}});
+    const d=await r.json();
+    btn.textContent=`Sent to ${d.queued} device${d.queued!==1?'s':''}`;
+    setTimeout(async()=>{
+      await loadLimitsUsage();
+      btn.disabled=false; btn.textContent='⟳ Pull Now';
+    }, 8000);
+  } catch(e) {
+    btn.disabled=false; btn.textContent='⟳ Pull Now';
+  }
 }
 
 async function setWindowHours(h){
