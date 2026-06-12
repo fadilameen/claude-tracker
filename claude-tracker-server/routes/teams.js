@@ -178,15 +178,13 @@ router.get('/:id/limits-usage', requireTeamMember, (req, res) => {
   let sessionUsers = [], weeklyUsers = [], sessionStart = null, weeklyStart = null;
 
   if (rateLimits && rateLimits.session_resets_at) {
-    sessionStart = new Date(new Date(rateLimits.session_resets_at).getTime() - 5 * 60 * 60 * 1000)
-      .toISOString().replace('T', ' ').slice(0, 16);
-    sessionUsers = db.prepare(userQuery).all(req.params.id, sessionStart);
+    sessionStart = new Date(new Date(rateLimits.session_resets_at).getTime() - 5 * 60 * 60 * 1000).toISOString();
+    sessionUsers = db.prepare(userQuery).all(req.params.id, sessionStart.replace('T', ' ').slice(0, 16));
   }
 
   if (rateLimits && rateLimits.weekly_resets_at) {
-    weeklyStart = new Date(new Date(rateLimits.weekly_resets_at).getTime() - 7 * 24 * 60 * 60 * 1000)
-      .toISOString().replace('T', ' ').slice(0, 16);
-    weeklyUsers = db.prepare(userQuery).all(req.params.id, weeklyStart);
+    weeklyStart = new Date(new Date(rateLimits.weekly_resets_at).getTime() - 7 * 24 * 60 * 60 * 1000).toISOString();
+    weeklyUsers = db.prepare(userQuery).all(req.params.id, weeklyStart.replace('T', ' ').slice(0, 16));
   }
 
   res.json({ team, rate_limits: rateLimits || null, session_users: sessionUsers, weekly_users: weeklyUsers, session_start: sessionStart, weekly_start: weeklyStart });
