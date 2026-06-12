@@ -807,7 +807,7 @@ function switchView(v) {
   document.getElementById('my-usage-view').style.display = v === 'my' ? '' : 'none';
   document.getElementById('team-usage-view').style.display = v === 'team' ? '' : 'none';
   const myControls = document.getElementById('my-usage-controls');
-  if (myControls) myControls.style.display = v === 'my' ? '' : 'none';
+  if (myControls) myControls.style.display = v === 'my' ? 'flex' : 'none';
   const btnMy = document.getElementById('view-btn-my');
   const btnTeam = document.getElementById('view-btn-team');
   if (btnMy) { btnMy.style.borderBottomColor = v === 'my' ? 'var(--primary)' : 'transparent'; btnMy.style.color = v === 'my' ? 'var(--primary)' : 'var(--muted-foreground)'; }
