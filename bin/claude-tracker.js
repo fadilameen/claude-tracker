@@ -5,7 +5,7 @@
 const [major, minor] = process.versions.node.split('.').map(Number);
 if (major < 12 || (major === 12 && minor < 10)) {
   process.stderr.write(
-    'claude-tracker requires Node.js >= 12.10.0\n' +
+    'claude-team-tracker requires Node.js >= 12.10.0\n' +
     'Current version: ' + process.versions.node + '\n' +
     'Install a newer version: https://github.com/nvm-sh/nvm\n'
   );
@@ -27,7 +27,7 @@ async function runSync() {
 
   const config = getConfig();
   if (!config) {
-    console.error('Not configured. Run: claude-tracker setup');
+    console.error('Not configured. Run: claude-team-tracker setup');
     process.exit(1);
   }
 
@@ -107,7 +107,7 @@ async function runSync() {
 async function runStatus() {
   const { getConfig, configExists, CONFIG_DIR } = require('../lib/config');
   if (!configExists()) {
-    console.log('Not configured. Run: claude-tracker setup');
+    console.log('Not configured. Run: claude-team-tracker setup');
     return;
   }
   const config = getConfig();
@@ -138,15 +138,15 @@ function runUninstall() {
     console.log('LaunchAgents removed.');
   } else {
     try {
-      execSync('systemctl --user stop claude-tracker 2>/dev/null; systemctl --user disable claude-tracker 2>/dev/null', { stdio: 'ignore' });
-      const svcPath = path.join(os.homedir(), '.config', 'systemd', 'user', 'claude-tracker.service');
+      execSync('systemctl --user stop claude-team-tracker 2>/dev/null; systemctl --user disable claude-team-tracker 2>/dev/null', { stdio: 'ignore' });
+      const svcPath = path.join(os.homedir(), '.config', 'systemd', 'user', 'claude-team-tracker.service');
       try { fs.unlinkSync(svcPath); } catch (_) {}
       try { execSync('systemctl --user daemon-reload'); } catch (_) {}
       console.log('systemd service removed.');
     } catch (_) {}
     try {
       let cron = execSync('crontab -l 2>/dev/null', { encoding: 'utf8' });
-      cron = cron.split('\n').filter(l => !l.includes('claude-tracker')).join('\n');
+      cron = cron.split('\n').filter(l => !l.includes('claude-team-tracker')).join('\n');
       const tmp = path.join(os.tmpdir(), 'ct-cron');
       fs.writeFileSync(tmp, cron);
       execSync(`crontab "${tmp}"`);
@@ -208,7 +208,7 @@ function runUninstall() {
         runUninstall();
         break;
       default:
-        console.log('Usage: claude-tracker <setup|sync|poll|poll-daemon|status|uninstall>');
+        console.log('Usage: claude-team-tracker <setup|sync|poll|poll-daemon|status|uninstall>');
         process.exit(command ? 1 : 0);
     }
   } catch (err) {

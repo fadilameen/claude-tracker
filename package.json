@@ -1,10 +1,10 @@
 {
-  "name": "claude-tracker",
+  "name": "claude-team-tracker",
   "version": "1.0.0",
   "description": "Track Claude Code token usage across your team",
   "main": "lib/scanner.js",
   "bin": {
-    "claude-tracker": "./bin/claude-tracker.js"
+    "claude-team-tracker": "./bin/claude-tracker.js"
   },
   "files": [
     "bin/",
