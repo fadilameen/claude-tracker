@@ -447,12 +447,13 @@ tbody tr:hover td{background:oklch(0.72 0.22 295/0.04)}
   <div class="content space-y-6">
 
     <!-- Hero -->
-    <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px">
-      <div>
-        <h1 style="font-size:24px;font-weight:700" id="hero-title">Usage</h1>
-        <p style="font-size:13px;color:var(--muted-foreground);margin-top:2px" id="hero-sub">Token usage and cost from local Claude Code sessions</p>
-      </div>
-      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px">
+        <div>
+          <h1 style="font-size:24px;font-weight:700" id="hero-title">My Usage</h1>
+          <p style="font-size:13px;color:var(--muted-foreground);margin-top:2px" id="hero-sub">Token usage and cost from local Claude Code sessions</p>
+        </div>
+      <div id="my-usage-controls" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
         <div class="range-group">
           <button class="range-btn" data-range="today"    onclick="setRange('today')">Today</button>
           <button class="range-btn" data-range="week"     onclick="setRange('week')">This Week</button>
@@ -479,8 +480,14 @@ tbody tr:hover td{background:oklch(0.72 0.22 295/0.04)}
           </div>
         </div>
       </div>
+      </div>
+      <div id="view-switcher" style="display:none;gap:4px;border-bottom:1px solid var(--border);padding-bottom:0">
+        <button id="view-btn-my" onclick="switchView('my')" style="padding:7px 18px;font-size:13px;font-weight:500;background:none;border:none;border-bottom:2px solid var(--primary);color:var(--primary);cursor:pointer;font-family:inherit;margin-bottom:-1px">My Usage</button>
+        <button id="view-btn-team" onclick="switchView('team')" style="padding:7px 18px;font-size:13px;font-weight:500;background:none;border:none;border-bottom:2px solid transparent;color:var(--muted-foreground);cursor:pointer;font-family:inherit;margin-bottom:-1px">Team</button>
+      </div>
     </div>
 
+    <div id="team-usage-view" style="display:none">
     <!-- ── Team Account Limits ── -->
     <div id="team-limits-section" style="display:none;margin-bottom:8px">
 
@@ -580,7 +587,9 @@ tbody tr:hover td{background:oklch(0.72 0.22 295/0.04)}
 
     </div>
     <!-- ── end Team Account Limits ── -->
+    </div>
 
+    <div id="my-usage-view">
     <!-- KPI stat cards -->
     <div class="stat-grid" id="stat-grid">
       <!-- rendered by JS -->
@@ -724,6 +733,8 @@ tbody tr:hover td{background:oklch(0.72 0.22 295/0.04)}
       <div id="my-devices-list"><div style="color:var(--muted-foreground);font-size:13px;padding:12px 0">Loading…</div></div>
     </section>
 
+    </div><!-- /my-usage-view -->
+
   </div><!-- /content -->
 </main>
 </div><!-- /app -->
@@ -787,6 +798,24 @@ const IC={
   cpu:`<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></svg>`,
   download:`<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`,
 };
+
+// ── View mode ──
+let currentView = localStorage.getItem('dash-view') || 'my';
+function switchView(v) {
+  currentView = v;
+  localStorage.setItem('dash-view', v);
+  document.getElementById('my-usage-view').style.display = v === 'my' ? '' : 'none';
+  document.getElementById('team-usage-view').style.display = v === 'team' ? '' : 'none';
+  const myControls = document.getElementById('my-usage-controls');
+  if (myControls) myControls.style.display = v === 'my' ? '' : 'none';
+  const btnMy = document.getElementById('view-btn-my');
+  const btnTeam = document.getElementById('view-btn-team');
+  if (btnMy) { btnMy.style.borderBottomColor = v === 'my' ? 'var(--primary)' : 'transparent'; btnMy.style.color = v === 'my' ? 'var(--primary)' : 'var(--muted-foreground)'; }
+  if (btnTeam) { btnTeam.style.borderBottomColor = v === 'team' ? 'var(--primary)' : 'transparent'; btnTeam.style.color = v === 'team' ? 'var(--primary)' : 'var(--muted-foreground)'; }
+  document.getElementById('hero-title').textContent = v === 'my' ? 'My Usage' : 'Team';
+  document.getElementById('hero-sub').textContent = v === 'my' ? 'Token usage and cost from local Claude Code sessions' : 'Team token usage and rate limit tracking';
+  if (v === 'team') { const tls = document.getElementById('team-limits-section'); if (tls) tls.style.display = ''; }
+}
 
 // ── State ──
 let rawData=null,selectedModels=new Set(),selectedRange='30d',charts={};
@@ -1554,7 +1583,8 @@ async function loadTeamLimits(){
     const r=await fetch('/api/teams');
     if(!r.ok)return;
     tlTeams=await r.json();
-    if(!tlTeams.length)return;
+    if(!tlTeams.length){switchView('my');return;}
+    document.getElementById('view-switcher').style.display='flex';
     const sel=document.getElementById('tl-team-selector');
     sel.innerHTML=tlTeams.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('');
     tlCurrentTeamId=tlTeams[0].id;
@@ -1760,7 +1790,7 @@ function renderTLLBChart(id,users,emptyId,existing){
   });
 }
 
-loadUser();loadData();loadDevices();loadTeamLimits();scheduleAutoRefresh();
+loadUser();loadData();loadDevices();loadTeamLimits();scheduleAutoRefresh();switchView(currentView);
 </script>
 
 <!-- Notify team modal -->
