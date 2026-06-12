@@ -453,7 +453,7 @@ tbody tr:hover td{background:oklch(0.72 0.22 295/0.04)}
           <h1 style="font-size:24px;font-weight:700" id="hero-title">My Usage</h1>
           <p style="font-size:13px;color:var(--muted-foreground);margin-top:2px" id="hero-sub">Token usage and cost from local Claude Code sessions</p>
         </div>
-      <div id="my-usage-controls" style="display:flex;align-items:center;gap:8px">
+      <div id="my-usage-controls" style="display:flex;flex-direction:column;align-items:flex-end;gap:6px">
         <div class="range-group">
           <button class="range-btn" data-range="today"    onclick="setRange('today')">Today</button>
           <button class="range-btn" data-range="week"     onclick="setRange('week')">This Week</button>
@@ -461,7 +461,8 @@ tbody tr:hover td{background:oklch(0.72 0.22 295/0.04)}
           <button class="range-btn" data-range="30d"      onclick="setRange('30d')">30d</button>
           <button class="range-btn" data-range="90d"      onclick="setRange('90d')">90d</button>
           <button class="range-btn" data-range="all"      onclick="setRange('all')">All</button>
-        <div class="filter-wrap" id="filter-wrap" style="margin-left:4px">
+        </div>
+        <div class="filter-wrap" id="filter-wrap">
           <button class="filter-btn" id="filter-btn" onclick="toggleFilterDropdown()">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
             Models
@@ -477,7 +478,6 @@ tbody tr:hover td{background:oklch(0.72 0.22 295/0.04)}
             </div>
             <div id="model-chips"></div>
           </div>
-        </div>
         </div>
       </div>
       </div>
