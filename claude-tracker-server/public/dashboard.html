@@ -1734,6 +1734,7 @@ function renderTLLBChart(id,users,emptyId,existing){
   if(existing)existing.destroy();
   if(!users||!users.length){ctx.style.display='none';if(emEl)emEl.style.display='';return null;}
   ctx.style.display='';if(emEl)emEl.style.display='none';
+  ctx.style.height=(Math.max(users.length,1)*52+40)+'px';
   const total=users.reduce((s,u)=>s+(u.total_tokens||0),0);
   return new Chart(ctx,{
     type:'bar',
@@ -1743,10 +1744,11 @@ function renderTLLBChart(id,users,emptyId,existing){
         data:users.map(u=>u.total_tokens||0),
         backgroundColor:users.map((_,i)=>TL_COLORS[i%TL_COLORS.length]),
         borderRadius:6,borderSkipped:false,
+        maxBarThickness:36,
       }]
     },
     options:{
-      indexAxis:'y',responsive:true,
+      indexAxis:'y',responsive:true,maintainAspectRatio:false,
       plugins:{
         legend:{display:false},
         tooltip:{callbacks:{label:(c)=>' '+tlFmt(c.raw)+' ('+( total>0?((c.raw/total)*100).toFixed(1):'0')+'%)'}}
