@@ -1554,14 +1554,14 @@ async function loadUser(){
 let autoTimer=null;
 function scheduleAutoRefresh(){
   if(autoTimer){clearInterval(autoTimer);autoTimer=null;}
-  if(rangeInclToday(selectedRange))autoTimer=setInterval(loadData,30000);
+  if(rangeInclToday(selectedRange))autoTimer=setInterval(()=>{loadData();fetchAndRenderTL();},30000);
 }
 
 // SSE — refresh when any device reports new data
 (function initSSE(){
   function connect(){
     const es=new EventSource('/api/events');
-    es.addEventListener('data_updated',()=>{loadData();if(window._fetchCleanup){window._fetchCleanup();window._fetchCleanup=null;}});
+    es.addEventListener('data_updated',()=>{loadData();fetchAndRenderTL();if(window._fetchCleanup){window._fetchCleanup();window._fetchCleanup=null;}});
     es.onerror=()=>{es.close();setTimeout(connect,5000);};
   }
   connect();
