@@ -68,7 +68,7 @@ h1,h2,h3,h4{font-family:'Space Grotesk',sans-serif;letter-spacing:-0.02em}
 .mobile-nav-link.active{background:oklch(0.72 0.22 295/0.15);color:var(--foreground)}
 .mobile-admin-link{display:none}
 
-.content{padding:24px 16px;max-width:1200px;margin:0 auto;width:100%}
+.content{padding:24px 16px;width:100%}
 @media(min-width:768px){.content{padding:24px 32px}}
 
 .glass-card{background:var(--gradient-surface);border:1px solid var(--border);border-radius:calc(var(--radius) + 4px);box-shadow:var(--shadow-card)}
@@ -258,53 +258,56 @@ tbody tr:hover td{background:oklch(0.72 0.22 295/0.04)}
       Back
     </button>
     <div style="flex:1;min-width:0">
-      <h1 id="manage-title" style="font-size:24px;font-weight:700;margin:0">Team</h1>
+      <h1 id="manage-title" style="font-size:22px;font-weight:700;margin:0">Team</h1>
       <p id="manage-sub" style="font-size:13px;color:var(--muted-foreground);margin-top:3px"></p>
     </div>
     <button class="btn-danger" id="manage-delete-btn" onclick="deleteTeam()">Delete Team</button>
   </div>
 
-  <!-- Rename card -->
-  <div id="manage-rename-section" class="glass-card" style="padding:20px;margin-bottom:16px">
-    <div style="font-size:13px;font-weight:600;margin-bottom:12px">Rename Team</div>
-    <div style="display:flex;gap:8px">
+  <!-- Rename section -->
+  <div id="manage-rename-section" style="margin-bottom:36px">
+    <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--muted-foreground);margin-bottom:14px">Rename Team</div>
+    <div style="display:flex;gap:8px;max-width:480px">
       <input id="manage-rename-input" class="form-input" style="flex:1" placeholder="New name…">
       <button class="btn-ghost" onclick="renameTeam()">Save</button>
     </div>
   </div>
 
-  <!-- Members card -->
-  <div class="glass-card" style="padding:20px;margin-bottom:16px">
-    <div style="font-size:13px;font-weight:600;margin-bottom:12px" id="manage-member-count">Members</div>
-    <table>
-      <thead><tr>
-        <th>Member</th>
-        <th class="tr">Role</th>
-        <th class="tr">Actions</th>
-      </tr></thead>
-      <tbody id="manage-members-body"></tbody>
-    </table>
-    <!-- Add member -->
-    <div id="manage-add-section" style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border)">
-      <label class="form-label">Add Member by Email</label>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <input id="add-email" class="form-input" style="flex:1;min-width:180px" placeholder="user@example.com" onkeydown="if(event.key==='Enter')addMember()">
-        <select id="add-role" class="form-select" style="width:auto">
-          <option value="member">Member</option>
-          <option value="admin">Admin</option>
-        </select>
-        <button class="btn-primary" onclick="addMember()">Add</button>
-      </div>
-      <div id="add-error" class="error-msg"></div>
-      <div id="add-success" class="success-msg"></div>
+  <!-- Members section -->
+  <div style="padding-top:20px;border-top:1px solid var(--border);margin-bottom:36px">
+    <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--muted-foreground);margin-bottom:14px" id="manage-member-count">Members</div>
+    <div style="overflow-x:auto">
+      <table>
+        <thead><tr>
+          <th>Member</th>
+          <th class="tr">Role</th>
+          <th class="tr">Actions</th>
+        </tr></thead>
+        <tbody id="manage-members-body"></tbody>
+      </table>
     </div>
   </div>
 
-  <!-- Limits card -->
-  <div id="manage-limits-section" class="glass-card" style="padding:20px">
-    <div style="font-size:13px;font-weight:600;margin-bottom:4px">Session Limits</div>
-    <p style="font-size:12px;color:var(--muted-foreground);margin-bottom:14px">Configure token limits for this team's shared Claude account. 0 = unlimited.</p>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+  <!-- Add member section -->
+  <div id="manage-add-section" style="padding-top:20px;border-top:1px solid var(--border);margin-bottom:36px">
+    <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--muted-foreground);margin-bottom:14px">Add Member by Email</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <input id="add-email" class="form-input" style="flex:1;min-width:180px" placeholder="user@example.com" onkeydown="if(event.key==='Enter')addMember()">
+      <select id="add-role" class="form-select" style="width:auto">
+        <option value="member">Member</option>
+        <option value="admin">Admin</option>
+      </select>
+      <button class="btn-primary" onclick="addMember()">Add</button>
+    </div>
+    <div id="add-error" class="error-msg"></div>
+    <div id="add-success" class="success-msg"></div>
+  </div>
+
+  <!-- Limits section -->
+  <div id="manage-limits-section" style="padding-top:20px;border-top:1px solid var(--border)">
+    <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--muted-foreground);margin-bottom:4px">Session Limits</div>
+    <p style="font-size:12px;color:var(--muted-foreground);margin-bottom:16px">Configure token limits for this team's shared Claude account. 0 = unlimited.</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:600px">
       <div>
         <label class="form-label">5-Hour Session Limit (tokens)</label>
         <input id="limit-session" type="number" min="0" class="form-input" placeholder="e.g. 500000">
@@ -314,7 +317,7 @@ tbody tr:hover td{background:oklch(0.72 0.22 295/0.04)}
         <input id="limit-weekly" type="number" min="0" class="form-input" placeholder="e.g. 5000000">
       </div>
     </div>
-    <div style="margin-top:12px;display:flex;gap:8px;align-items:center">
+    <div style="margin-top:14px;display:flex;gap:8px;align-items:center">
       <button class="btn-ghost" onclick="saveLimits()">Save Limits</button>
       <span id="limits-saved" class="success-msg" style="margin:0"></span>
     </div>
