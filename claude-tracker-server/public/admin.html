@@ -98,6 +98,12 @@ tbody tr:hover td{background:oklch(0.72 0.22 295/0.04)}
 .range-btn{padding:5px 12px;border-radius:8px;font-size:12px;font-weight:500;border:1px solid var(--border);background:var(--surface);color:var(--muted-foreground);cursor:pointer;font-family:inherit;transition:all .15s}
 .range-btn:hover{color:var(--foreground);border-color:oklch(0.72 0.22 295/0.4)}
 
+.status-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;display:inline-block}
+.status-online{background:var(--success);box-shadow:0 0 0 3px oklch(0.78 0.17 155/0.18)}
+.status-idle{background:var(--warning);box-shadow:0 0 0 3px oklch(0.82 0.16 80/0.18)}
+.status-offline{background:oklch(0.50 0.02 270)}
+.status-pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500}
+
 input[type=checkbox]{accent-color:var(--primary);width:15px;height:15px;cursor:pointer;flex-shrink:0}
 .action-bar{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);opacity:0;pointer-events:none;transition:all .2s;background:oklch(0.22 0.03 270);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow-card),0 8px 32px oklch(0 0 0/0.5);padding:10px 16px;display:flex;align-items:center;gap:12px;z-index:100;white-space:nowrap}
 .action-bar.visible{opacity:1;pointer-events:auto;transform:translateX(-50%) translateY(0)}
@@ -224,6 +230,38 @@ input[type=checkbox]{accent-color:var(--primary);width:15px;height:15px;cursor:p
       </div>
     </section>
 
+    <!-- Device Activity -->
+    <section class="glass-card section-card" style="margin-top:24px">
+      <header>
+        <div>
+          <h3>Device Activity</h3>
+          <p id="device-count-sub">Loading…</p>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+          <div style="display:flex;align-items:center;gap:14px;font-size:11px;color:var(--muted-foreground)">
+            <span style="display:inline-flex;align-items:center;gap:5px"><span class="status-dot status-online"></span>Online</span>
+            <span style="display:inline-flex;align-items:center;gap:5px"><span class="status-dot status-idle"></span>Idle</span>
+            <span style="display:inline-flex;align-items:center;gap:5px"><span class="status-dot status-offline"></span>Offline</span>
+          </div>
+          <button class="range-btn" onclick="loadDevices()">↻ Refresh</button>
+        </div>
+      </header>
+      <div style="overflow-x:auto">
+        <table style="min-width:900px">
+          <thead><tr>
+            <th>User / Device</th>
+            <th class="tr">Status</th>
+            <th class="tr">Last Sync</th>
+            <th class="tr">Last Session</th>
+            <th class="tr">Sessions</th>
+            <th class="tr">Total Tokens</th>
+            <th class="tr">Rate Limit</th>
+          </tr></thead>
+          <tbody id="devices-body"></tbody>
+        </table>
+      </div>
+    </section>
+
   </div>
 </main>
 </div>
@@ -269,6 +307,51 @@ function userAvatar(u,size){
   return`<div style="${base};background:${bg}">${initial}</div>`;
 }
 function fmtDate(s){if(!s)return'—';return new Date(s).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'});}
+
+// SQLite CURRENT_TIMESTAMP / datetime values are UTC without a 'Z'. Treat them as UTC.
+function parseUTC(s){
+  if(!s)return null;
+  let t=String(s).trim().replace(' ','T');
+  if(!/[zZ]|[+-]\d{2}:?\d{2}$/.test(t))t+='Z';
+  const d=new Date(t);
+  return isNaN(d)?null:d;
+}
+function fmtAgo(s){
+  const d=parseUTC(s);
+  if(!d)return'never';
+  const sec=Math.floor((Date.now()-d.getTime())/1000);
+  if(sec<0)return'just now';
+  if(sec<60)return sec+'s ago';
+  const min=Math.floor(sec/60);
+  if(min<60)return min+'m ago';
+  const hr=Math.floor(min/60);
+  if(hr<24)return hr+'h '+(min%60)+'m ago';
+  const day=Math.floor(hr/24);
+  if(day<30)return day+'d ago';
+  return d.toLocaleDateString(undefined,{month:'short',day:'numeric'});
+}
+function fmtFull(s){
+  const d=parseUTC(s);
+  if(!d)return'—';
+  return d.toLocaleString(undefined,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+}
+function fmtTokens(n){n=n||0;if(n>=1e9)return(n/1e9).toFixed(2)+'B';if(n>=1e6)return(n/1e6).toFixed(2)+'M';if(n>=1e3)return(n/1e3).toFixed(1)+'K';return String(n);}
+// online < 15m, idle < 2h, else offline (sync interval default 10m)
+function deviceStatus(lastSeen){
+  const d=parseUTC(lastSeen);
+  if(!d)return{cls:'status-offline',label:'Offline'};
+  const min=(Date.now()-d.getTime())/60000;
+  if(min<15)return{cls:'status-online',label:'Online'};
+  if(min<120)return{cls:'status-idle',label:'Idle'};
+  return{cls:'status-offline',label:'Offline'};
+}
+function platformLabel(p){
+  if(!p)return'';
+  if(/darwin|mac/i.test(p))return'macOS';
+  if(/win/i.test(p))return'Windows';
+  if(/linux/i.test(p))return'Linux';
+  return p;
+}
 
 let allUsers=[];
 const selectedIds=new Set();
@@ -379,7 +462,60 @@ function filterUsers(q){
   updateActionBar();
 }
 
-loadUser();loadUsers();
+let allDevices=[];
+
+async function loadDevices(){
+  try{
+    const r=await fetch('/api/admin/devices');
+    if(!r.ok)throw new Error('forbidden');
+    allDevices=await r.json();
+    renderDevices();
+  }catch(e){
+    document.getElementById('devices-body').innerHTML='<tr><td colspan="7" style="text-align:center;color:var(--muted-foreground);padding:24px">Failed to load devices.</td></tr>';
+  }
+}
+
+function renderDevices(){
+  const sub=document.getElementById('device-count-sub');
+  const online=allDevices.filter(d=>deviceStatus(d.last_seen).label==='Online').length;
+  sub.textContent=allDevices.length+' active device'+(allDevices.length===1?'':'s')+' · '+online+' online now';
+  if(!allDevices.length){
+    document.getElementById('devices-body').innerHTML='<tr><td colspan="7" style="text-align:center;color:var(--muted-foreground);padding:24px">No active devices.</td></tr>';
+    return;
+  }
+  document.getElementById('devices-body').innerHTML=allDevices.map(d=>{
+    const st=deviceStatus(d.last_seen);
+    const plat=platformLabel(d.platform);
+    const devLine=[d.hostname||d.device_name,plat,d.client_version?('v'+d.client_version):''].filter(Boolean).join(' · ');
+    let rl='—';
+    if(d.rl_fetched_at){
+      const sp=d.session_utilization!=null?Math.round(d.session_utilization)+'%':'—';
+      const wp=d.weekly_utilization!=null?Math.round(d.weekly_utilization)+'%':'—';
+      rl=`<div style="font-size:12px">S ${sp} · W ${wp}</div><div style="font-size:10px;color:var(--muted-foreground)">${fmtAgo(d.rl_fetched_at)}</div>`;
+    }
+    return`<tr>
+      <td>
+        <div style="display:flex;align-items:center;gap:10px">
+          ${userAvatar(d,32)}
+          <div style="min-width:0">
+            <div style="font-weight:500">${esc(d.name||d.email)}</div>
+            <div style="font-size:11px;color:var(--muted-foreground)">${esc(devLine||d.email)}</div>
+          </div>
+        </div>
+      </td>
+      <td class="tr"><span class="status-pill" style="justify-content:flex-end"><span class="status-dot ${st.cls}"></span>${st.label}</span></td>
+      <td class="tr" title="${esc(fmtFull(d.last_seen))}"><div style="font-size:12px">${fmtAgo(d.last_seen)}</div><div style="font-size:10px;color:var(--muted-foreground)">${d.last_usage_date?('data '+esc(d.last_usage_date)):''}</div></td>
+      <td class="tr" title="${esc(fmtFull(d.last_session_at))}" style="font-size:12px">${d.last_session_at?fmtAgo(d.last_session_at):'—'}</td>
+      <td class="num">${(d.session_count||0).toLocaleString()}</td>
+      <td class="num">${fmtTokens(d.total_tokens)}</td>
+      <td class="tr">${rl}</td>
+    </tr>`;
+  }).join('');
+}
+
+loadUser();loadUsers();loadDevices();
+// auto-refresh device activity every 60s
+setInterval(loadDevices,60000);
 </script>
 </body>
 </html>

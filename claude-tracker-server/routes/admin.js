@@ -20,6 +20,31 @@ router.get('/users', requireSuperAdmin, (req, res) => {
   res.json(users);
 });
 
+// GET /api/admin/devices — per-device fetch activity across all users (super admin only)
+router.get('/devices', requireSuperAdmin, (req, res) => {
+  const db = getDb();
+  const rows = db.prepare(`
+    SELECT
+      d.id, d.device_name, d.hostname, d.platform, d.client_version,
+      d.machine_id, d.last_seen, d.created_at, d.is_active,
+      u.id AS user_id, u.name, u.email, u.avatar,
+      (SELECT MAX(ur.date) FROM usage_reports ur WHERE ur.device_id = d.id) AS last_usage_date,
+      (SELECT MAX(ur.reported_at) FROM usage_reports ur WHERE ur.device_id = d.id) AS last_report_at,
+      (SELECT MAX(s.last) FROM sessions s WHERE s.device_id = d.id) AS last_session_at,
+      (SELECT COUNT(*) FROM sessions s WHERE s.device_id = d.id) AS session_count,
+      (SELECT IFNULL(SUM(ur.total_tokens), 0) FROM usage_reports ur WHERE ur.device_id = d.id) AS total_tokens,
+      rls.fetched_at AS rl_fetched_at,
+      rls.session_utilization, rls.session_resets_at,
+      rls.weekly_utilization, rls.weekly_resets_at
+    FROM devices d
+    JOIN users u ON d.user_id = u.id
+    LEFT JOIN rate_limit_snapshots rls ON rls.device_id = d.id
+    WHERE d.is_active = 1
+    ORDER BY d.last_seen IS NULL, d.last_seen DESC
+  `).all();
+  res.json(rows);
+});
+
 // GET /api/admin/users/search?q= — find users by email/name (for adding to teams)
 router.get('/users/search', requireAuth, (req, res) => {
   const q = (req.query.q || '').trim().toLowerCase();
