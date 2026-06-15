@@ -76,8 +76,6 @@ router.get('/:id/devices', requireTeamMember, (req, res) => {
       (SELECT MAX(ur.date) FROM usage_reports ur WHERE ur.device_id = d.id) AS last_usage_date,
       (SELECT MAX(ur.reported_at) FROM usage_reports ur WHERE ur.device_id = d.id) AS last_report_at,
       (SELECT MAX(s.last) FROM sessions s WHERE s.device_id = d.id) AS last_session_at,
-      (SELECT s.model FROM sessions s WHERE s.device_id = d.id AND s.model NOT LIKE '%synthetic%' ORDER BY s.last DESC LIMIT 1) AS recent_model,
-      (SELECT s.last FROM sessions s WHERE s.device_id = d.id AND s.model NOT LIKE '%synthetic%' ORDER BY s.last DESC LIMIT 1) AS recent_model_at,
       (SELECT COUNT(*) FROM sessions s WHERE s.device_id = d.id) AS session_count,
       (SELECT IFNULL(SUM(ur.total_tokens), 0) FROM usage_reports ur WHERE ur.device_id = d.id) AS total_tokens,
       rls.fetched_at AS rl_fetched_at,
@@ -107,6 +105,33 @@ router.get('/:id/devices', requireTeamMember, (req, res) => {
   }
   for (const d of rows) {
     d.models = (byDevice[d.id] || []).sort((a, b) => b.tokens - a.tokens);
+  }
+
+  // Model most used in the last 15 minutes (by tokens), per device — "what they're on now".
+  // sessions.last is 'YYYY-MM-DD HH:MM' UTC; compare against a minute-truncated cutoff.
+  const RECENT_MIN = 15;
+  const recentRows = db.prepare(`
+    SELECT s.device_id, s.model,
+      SUM(s.input_tokens + s.output_tokens + s.cache_read_tokens + s.cache_creation_tokens + s.cache_creation_1h_tokens) AS tokens,
+      MAX(s.last) AS last_at
+    FROM sessions s
+    JOIN devices d ON s.device_id = d.id
+    JOIN team_members tm ON tm.user_id = d.user_id AND tm.team_id = ?
+    WHERE d.is_active = 1 AND s.model NOT LIKE '%synthetic%'
+      AND s.last >= strftime('%Y-%m-%d %H:%M', 'now', '-${RECENT_MIN} minutes')
+    GROUP BY s.device_id, s.model
+  `).all(req.params.id);
+  const recentByDevice = {};
+  for (const r of recentRows) {
+    const cur = recentByDevice[r.device_id];
+    if (!cur || (r.tokens || 0) > cur.tokens) recentByDevice[r.device_id] = { model: r.model, tokens: r.tokens || 0, last_at: r.last_at };
+  }
+  for (const d of rows) {
+    const rm = recentByDevice[d.id];
+    d.recent_window_min = RECENT_MIN;
+    d.recent_model = rm ? rm.model : null;
+    d.recent_model_at = rm ? rm.last_at : null;
+    d.recent_model_tokens = rm ? rm.tokens : 0;
   }
 
   res.json({ team, devices: rows });
