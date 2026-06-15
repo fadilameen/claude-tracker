@@ -11,7 +11,8 @@ const router = express.Router();
 router.get('/users', requireSuperAdmin, (req, res) => {
   const db = getDb();
   const users = db.prepare(`
-    SELECT u.id, u.email, u.name, u.avatar, u.is_admin, u.created_at, u.claude_org_name,
+    SELECT u.id, u.email, u.name, u.avatar, u.is_admin, u.created_at,
+      u.claude_org_name, u.claude_org_uuid, u.claude_account_uuid,
       (SELECT COUNT(*) FROM devices d WHERE d.user_id = u.id AND d.is_active = 1) AS device_count,
       (SELECT MAX(d.last_seen) FROM devices d WHERE d.user_id = u.id AND d.is_active = 1) AS last_seen,
       (SELECT COUNT(*) FROM team_members tm WHERE tm.user_id = u.id) AS team_count,
@@ -32,20 +33,6 @@ router.get('/users', requireSuperAdmin, (req, res) => {
     teamsByUser[r.user_id].push({ id: r.id, name: r.name, role: r.role });
   }
 
-  // Recent (14d) per-model tokens per user
-  const modelRows = db.prepare(`
-    SELECT d.user_id, ur.model, SUM(ur.total_tokens) AS tokens
-    FROM usage_reports ur
-    JOIN devices d ON ur.device_id = d.id
-    WHERE d.is_active = 1 AND ur.date >= date('now', '-14 days')
-    GROUP BY d.user_id, ur.model
-  `).all();
-  const modelsByUser = {};
-  for (const r of modelRows) {
-    if (!modelsByUser[r.user_id]) modelsByUser[r.user_id] = [];
-    modelsByUser[r.user_id].push({ model: r.model, tokens: r.tokens || 0 });
-  }
-
   // Platform / client version from each user's most-recently-seen device
   const devMeta = db.prepare(`
     SELECT user_id, platform, client_version, hostname, last_seen
@@ -59,7 +46,6 @@ router.get('/users', requireSuperAdmin, (req, res) => {
 
   for (const u of users) {
     u.teams = teamsByUser[u.id] || [];
-    u.models = (modelsByUser[u.id] || []).sort((a, b) => b.tokens - a.tokens);
     const pm = platByUser[u.id];
     u.platform = pm ? pm.platform : null;
     u.client_version = pm ? pm.client_version : null;

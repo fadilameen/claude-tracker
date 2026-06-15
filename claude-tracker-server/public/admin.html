@@ -263,7 +263,7 @@ input[type=checkbox]{accent-color:var(--primary);width:15px;height:15px;cursor:p
             <th style="width:36px"><input type="checkbox" id="select-all" onchange="toggleAll(this.checked)" title="Select all"></th>
             <th>User</th>
             <th>Account</th>
-            <th>Recent Models (14d)</th>
+            <th>Claude Profile</th>
             <th class="tr">Status</th>
             <th class="tr">Last Active</th>
             <th class="tr">Sessions</th>
@@ -347,30 +347,20 @@ function deviceStatus(lastSeen){
   return{cls:'status-offline',label:'Offline'};
 }
 function platformLabel(p){if(!p)return'';if(/darwin|mac/i.test(p))return'macOS';if(/win/i.test(p))return'Windows';if(/linux/i.test(p))return'Linux';return p;}
-function modelInfo(m){
-  if(/opus/i.test(m))return{name:'Opus',col:'oklch(0.78 0.20 25)',bg:'oklch(0.68 0.22 25/0.12)',bd:'oklch(0.68 0.22 25/0.3)'};
-  if(/sonnet/i.test(m))return{name:'Sonnet',col:'oklch(0.80 0.16 295)',bg:'oklch(0.72 0.22 295/0.12)',bd:'oklch(0.72 0.22 295/0.3)'};
-  if(/haiku/i.test(m))return{name:'Haiku',col:'oklch(0.82 0.15 155)',bg:'oklch(0.78 0.17 155/0.12)',bd:'oklch(0.78 0.17 155/0.3)'};
-  const nm=String(m).replace(/^claude-/,'').replace(/-\d{6,}$/,'');
-  return{name:nm,col:'var(--muted-foreground)',bg:'var(--surface-2)',bd:'var(--border)'};
-}
-function modelsCell(models){
-  const real=(models||[]).filter(x=>(x.tokens||0)>0&&!/synthetic/i.test(x.model));
-  if(!real.length)return'<span style="font-size:12px;color:var(--muted-foreground)">—</span>';
-  const total=real.reduce((s,x)=>s+(x.tokens||0),0)||1;
-  const agg={};
-  for(const x of real){const i=modelInfo(x.model);(agg[i.name]??={info:i,tokens:0}).tokens+=x.tokens||0;}
-  const list=Object.values(agg).sort((a,b)=>b.tokens-a.tokens).slice(0,3);
-  return`<div style="display:flex;flex-wrap:wrap;gap:5px;max-width:260px">`+list.map(a=>{
-    const pct=Math.round(a.tokens/total*100);
-    return`<span class="model-chip" title="${esc(a.info.name)} · ${fmtTokens(a.tokens)} tokens" style="color:${a.info.col};background:${a.info.bg};border:1px solid ${a.info.bd}">${esc(a.info.name)} <span style="font-family:'JetBrains Mono',monospace;font-weight:500;opacity:.85">${pct}%</span></span>`;
-  }).join('')+`</div>`;
+function shortId(s){if(!s)return'';const t=String(s);return t.length>14?t.slice(0,8)+'…'+t.slice(-4):t;}
+function claudeProfileCell(u){
+  // Claude account/org captured from sync profile. Blank when not linked.
+  if(!u.claude_org_name&&!u.claude_org_uuid&&!u.claude_account_uuid)return'';
+  let h='';
+  if(u.claude_org_name)h+=`<div style="font-weight:500">${esc(u.claude_org_name)}</div>`;
+  if(u.claude_org_uuid)h+=`<div style="font-size:10px;color:var(--muted-foreground);font-family:'JetBrains Mono',monospace" title="Org UUID: ${esc(u.claude_org_uuid)}">org ${esc(shortId(u.claude_org_uuid))}</div>`;
+  if(u.claude_account_uuid)h+=`<div style="font-size:10px;color:var(--muted-foreground);font-family:'JetBrains Mono',monospace" title="Account UUID: ${esc(u.claude_account_uuid)}">acct ${esc(shortId(u.claude_account_uuid))}</div>`;
+  return h;
 }
 function accountCell(u){
   const chips=(u.teams||[]).map(t=>`<span class="team-chip" title="Team${t.role==='admin'?' · admin':''}">${esc(t.name)}</span>`).join(' ');
-  const org=u.claude_org_name?`<div style="font-size:11px;color:var(--muted-foreground);margin-top:3px">Claude org: ${esc(u.claude_org_name)}</div>`:'';
-  if(!chips&&!org)return'<span style="font-size:12px;color:var(--muted-foreground)">No team</span>';
-  return`<div>${chips||'<span style="font-size:12px;color:var(--muted-foreground)">No team</span>'}${org}</div>`;
+  if(!chips)return'<span style="font-size:12px;color:var(--muted-foreground)">No team</span>';
+  return`<div>${chips}</div>`;
 }
 
 let allUsers=[];
@@ -487,7 +477,7 @@ function filterUsers(q){
         </div>
       </td>
       <td>${accountCell(u)}</td>
-      <td>${modelsCell(u.models)}</td>
+      <td>${claudeProfileCell(u)}</td>
       <td class="tr"><span class="status-pill" style="justify-content:flex-end"><span class="status-dot ${st.cls}"></span>${st.label}</span></td>
       <td class="tr" title="${esc(fmtFull(u.last_seen))}" style="font-size:12px">${u.last_seen?fmtAgo(u.last_seen):'<span class="muted-cell">never</span>'}</td>
       <td class="num">${(u.session_count||0).toLocaleString()}</td>
