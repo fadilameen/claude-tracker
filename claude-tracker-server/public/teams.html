@@ -110,6 +110,9 @@ tbody tr:hover td{background:oklch(0.72 0.22 295/0.04)}
 .modal-backdrop{display:none;position:fixed;inset:0;z-index:100;background:oklch(0 0 0/0.6);backdrop-filter:blur(4px);align-items:center;justify-content:center;padding:16px}
 .modal-backdrop.open{display:flex}
 .modal{background:var(--gradient-surface);border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow-card);width:100%;max-width:560px;max-height:90vh;overflow-y:auto;padding:28px}
+/* Manage team — full-screen panel */
+#manage-modal{background:var(--background);backdrop-filter:none;padding:0;align-items:stretch;justify-content:stretch}
+#manage-modal .modal{max-width:100%;max-height:100%;height:100%;border-radius:0;border:none;box-shadow:none;background:var(--background);overflow-y:auto;padding:0}
 
 .form-label{font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.07em;color:var(--muted-foreground);display:block;margin-bottom:6px}
 .form-input{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px 12px;font-size:13px;color:var(--foreground);font-family:inherit;outline:none;transition:border-color .15s}
@@ -270,19 +273,23 @@ tbody tr:hover td{background:oklch(0.72 0.22 295/0.04)}
   </div>
 </div>
 
-<!-- Manage Team Modal -->
+<!-- Manage Team — Full Screen -->
 <div class="modal-backdrop" id="manage-modal">
   <div class="modal">
-    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:20px">
-      <div>
-        <h3 id="manage-title">Team</h3>
-        <p id="manage-sub" style="font-size:12px;color:var(--muted-foreground);margin-top:2px"></p>
+    <!-- Top bar -->
+    <div style="position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:12px;padding:0 24px;height:56px;border-bottom:1px solid var(--border);background:oklch(0.16 0.02 270/0.85);backdrop-filter:blur(16px)">
+      <button class="btn-ghost" onclick="closeManage()" style="display:flex;align-items:center;gap:6px;padding:6px 10px">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        Back
+      </button>
+      <div style="flex:1;min-width:0">
+        <div id="manage-title" style="font-family:'Space Grotesk',sans-serif;font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Team</div>
+        <div id="manage-sub" style="font-size:11px;color:var(--muted-foreground);margin-top:1px"></div>
       </div>
-      <div style="display:flex;gap:6px;flex-shrink:0">
-        <button class="btn-danger" id="manage-delete-btn" onclick="deleteTeam()">Delete</button>
-        <button class="btn-ghost" onclick="closeManage()">Close</button>
-      </div>
+      <button class="btn-danger" id="manage-delete-btn" onclick="deleteTeam()">Delete</button>
     </div>
+    <!-- Content -->
+    <div style="max-width:680px;margin:0 auto;padding:32px 24px">
 
     <!-- Rename -->
     <div id="manage-rename-section" style="margin-bottom:20px">
@@ -340,6 +347,7 @@ tbody tr:hover td{background:oklch(0.72 0.22 295/0.04)}
         <span id="limits-saved" class="success-msg" style="margin:0"></span>
       </div>
     </div>
+    </div><!-- /content -->
   </div>
 </div>
 
@@ -918,7 +926,7 @@ function renderLeaderboard(users, windowLabel, windowTotal){
 
 // Close modals on backdrop click
 document.getElementById('create-modal').addEventListener('click',function(e){if(e.target===this)closeCreateTeam();});
-document.getElementById('manage-modal').addEventListener('click',function(e){if(e.target===this)closeManage();});
+// manage-modal is full-screen — no click-outside-to-close
 document.getElementById('windows-modal').addEventListener('click',function(e){if(e.target===this)closeWindows();});
 
 init();
