@@ -87,6 +87,25 @@ router.get('/:id/devices', requireTeamMember, (req, res) => {
     WHERE d.is_active = 1
     ORDER BY d.last_seen IS NULL, d.last_seen DESC
   `).all(req.params.id);
+
+  // Recent (14d) per-model token breakdown per device, for cost monitoring
+  const modelRows = db.prepare(`
+    SELECT ur.device_id, ur.model, SUM(ur.total_tokens) AS tokens
+    FROM usage_reports ur
+    JOIN devices d ON ur.device_id = d.id
+    JOIN team_members tm ON tm.user_id = d.user_id AND tm.team_id = ?
+    WHERE d.is_active = 1 AND ur.date >= date('now', '-14 days')
+    GROUP BY ur.device_id, ur.model
+  `).all(req.params.id);
+  const byDevice = {};
+  for (const r of modelRows) {
+    if (!byDevice[r.device_id]) byDevice[r.device_id] = [];
+    byDevice[r.device_id].push({ model: r.model, tokens: r.tokens || 0 });
+  }
+  for (const d of rows) {
+    d.models = (byDevice[d.id] || []).sort((a, b) => b.tokens - a.tokens);
+  }
+
   res.json({ team, devices: rows });
 });
 
