@@ -1690,11 +1690,13 @@ function tlModelInfo(m){
   return{name:nm,col:'var(--muted-foreground)',bg:'var(--surface-2)',bd:'var(--border)'};
 }
 function tlModelsCell(models){
-  if(!models||!models.length)return'<span style="font-size:12px;color:var(--muted-foreground)">—</span>';
-  const total=models.reduce((s,x)=>s+(x.tokens||0),0)||1;
+  // drop synthetic + zero-token rows — not real billable usage
+  const real=(models||[]).filter(x=>(x.tokens||0)>0&&!/synthetic/i.test(x.model));
+  if(!real.length)return'<span style="font-size:12px;color:var(--muted-foreground)">—</span>';
+  const total=real.reduce((s,x)=>s+(x.tokens||0),0)||1;
   // collapse duplicate display names (e.g. dated opus variants) into tiers
   const agg={};
-  for(const x of models){const i=tlModelInfo(x.model);(agg[i.name]??={info:i,tokens:0}).tokens+=x.tokens||0;}
+  for(const x of real){const i=tlModelInfo(x.model);(agg[i.name]??={info:i,tokens:0}).tokens+=x.tokens||0;}
   const list=Object.values(agg).sort((a,b)=>b.tokens-a.tokens).slice(0,3);
   return`<div style="display:flex;flex-wrap:wrap;gap:5px;max-width:260px">`+list.map(a=>{
     const pct=Math.round(a.tokens/total*100);
