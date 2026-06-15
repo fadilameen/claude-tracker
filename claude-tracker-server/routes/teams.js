@@ -137,6 +137,26 @@ router.get('/:id/devices', requireTeamMember, (req, res) => {
   res.json({ team, devices: rows });
 });
 
+// GET /api/teams/:id/hourly — today's per-user token usage by hour (for usage-over-time chart)
+router.get('/:id/hourly', requireTeamMember, (req, res) => {
+  const db = getDb();
+  const team = db.prepare('SELECT id, name FROM teams WHERE id = ?').get(req.params.id);
+  if (!team) return res.status(404).json({ error: 'Not found' });
+  const rows = db.prepare(`
+    SELECT d.user_id, u.name, u.email, u.avatar, hr.hour_slot,
+      SUM(hr.total_tokens) AS tokens
+    FROM hourly_reports hr
+    JOIN devices d ON hr.device_id = d.id
+    JOIN users u ON d.user_id = u.id
+    JOIN team_members tm ON tm.user_id = u.id AND tm.team_id = ?
+    WHERE d.is_active = 1 AND hr.hour_slot >= date('now') || ' 00:00'
+    GROUP BY d.user_id, hr.hour_slot
+    ORDER BY hr.hour_slot
+  `).all(req.params.id);
+  const day = db.prepare("SELECT date('now') AS d").get().d;
+  res.json({ team, day, rows });
+});
+
 // PUT /api/teams/:id — rename team
 router.put('/:id', requireTeamMember, (req, res) => {
   const { name, claude_org_uuid } = req.body;

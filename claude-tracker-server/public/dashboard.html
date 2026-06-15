@@ -583,6 +583,19 @@ tbody tr:hover td{background:oklch(0.72 0.22 295/0.04)}
     </div>
     <!-- ── end Team Account Limits ── -->
 
+    <!-- ── Usage Over Time (today) ── -->
+    <section class="glass-card section-card" id="tl-usage-time-section" style="display:none">
+      <header>
+        <div>
+          <h3>Usage Over Time — Today</h3>
+          <p id="tl-usage-time-sub">Per-member token usage by hour (UTC)</p>
+        </div>
+      </header>
+      <div id="tl-usage-time-empty" style="display:none;color:var(--muted-foreground);font-size:13px;text-align:center;padding:32px">No usage recorded yet today.</div>
+      <div class="chart-h64"><canvas id="chart-tl-usage-time"></canvas></div>
+    </section>
+    <!-- ── end Usage Over Time ── -->
+
     <!-- ── Member Device Activity ── -->
     <section class="glass-card section-card" id="tl-devices-section" style="display:none">
       <header>
@@ -1632,6 +1645,58 @@ function tlDevAvatar(u){
   return`<div style="${base};background:${bg}">${initial}</div>`;
 }
 
+let tlUsageTimeChart=null;
+const TL_SERIES_COLORS=['#a78bfa','#34d399','#60a5fa','#fbbf24','#f87171','#38bdf8','#e879f9','#a3e635','#fb923c','#22d3ee','#c084fc','#4ade80'];
+async function renderTLUsageTime(){
+  if(!tlCurrentTeamId)return;
+  const sec=document.getElementById('tl-usage-time-section');
+  const empty=document.getElementById('tl-usage-time-empty');
+  try{
+    const r=await fetch('/api/teams/'+tlCurrentTeamId+'/hourly');
+    if(!r.ok){sec.style.display='none';return;}
+    const data=await r.json();
+    sec.style.display='';
+    const rows=data.rows||[];
+    if(!rows.length){
+      empty.style.display='';
+      document.getElementById('chart-tl-usage-time').style.display='none';
+      if(tlUsageTimeChart){tlUsageTimeChart.destroy();tlUsageTimeChart=null;}
+      return;
+    }
+    empty.style.display='none';
+    document.getElementById('chart-tl-usage-time').style.display='';
+    // x-axis: hours 00:00..23:00 of today; one dataset per user (tokens that hour)
+    const hours=Array.from({length:24},(_,h)=>String(h).padStart(2,'0')+':00');
+    const usersById={};
+    for(const row of rows){
+      const hh=String(row.hour_slot).slice(11,13); // 'YYYY-MM-DD HH:00' → HH
+      const idx=parseInt(hh,10);
+      if(isNaN(idx))continue;
+      if(!usersById[row.user_id])usersById[row.user_id]={name:row.name||row.email||('User '+row.user_id),data:new Array(24).fill(0)};
+      usersById[row.user_id].data[idx]+=row.tokens||0;
+    }
+    const users=Object.values(usersById).sort((a,b)=>b.data.reduce((s,x)=>s+x,0)-a.data.reduce((s,x)=>s+x,0));
+    const datasets=users.map((u,i)=>{
+      const c=TL_SERIES_COLORS[i%TL_SERIES_COLORS.length];
+      return{label:u.name,data:u.data,borderColor:c,backgroundColor:c+'22',borderWidth:2,pointRadius:0,pointHoverRadius:4,tension:0.3,fill:false,spanGaps:true};
+    });
+    const ctx=document.getElementById('chart-tl-usage-time').getContext('2d');
+    if(tlUsageTimeChart)tlUsageTimeChart.destroy();
+    tlUsageTimeChart=new Chart(ctx,{
+      type:'line',
+      data:{labels:hours,datasets},
+      options:{responsive:true,maintainAspectRatio:false,resizeDelay:100,interaction:{mode:'index',intersect:false},
+        plugins:{
+          legend:{labels:{color:CH.muted,usePointStyle:true,boxWidth:8,boxHeight:8,font:{size:11}},iconType:'circle'},
+          tooltip:{...tooltipCfg,callbacks:{label:c=>' '+c.dataset.label+': '+fmt(c.parsed.y)+' tokens'}}
+        },
+        scales:{x:{ticks:{color:CH.muted,font:{size:10},maxRotation:0,autoSkip:true,maxTicksLimit:12},grid:{color:CH.border}},
+          y:{ticks:{color:CH.muted,callback:v=>fmt(v)},grid:{color:CH.border}}}
+      }
+    });
+  }catch(_){sec.style.display='none';}
+}
+
 async function renderTLDevices(){
   if(!tlCurrentTeamId)return;
   const sec=document.getElementById('tl-devices-section');
@@ -1688,6 +1753,7 @@ async function renderTLDevices(){
 async function fetchAndRenderTL(bypass){
   if(!tlCurrentTeamId)return;
   renderTLDevices();
+  renderTLUsageTime();
   try{
     const rlUrl='/api/usage/rate-limits'+(bypass?'?bypass=1':'');
     const [rlRes,teamRes]=await Promise.all([fetch(rlUrl),fetch('/api/teams/'+tlCurrentTeamId+'/limits-usage')]);
