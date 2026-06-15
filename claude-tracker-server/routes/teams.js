@@ -287,8 +287,8 @@ router.post('/:id/sync', requireTeamMember, (req, res) => {
   res.json({ ok: true, queued: devices.length });
 });
 
-// POST /api/teams/:id/notify — any team member sends desktop notification to all team devices
-router.post('/:id/notify', requireTeamMember, (req, res) => {
+// POST /api/teams/:id/notify — team admin sends desktop notification to all team devices
+router.post('/:id/notify', requireTeamAdmin, (req, res) => {
   const { title, body } = req.body;
   if (!title || !body) return res.status(400).json({ error: 'title and body required' });
 

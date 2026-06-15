@@ -97,6 +97,21 @@ tbody tr:hover td{background:oklch(0.72 0.22 295/0.04)}
 
 .range-btn{padding:5px 12px;border-radius:8px;font-size:12px;font-weight:500;border:1px solid var(--border);background:var(--surface);color:var(--muted-foreground);cursor:pointer;font-family:inherit;transition:all .15s}
 .range-btn:hover{color:var(--foreground);border-color:oklch(0.72 0.22 295/0.4)}
+
+input[type=checkbox]{accent-color:var(--primary);width:15px;height:15px;cursor:pointer;flex-shrink:0}
+.action-bar{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);opacity:0;pointer-events:none;transition:all .2s;background:oklch(0.22 0.03 270);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow-card),0 8px 32px oklch(0 0 0/0.5);padding:10px 16px;display:flex;align-items:center;gap:12px;z-index:100;white-space:nowrap}
+.action-bar.visible{opacity:1;pointer-events:auto;transform:translateX(-50%) translateY(0)}
+.modal-overlay{display:none;position:fixed;inset:0;background:oklch(0 0 0/0.6);z-index:1000;align-items:center;justify-content:center}
+.modal-box{background:oklch(0.20 0.025 270);border:1px solid var(--border);border-radius:calc(var(--radius)+4px);box-shadow:var(--shadow-card);padding:20px;width:100%;max-width:420px;margin:0 16px}
+.modal-box h4{font-family:'Space Grotesk',sans-serif;font-size:16px;font-weight:600;margin-bottom:4px}
+.form-input{width:100%;background:oklch(0.235 0.03 270);border:1px solid var(--border);border-radius:8px;padding:9px 12px;font-size:14px;color:var(--foreground);font-family:inherit;outline:none;box-sizing:border-box;transition:border-color .15s}
+.form-input:focus{border-color:oklch(0.72 0.22 295/0.6)}
+.form-input::placeholder{color:oklch(0.68 0.03 270/0.6)}
+.btn{padding:7px 14px;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;font-family:inherit;transition:all .15s;border:none}
+.btn-primary{background:linear-gradient(135deg,oklch(0.72 0.22 295),oklch(0.78 0.16 200));color:oklch(0.13 0.02 270)}
+.btn-primary:hover{opacity:.9}
+.btn-ghost{background:none;border:1px solid var(--border);color:var(--muted-foreground)}
+.btn-ghost:hover{color:var(--foreground);border-color:oklch(0.72 0.22 295/0.4)}
 </style>
 </head>
 <body>
@@ -189,6 +204,7 @@ tbody tr:hover td{background:oklch(0.72 0.22 295/0.04)}
       <div style="overflow-x:auto">
         <table style="min-width:640px">
           <thead><tr>
+            <th style="width:36px"><input type="checkbox" id="select-all" onchange="toggleAll(this.checked)" title="Select all"></th>
             <th>User</th>
             <th class="tr">Role</th>
             <th class="tr">Devices</th>
@@ -204,6 +220,36 @@ tbody tr:hover td{background:oklch(0.72 0.22 295/0.04)}
 </main>
 </div>
 
+<!-- Floating action bar (appears when users selected) -->
+<div class="action-bar" id="action-bar">
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--primary)"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+  <span id="sel-count" style="font-size:13px;font-weight:500;color:var(--foreground)"></span>
+  <button class="btn btn-ghost" style="font-size:12px;padding:5px 10px" onclick="clearSelection()">Clear</button>
+  <button class="btn btn-primary" style="display:flex;align-items:center;gap:6px" onclick="openNotifModal()">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+    Send Notification
+  </button>
+</div>
+
+<!-- Notification modal -->
+<div class="modal-overlay" id="notif-modal" onclick="if(event.target===this)closeNotifModal()">
+  <div class="modal-box">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:14px">
+      <div>
+        <h4>Send Notification</h4>
+        <p id="notif-modal-sub" style="font-size:12px;color:var(--muted-foreground);margin-top:3px"></p>
+      </div>
+      <button onclick="closeNotifModal()" style="background:none;border:none;color:var(--muted-foreground);font-size:20px;cursor:pointer;line-height:1;padding:2px 6px">×</button>
+    </div>
+    <input class="form-input" id="notif-title" placeholder="Title" maxlength="80" style="margin-bottom:10px">
+    <textarea class="form-input" id="notif-body" placeholder="Message" maxlength="300" rows="3" style="resize:vertical;margin-bottom:14px"></textarea>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+      <span id="notif-status" style="font-size:12px;color:var(--muted-foreground)"></span>
+      <button class="btn btn-primary" id="notif-send-btn" onclick="sendAdminNotif()">Send</button>
+    </div>
+  </div>
+</div>
+
 <script>
 function esc(s){const d=document.createElement('div');d.textContent=String(s==null?'':s);return d.innerHTML}
 function userAvatar(u,size){
@@ -217,6 +263,62 @@ function userAvatar(u,size){
 function fmtDate(s){if(!s)return'—';return new Date(s).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'});}
 
 let allUsers=[];
+const selectedIds=new Set();
+
+function updateActionBar(){
+  const n=selectedIds.size;
+  const bar=document.getElementById('action-bar');
+  document.getElementById('sel-count').textContent=n+' user'+(n!==1?'s':'')+' selected';
+  bar.classList.toggle('visible',n>0);
+  const allCb=document.getElementById('select-all');
+  if(allCb){const shown=document.querySelectorAll('.user-cb');allCb.checked=shown.length>0&&[...shown].every(c=>c.checked);allCb.indeterminate=shown.length>0&&[...shown].some(c=>c.checked)&&!allCb.checked;}
+}
+
+function toggleUser(id,checked){
+  if(checked)selectedIds.add(id);else selectedIds.delete(id);
+  updateActionBar();
+}
+
+function toggleAll(checked){
+  document.querySelectorAll('.user-cb').forEach(cb=>{cb.checked=checked;const id=parseInt(cb.dataset.id,10);if(checked)selectedIds.add(id);else selectedIds.delete(id);});
+  updateActionBar();
+}
+
+function clearSelection(){
+  selectedIds.clear();
+  document.querySelectorAll('.user-cb').forEach(cb=>{cb.checked=false;});
+  const allCb=document.getElementById('select-all');if(allCb){allCb.checked=false;allCb.indeterminate=false;}
+  updateActionBar();
+}
+
+function openNotifModal(){
+  if(!selectedIds.size)return;
+  const n=selectedIds.size;
+  document.getElementById('notif-modal-sub').textContent='To '+n+' selected user'+(n!==1?'s':'')+' (active devices only)';
+  document.getElementById('notif-title').value='';
+  document.getElementById('notif-body').value='';
+  document.getElementById('notif-status').textContent='';
+  document.getElementById('notif-modal').style.display='flex';
+  document.getElementById('notif-title').focus();
+}
+
+function closeNotifModal(){document.getElementById('notif-modal').style.display='none';}
+
+async function sendAdminNotif(){
+  const title=(document.getElementById('notif-title').value||'').trim();
+  const body=(document.getElementById('notif-body').value||'').trim();
+  const st=document.getElementById('notif-status');
+  const btn=document.getElementById('notif-send-btn');
+  if(!title||!body){st.textContent='Title and message required.';st.style.color='oklch(0.68 0.22 25)';return;}
+  btn.disabled=true;st.textContent='Sending…';st.style.color='var(--muted-foreground)';
+  try{
+    const r=await fetch('/api/admin/notify-users',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_ids:[...selectedIds],title,body})});
+    const j=await r.json();
+    if(!r.ok){st.textContent=j.error||'Failed.';st.style.color='oklch(0.68 0.22 25)';}
+    else{st.textContent='Sent to '+j.sent+' device'+(j.sent!==1?'s':'')+'.';st.style.color='oklch(0.78 0.17 155)';setTimeout(closeNotifModal,1500);}
+  }catch(_){st.textContent='Network error.';st.style.color='oklch(0.68 0.22 25)';}
+  finally{btn.disabled=false;}
+}
 
 async function loadUser(){
   try{
@@ -249,6 +351,7 @@ function filterUsers(q){
   const lq=q.toLowerCase();
   const shown=allUsers.filter(u=>!lq||(u.name||'').toLowerCase().includes(lq)||(u.email||'').toLowerCase().includes(lq));
   document.getElementById('users-body').innerHTML=shown.map(u=>`<tr>
+    <td style="width:36px"><input type="checkbox" class="user-cb" data-id="${u.id}" ${selectedIds.has(u.id)?'checked':''} onchange="toggleUser(${u.id},this.checked)"></td>
     <td>
       <div style="display:flex;align-items:center;gap:10px">
         ${userAvatar(u,32)}
@@ -265,6 +368,7 @@ function filterUsers(q){
     <td class="num">${u.team_count||0}</td>
     <td class="muted-cell" style="text-align:right;font-size:12px">${fmtDate(u.created_at)}</td>
   </tr>`).join('');
+  updateActionBar();
 }
 
 loadUser();loadUsers();
