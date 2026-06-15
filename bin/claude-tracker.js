@@ -20,7 +20,7 @@ const { execSync } = require('child_process');
 const command = process.argv[2];
 
 async function runSync() {
-  const { scanFull, mapSession } = require('../lib/scanner');
+  const { buildReportData } = require('../lib/scanner');
   const { report } = require('../lib/reporter');
   const { fetchRateLimits, fetchProfile } = require('../lib/rate-limits');
   const { getConfig, CONFIG_DIR } = require('../lib/config');
@@ -32,57 +32,8 @@ async function runSync() {
   }
 
   console.log('Scanning Claude usage logs...');
-  const data = scanFull();
-  const dailyUsage = data.daily_by_model.map(function(r) {
-    return {
-      date: r.day,
-      model: r.model,
-      input_tokens: r.input,
-      output_tokens: r.output,
-      cache_creation_tokens: r.cache_creation || 0,
-      cache_creation_1h_tokens: r.cache_creation_1h || 0,
-      cache_read_tokens: r.cache_read,
-      total_tokens: r.input + r.output + r.cache_creation + (r.cache_creation_1h || 0) + r.cache_read,
-      api_calls: r.turns,
-    };
-  });
-  const hourlyUsage = data.hourly_by_model.map(function(r) {
-    return {
-      hour_slot: r.day + ' ' + String(r.hour).padStart(2, '0') + ':00',
-      model: r.model,
-      input_tokens: r.input || 0,
-      output_tokens: r.output || 0,
-      cache_creation_tokens: r.cache_creation || 0,
-      cache_creation_1h_tokens: r.cache_creation_1h || 0,
-      cache_read_tokens: r.cache_read || 0,
-      total_tokens: (r.input || 0) + (r.output || 0) + (r.cache_creation || 0) + (r.cache_creation_1h || 0) + (r.cache_read || 0),
-      api_calls: r.turns || 0,
-    };
-  });
-  var sessionWindows = [];
-  var wins = data.session_windows || [];
-  for (var wi = 0; wi < wins.length; wi++) {
-    var w = wins[wi];
-    Object.keys(w.by_model).forEach(function(model) {
-      var bm = w.by_model[model];
-      sessionWindows.push({
-        window_start: w.window_start,
-        window_end: w.window_end,
-        model: model,
-        input_tokens: bm.input || 0,
-        output_tokens: bm.output || 0,
-        cache_creation_tokens: bm.cache_creation || 0,
-        cache_creation_1h_tokens: bm.cache_creation_1h || 0,
-        cache_read_tokens: bm.cache_read || 0,
-        total_tokens: (bm.input || 0) + (bm.output || 0) + (bm.cache_creation || 0) + (bm.cache_creation_1h || 0) + (bm.cache_read || 0),
-        api_calls: bm.turns || 0,
-      });
-    });
-  }
-  console.log('Found ' + dailyUsage.length + ' daily-model rows, ' + hourlyUsage.length + ' hourly rows, ' + wins.length + ' session windows.');
-
-  const sessions = (data.sessions_all || []).map(mapSession);
-  console.log('Found ' + sessions.length + ' sessions.');
+  const { dailyUsage, hourlyUsage, sessionWindows, sessions } = buildReportData();
+  console.log('Found ' + dailyUsage.length + ' daily rows, ' + hourlyUsage.length + ' hourly rows, ' + sessions.length + ' sessions.');
 
   const [rateLimits, profile] = await Promise.all([fetchRateLimits(), fetchProfile()]);
   if (rateLimits) {
@@ -91,18 +42,19 @@ async function runSync() {
     console.log('Rate limits: skipped (token expired or unavailable).');
   }
   if (profile) {
-    console.log('Profile: ' + profile.name + ' <' + profile.email + '> org=' + profile.org_uuid);
+    console.log('Profile: ' + profile.name + ' <' + profile.email + '> org=' + profile.org_name);
   }
 
-  if (dailyUsage.length === 0) {
-    console.log('No usage data found.');
-  } else {
-    console.log('Sending report to server...');
+  // Always send report — even with no usage data, profile and rate limits must reach server
+  console.log('Sending report to server...');
+  try {
     await report(dailyUsage, hourlyUsage, sessionWindows, rateLimits, sessions, profile);
     console.log('Report sent successfully.');
+  } catch (err) {
+    console.error('Report failed: ' + err.message);
+    process.exit(1);
   }
 
-  // Record last sync time
   const lastSync = { time: new Date().toISOString(), rows: dailyUsage.length };
   fs.writeFileSync(path.join(CONFIG_DIR, 'last-sync.json'), JSON.stringify(lastSync, null, 2));
 }
@@ -114,17 +66,35 @@ async function runStatus() {
     return;
   }
   const config = getConfig();
+  const pkg = require('../package.json');
+  console.log('\nClaude Tracker v' + pkg.version);
   console.log('\nConfig:');
-  console.log(`  Server:   ${config.server_url}`);
-  console.log(`  Device:   ${config.device_name}`);
-  console.log(`  Interval: ${config.sync_interval_minutes} min`);
+  console.log('  Server:   ' + config.server_url);
+  console.log('  Device:   ' + config.device_name);
+  console.log('  Interval: ' + config.sync_interval_minutes + ' min');
 
   const lastSyncFile = path.join(CONFIG_DIR, 'last-sync.json');
   if (fs.existsSync(lastSyncFile)) {
     const last = JSON.parse(fs.readFileSync(lastSyncFile, 'utf8'));
-    console.log(`\nLast sync: ${last.time} (${last.rows} rows)`);
+    const ago = Math.round((Date.now() - new Date(last.time).getTime()) / 60000);
+    console.log('\nLast sync: ' + last.time + ' (' + ago + 'min ago, ' + last.rows + ' rows)');
   } else {
     console.log('\nLast sync: never');
+  }
+
+  const profileCachePath = path.join(os.homedir(), '.claude', 'claude-tracker-profile.json');
+  if (fs.existsSync(profileCachePath)) {
+    try {
+      const p = JSON.parse(fs.readFileSync(profileCachePath, 'utf8'));
+      const ageH = p._cached_at ? Math.round((Date.now() - p._cached_at) / 3600000) : '?';
+      console.log('\nProfile (cached ' + ageH + 'h ago):');
+      console.log('  Name:  ' + (p.name || '?'));
+      console.log('  Email: ' + (p.email || '?'));
+      console.log('  Org:   ' + (p.org_name || '?'));
+      console.log('  Plan:  ' + (p.subscription_type || '?'));
+    } catch (_) {}
+  } else {
+    console.log('\nProfile: not cached yet (run sync first)');
   }
   console.log();
 }

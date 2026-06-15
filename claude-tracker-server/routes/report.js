@@ -45,7 +45,7 @@ function getStmts(db) {
         (@device_id, @session_id, @project, @branch, @model, @first, @last, @duration_min, @turns, @input_tokens, @output_tokens, @cache_creation_tokens, @cache_creation_1h_tokens, @cache_read_tokens)
     `),
     updateDevice: db.prepare(
-      'UPDATE devices SET last_seen = CURRENT_TIMESTAMP, hostname = ?, platform = ? WHERE id = ?'
+      'UPDATE devices SET last_seen = CURRENT_TIMESTAMP, hostname = ?, platform = ?, client_version = ? WHERE id = ?'
     ),
   };
   return stmts;
@@ -54,7 +54,7 @@ function getStmts(db) {
 router.post('/', requireDeviceAuth, (req, res) => {
   const db = getDb();
   const device = req.device;
-  const { daily_usage, hourly_usage, session_windows, sessions, rate_limits, hostname, platform, profile } = req.body;
+  const { daily_usage, hourly_usage, session_windows, sessions, rate_limits, hostname, platform, profile, client_version } = req.body;
 
   if (!Array.isArray(daily_usage)) {
     return res.status(400).json({ error: 'daily_usage must be an array' });
@@ -63,21 +63,23 @@ router.post('/', requireDeviceAuth, (req, res) => {
   const { deleteDaily, deleteHourly, deleteWindows, deleteSessions, upsertRateLimits, insertDaily, insertHourly, insertWindow, insertSession, updateDevice } = getStmts(db);
 
   const runAll = db.transaction((daily, hourly, windows, sess, rl) => {
-    updateDevice.run(hostname || device.hostname, platform || device.platform, device.id);
-    deleteDaily.run(device.id);
-    for (const row of daily) {
-      insertDaily.run({
-        device_id: device.id,
-        date: row.date,
-        model: row.model,
-        input_tokens: row.input_tokens || 0,
-        output_tokens: row.output_tokens || 0,
-        cache_creation_tokens: row.cache_creation_tokens || 0,
-        cache_creation_1h_tokens: row.cache_creation_1h_tokens || 0,
-        cache_read_tokens: row.cache_read_tokens || 0,
-        total_tokens: row.total_tokens || 0,
-        api_calls: row.api_calls || 0,
-      });
+    updateDevice.run(hostname || device.hostname, platform || device.platform, client_version || null, device.id);
+    if (Array.isArray(daily) && daily.length) {
+      deleteDaily.run(device.id);
+      for (const row of daily) {
+        insertDaily.run({
+          device_id: device.id,
+          date: row.date,
+          model: row.model,
+          input_tokens: row.input_tokens || 0,
+          output_tokens: row.output_tokens || 0,
+          cache_creation_tokens: row.cache_creation_tokens || 0,
+          cache_creation_1h_tokens: row.cache_creation_1h_tokens || 0,
+          cache_read_tokens: row.cache_read_tokens || 0,
+          total_tokens: row.total_tokens || 0,
+          api_calls: row.api_calls || 0,
+        });
+      }
     }
     if (Array.isArray(hourly) && hourly.length) {
       deleteHourly.run(device.id);
