@@ -19,9 +19,8 @@ if (configExists()) {
 // Not configured yet.
 if (process.env.npm_config_global === 'false') process.exit(0);
 
-// npm 10 always pipes lifecycle script stdio, so process.stdout.isTTY is false
-// even in a real terminal. Open /dev/tty directly to bypass npm's pipe and
-// spawn setup connected to the actual terminal (same technique git/sudo use).
+// npm 10 always pipes lifecycle script stdio — open /dev/tty directly to bypass
+// the pipe and spawn setup with the real terminal as its stdio.
 if (process.platform !== 'win32') {
   const fs = require('fs');
   let ttyFd;
@@ -29,8 +28,9 @@ if (process.platform !== 'win32') {
   if (ttyFd !== undefined) {
     const { spawnSync } = require('child_process');
     const binPath = require.resolve('../bin/claude-tracker.js');
+    // stdin is /dev/null (setup needs no input), stdout+stderr go to tty
     const result = spawnSync(process.execPath, [binPath, 'setup'], {
-      stdio: [ttyFd, ttyFd, ttyFd]
+      stdio: ['ignore', ttyFd, ttyFd]
     });
     try { fs.closeSync(ttyFd); } catch (_) {}
     process.exit(result.status || 0);
