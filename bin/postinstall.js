@@ -1,21 +1,11 @@
 #!/usr/bin/env node
 'use strict';
 
-const path = require('path');
-
-// Only run during a direct global install or when developing inside this package.
-// npm sets npm_config_global=true for -g installs.
-// INIT_CWD is the directory npm was invoked from — equals pkgDir when someone runs
-// `npm install` inside this repo directly (development).
-const pkgDir = path.resolve(__dirname, '..');
-const isGlobal = process.env.npm_config_global === 'true';
-const isDirect = process.env.INIT_CWD && path.resolve(process.env.INIT_CWD) === pkgDir;
-if (!isGlobal && !isDirect) process.exit(0);
-
 const { configExists, getConfig } = require('../lib/config');
 
 if (configExists()) {
-  // Already set up — silently refresh cron/daemon so paths stay current after npm update
+  // Already configured — refresh cron/daemon so node path stays current after npm update.
+  // Safe to run in any context (global install, npm update, etc.)
   try {
     const config = getConfig();
     const { reinstallCron } = require('../lib/setup');
@@ -27,7 +17,16 @@ if (configExists()) {
   process.exit(0);
 }
 
-// First install — run setup immediately
+// Not configured yet.
+// Skip interactive setup when installed as a transitive dependency (no TTY)
+// or when npm_config_global is explicitly false (local dep install).
+if (process.env.npm_config_global === 'false') process.exit(0);
+if (!process.stdout.isTTY) {
+  process.stdout.write('\nclaude-team-tracker installed. Run: claude-team-tracker setup\n\n');
+  process.exit(0);
+}
+
+// First install in a real terminal — launch setup
 require('../lib/setup').setup().catch(err => {
   process.stderr.write('Setup failed: ' + err.message + '\n');
   process.exit(1);
