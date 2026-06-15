@@ -328,12 +328,19 @@ function renderTeamDetail(team){
       <h2 style="font-size:22px;font-weight:700">${esc(team.name)}</h2>
       <p style="font-size:13px;color:var(--muted-foreground);margin-top:3px">${team.members.length} member${team.members.length===1?'':'s'}</p>
       ${team.claude_account_name||team.claude_account_email?`
-      <div style="display:inline-flex;align-items:center;gap:10px;margin-top:12px;padding:8px 14px;border:1px solid oklch(0.78 0.16 200/0.3);background:oklch(0.78 0.16 200/0.08);border-radius:10px">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="oklch(0.82 0.13 200)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+      <div style="display:flex;flex-wrap:wrap;column-gap:36px;row-gap:10px;margin-top:18px">
         <div>
-          <div style="font-size:12px;font-weight:600;color:oklch(0.86 0.10 200)">Linked Claude account: ${esc(team.claude_account_name||'—')}</div>
-          ${team.claude_account_email?`<div style="font-size:11px;color:var(--muted-foreground)">${esc(team.claude_account_email)}${team.claude_org_name?' · '+esc(team.claude_org_name):''}</div>`:''}
+          <div style="font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted-foreground);margin-bottom:2px">Claude Account</div>
+          <div style="font-size:14px;font-weight:600">${esc(team.claude_account_name||'—')}</div>
         </div>
+        ${team.claude_account_email?`<div>
+          <div style="font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted-foreground);margin-bottom:2px">Email</div>
+          <div style="font-size:14px;font-weight:500">${esc(team.claude_account_email)}</div>
+        </div>`:''}
+        ${team.claude_org_name?`<div>
+          <div style="font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted-foreground);margin-bottom:2px">Organization</div>
+          <div style="font-size:14px;font-weight:500">${esc(team.claude_org_name)}</div>
+        </div>`:''}
       </div>`:''}
     </div>
 
