@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Team Management — Claude Tracker</title>
+<link rel="icon" type="image/png" href="/assets/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --background:oklch(0.16 0.02 270);
+  --foreground:oklch(0.96 0.01 260);
+  --surface:oklch(0.20 0.025 270);
+  --surface-2:oklch(0.235 0.03 270);
+  --muted-foreground:oklch(0.68 0.03 270);
+  --primary:oklch(0.72 0.22 295);
+  --accent:oklch(0.78 0.16 200);
+  --success:oklch(0.78 0.17 155);
+  --destructive:oklch(0.68 0.22 25);
+  --border:oklch(0.30 0.03 270);
+  --gradient-primary:linear-gradient(135deg,oklch(0.72 0.22 295),oklch(0.78 0.16 200));
+  --gradient-surface:linear-gradient(180deg,oklch(0.22 0.03 270),oklch(0.18 0.025 270));
+  --shadow-card:0 1px 0 0 oklch(1 0 0/0.05) inset,0 8px 24px -12px oklch(0 0 0/0.6);
+  --radius:0.75rem;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{height:100%}
+body{background:var(--background);color:var(--foreground);font-family:'Inter',sans-serif;font-size:14px;line-height:1.5;min-height:100vh;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4{font-family:'Space Grotesk',sans-serif;letter-spacing:-0.02em}
+*{scrollbar-width:thin;scrollbar-color:oklch(0.32 0.03 270) transparent}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-thumb{background:oklch(0.32 0.03 270);border-radius:6px}
+
+.app{display:flex;min-height:100vh}
+.sidebar{display:none;width:240px;flex-shrink:0;flex-direction:column;border-right:1px solid var(--border);background:oklch(0.20 0.025 270/0.6);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);position:sticky;top:0;height:100vh;overflow-y:auto}
+@media(min-width:768px){.sidebar{display:flex}}
+.sb-logo{display:flex;align-items:center;gap:10px;padding:20px}
+.sb-logo-mark{width:36px;height:36px;border-radius:12px;flex-shrink:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.sb-logo-text{display:flex;flex-direction:column;line-height:1.2}
+.sb-logo-name{font-family:'Space Grotesk',sans-serif;font-size:15px;font-weight:700}
+.sb-logo-sub{font-size:11px;color:var(--muted-foreground)}
+.sb-nav{flex:1;padding:8px 12px;display:flex;flex-direction:column;gap:2px}
+.sb-link{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:10px;font-size:14px;color:var(--muted-foreground);text-decoration:none;transition:all .15s}
+.sb-link:hover{color:var(--foreground);background:var(--surface-2)}
+.sb-link.active{background:oklch(0.72 0.22 295/0.15);color:var(--foreground);box-shadow:inset 0 0 0 1px oklch(0.72 0.22 295/0.35)}
+.sb-link.active svg{color:var(--primary)}
+.sb-user{padding:12px;border-top:1px solid var(--border)}
+.sb-user-inner{display:flex;align-items:center;gap:10px;padding:8px;border-radius:10px;cursor:default;transition:background .15s}
+.sb-user-inner:hover{background:var(--surface-2)}
+.sb-avatar{width:36px;height:36px;border-radius:50%;flex-shrink:0;background:var(--gradient-primary);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:oklch(0.13 0.02 270);overflow:hidden}
+.sb-user-info{flex:1;min-width:0}
+.sb-user-name{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sb-user-email{font-size:11px;color:var(--muted-foreground);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.main-header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--border);background:oklch(0.16 0.02 270/0.70);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);padding:0 16px;height:56px}
+@media(min-width:768px){.main-header{padding:0 32px}}
+.header-logo-mobile{display:flex;width:32px;height:32px;border-radius:8px;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden}
+@media(min-width:768px){.header-logo-mobile{display:none}}
+.header-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+.mobile-nav{display:flex;gap:4px;padding:8px 12px;border-bottom:1px solid var(--border);background:oklch(0.20 0.025 270/0.4);overflow-x:auto}
+@media(min-width:768px){.mobile-nav{display:none}}
+.mobile-nav-link{display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:8px;font-size:12px;white-space:nowrap;text-decoration:none;color:var(--muted-foreground);transition:all .15s}
+.mobile-nav-link.active{background:oklch(0.72 0.22 295/0.15);color:var(--foreground)}
+
+.content{padding:24px 16px;max-width:1000px;margin:0 auto;width:100%}
+@media(min-width:768px){.content{padding:24px 32px}}
+
+.glass-card{background:var(--gradient-surface);border:1px solid var(--border);border-radius:calc(var(--radius) + 4px);box-shadow:var(--shadow-card)}
+
+.btn-primary{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:10px;background:var(--gradient-primary);border:none;color:oklch(0.13 0.02 270);font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;transition:opacity .15s}
+.btn-primary:hover{opacity:.9}
+.btn-ghost{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:8px;background:transparent;border:1px solid var(--border);color:var(--muted-foreground);font-size:12px;font-weight:500;font-family:inherit;cursor:pointer;transition:all .15s}
+.btn-ghost:hover{color:var(--foreground);border-color:oklch(0.72 0.22 295/0.4)}
+.btn-danger{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:8px;background:oklch(0.68 0.22 25/0.1);border:1px solid oklch(0.68 0.22 25/0.3);color:oklch(0.68 0.22 25);font-size:11px;font-weight:500;font-family:inherit;cursor:pointer;transition:all .15s}
+.btn-danger:hover{background:oklch(0.68 0.22 25/0.2)}
+
+table{width:100%;border-collapse:collapse}
+thead tr{border-bottom:1px solid var(--border)}
+th{text-align:left;padding:8px 12px;font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.07em;color:var(--muted-foreground);white-space:nowrap}
+th.tr{text-align:right}
+td{padding:10px 12px;border-bottom:1px solid oklch(0.30 0.03 270/0.6);font-size:13px}
+tr:last-child td{border-bottom:none}
+tbody tr:hover td{background:oklch(0.72 0.22 295/0.04)}
+
+.form-label{font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.07em;color:var(--muted-foreground);display:block;margin-bottom:6px}
+.form-input{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px 12px;font-size:13px;color:var(--foreground);font-family:inherit;outline:none;transition:border-color .15s}
+.form-input:focus{border-color:oklch(0.72 0.22 295/0.6)}
+.form-select{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px 12px;font-size:13px;color:var(--foreground);font-family:inherit;outline:none;cursor:pointer}
+
+.error-msg{font-size:12px;color:oklch(0.68 0.22 25);margin-top:8px;min-height:16px}
+.success-msg{font-size:12px;color:var(--success);margin-top:8px;min-height:16px}
+
+.team-selector{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.team-tab{padding:6px 14px;border-radius:20px;font-size:13px;font-weight:500;border:1px solid var(--border);background:transparent;color:var(--muted-foreground);cursor:pointer;font-family:inherit;transition:all .15s}
+.team-tab:hover{color:var(--foreground);border-color:oklch(0.72 0.22 295/0.4)}
+.team-tab.active{background:oklch(0.72 0.22 295/0.15);border-color:oklch(0.72 0.22 295/0.4);color:var(--foreground)}
+
+.space-y-6>*+*{margin-top:24px}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- Sidebar -->
+<aside class="sidebar">
+  <div class="sb-logo">
+    <div class="sb-logo-mark">
+      <img src="/assets/logo-transparent.png" alt="Claude Tracker" style="width:100%;height:100%;object-fit:contain;border-radius:12px">
+    </div>
+    <div class="sb-logo-text">
+      <span class="sb-logo-name">Claude Tracker</span>
+      <span class="sb-logo-sub">Usage dashboard</span>
+    </div>
+  </div>
+  <nav class="sb-nav">
+    <a href="/dashboard.html" class="sb-link">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+      Dashboard
+    </a>
+    <a href="/leaderboard.html" class="sb-link">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+      Leaderboard
+    </a>
+    <a href="/team-management.html" class="sb-link active">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      Team Management
+    </a>
+    <div id="sb-admin-section" style="display:none;margin-top:8px;padding-top:8px;border-top:1px solid oklch(0.30 0.03 270)">
+      <div style="font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:oklch(0.45 0.03 270);padding:4px 12px 6px">Admin</div>
+      <a href="/teams.html" class="sb-link">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        Team Admin
+      </a>
+      <a href="/admin.html" class="sb-link" id="sb-admin-link">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        Super Admin
+      </a>
+    </div>
+  </nav>
+  <div class="sb-user">
+    <div class="sb-user-inner">
+      <div class="sb-avatar" id="sb-avatar">—</div>
+      <div class="sb-user-info">
+        <div class="sb-user-name" id="sb-name">Loading…</div>
+        <div class="sb-user-email" id="sb-email"></div>
+      </div>
+      <a href="/auth/logout" style="color:var(--muted-foreground);flex-shrink:0" title="Logout">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      </a>
+    </div>
+  </div>
+</aside>
+
+<!-- Main -->
+<main class="main">
+  <header class="main-header">
+    <div class="header-logo-mobile">
+      <img src="/assets/logo-transparent.png" alt="Claude Tracker" style="width:100%;height:100%;object-fit:contain;border-radius:8px">
+    </div>
+    <span style="font-size:13px;font-weight:600;color:var(--foreground)">Team Management</span>
+  </header>
+
+  <nav class="mobile-nav">
+    <a href="/dashboard.html" class="mobile-nav-link">Dashboard</a>
+    <a href="/leaderboard.html" class="mobile-nav-link">Leaderboard</a>
+    <a href="/team-management.html" class="mobile-nav-link active">Team</a>
+    <a href="/teams.html" class="mobile-nav-link" id="mnav-teams" style="display:none">Team Admin</a>
+    <a href="/admin.html" class="mobile-nav-link" id="mnav-admin" style="display:none">Admin</a>
+    <a href="/auth/logout" class="mobile-nav-link">Logout</a>
+  </nav>
+
+  <div class="content space-y-6">
+
+    <!-- Hero -->
+    <div>
+      <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--muted-foreground)">Collaboration</div>
+      <h1 style="font-size:28px;font-weight:700;margin-top:4px">Team Management</h1>
+      <p style="font-size:13px;color:var(--muted-foreground);margin-top:4px">View your teams, manage members, and configure limits.</p>
+    </div>
+
+    <!-- Content area -->
+    <div id="main-content">
+      <div style="color:var(--muted-foreground);font-size:13px;padding:60px 0;text-align:center">Loading…</div>
+    </div>
+
+  </div>
+</main>
+</div>
+
+<script>
+function esc(s){
+  if(s==null)return'';
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function userAvatar(u,size){
+  const sz=size||28;const fs=Math.round(sz*0.38);
+  const initial=(u.name||u.email||'?')[0].toUpperCase();
+  const bg='linear-gradient(135deg,oklch(0.72 0.22 295),oklch(0.78 0.16 200))';
+  const base=`width:${sz}px;height:${sz}px;border-radius:50%;flex-shrink:0;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:${fs}px;font-weight:700;color:oklch(0.13 0.02 270)`;
+  if(u.avatar)return`<div style="${base};background:${bg}"><img src="${esc(u.avatar)}" style="width:100%;height:100%;object-fit:cover"></div>`;
+  return`<div style="${base};background:${bg}">${initial}</div>`;
+}
+
+function roleBadge(role){
+  if(role==='admin'){
+    return`<span style="display:inline-flex;align-items:center;padding:2px 8px;border-radius:9999px;font-size:10px;font-weight:600;letter-spacing:.03em;background:oklch(0.72 0.22 295/0.12);color:oklch(0.88 0.12 295);border:1px solid oklch(0.72 0.22 295/0.3)">admin</span>`;
+  }
+  return`<span style="display:inline-flex;align-items:center;padding:2px 8px;border-radius:9999px;font-size:10px;font-weight:600;letter-spacing:.03em;background:oklch(0.78 0.17 155/0.10);color:oklch(0.88 0.17 155);border:1px solid oklch(0.78 0.17 155/0.25)">member</span>`;
+}
+
+let me=null, teams=[], currentTeamId=null;
+
+async function init(){
+  try{
+    const r=await fetch('/api/stats/me');
+    if(r.status===401){location.href='/';return;}
+    me=await r.json();
+    if(!me||me.error){location.href='/';return;}
+    const name=me.name||me.email||'User';
+    const initials=name.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);
+    const avatarEl=document.getElementById('sb-avatar');
+    if(me.avatar){avatarEl.innerHTML=`<img src="${esc(me.avatar)}" style="width:100%;height:100%;border-radius:50%;object-fit:cover">`;}
+    else{avatarEl.textContent=initials;}
+    document.getElementById('sb-name').textContent=name;
+    document.getElementById('sb-email').textContent=me.email||'';
+    if(me.is_admin){
+      document.getElementById('sb-admin-section').style.display='';
+      document.getElementById('mnav-teams').style.display='';
+      document.getElementById('mnav-admin').style.display='';
+    }
+    await loadTeams();
+  }catch{location.href='/';}
+}
+
+async function loadTeams(){
+  try{
+    const r=await fetch('/api/teams');
+    if(!r.ok)throw new Error('failed');
+    teams=await r.json();
+    if(!teams.length){
+      document.getElementById('main-content').innerHTML=`
+        <div class="glass-card" style="padding:48px 32px;text-align:center">
+          <div style="width:48px;height:48px;border-radius:14px;background:oklch(0.72 0.22 295/0.12);display:flex;align-items:center;justify-content:center;margin:0 auto 16px">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="oklch(0.72 0.22 295)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          </div>
+          <div style="font-size:15px;font-weight:600;margin-bottom:6px">You're not in any team yet</div>
+          <div style="font-size:13px;color:var(--muted-foreground)">Ask your admin to add you to a team.</div>
+        </div>`;
+      return;
+    }
+    // select first team by default
+    if(!currentTeamId||!teams.find(t=>t.id===currentTeamId)){
+      currentTeamId=teams[0].id;
+    }
+    renderPage();
+  }catch(e){
+    document.getElementById('main-content').innerHTML=`<div style="color:oklch(0.68 0.22 25);font-size:13px;padding:40px 0;text-align:center">Failed to load teams: ${esc(e.message)}</div>`;
+  }
+}
+
+function renderPage(){
+  let selectorHtml='';
+  if(teams.length>1){
+    selectorHtml=`<div style="margin-bottom:20px">
+      <div class="team-selector" id="team-selector">
+        ${teams.map(t=>`<button class="team-tab${t.id===currentTeamId?' active':''}" onclick="selectTeam(${t.id})">${esc(t.name)}</button>`).join('')}
+      </div>
+    </div>`;
+  }
+  document.getElementById('main-content').innerHTML=selectorHtml+`<div id="team-detail-area"><div style="color:var(--muted-foreground);font-size:13px;padding:40px 0;text-align:center">Loading team…</div></div>`;
+  loadTeamDetail(currentTeamId);
+}
+
+function selectTeam(id){
+  currentTeamId=id;
+  // update tab active state
+  document.querySelectorAll('.team-tab').forEach(b=>{
+    b.classList.toggle('active',parseInt(b.getAttribute('onclick').match(/\d+/)[0])===id);
+  });
+  document.getElementById('team-detail-area').innerHTML='<div style="color:var(--muted-foreground);font-size:13px;padding:40px 0;text-align:center">Loading…</div>';
+  loadTeamDetail(id);
+}
+
+async function loadTeamDetail(id){
+  try{
+    const r=await fetch('/api/teams/'+id);
+    if(!r.ok)throw new Error('not found');
+    const team=await r.json();
+    renderTeamDetail(team);
+  }catch(e){
+    document.getElementById('team-detail-area').innerHTML=`<div style="color:oklch(0.68 0.22 25);font-size:13px;padding:40px 0;text-align:center">Failed to load team: ${esc(e.message)}</div>`;
+  }
+}
+
+function renderTeamDetail(team){
+  const membersHtml=team.members.map(m=>{
+    const isSelf=me&&m.id===me.id;
+    return`<tr>
+      <td>
+        <div style="display:flex;align-items:center;gap:10px">
+          ${userAvatar(m,28)}
+          <div>
+            <div style="font-weight:500">${esc(m.name||m.email)}${isSelf?' <span style="font-size:10px;color:var(--muted-foreground)">(you)</span>':''}</div>
+            <div style="font-size:11px;color:var(--muted-foreground)">${esc(m.email)}</div>
+          </div>
+        </div>
+      </td>
+      <td style="text-align:right">${roleBadge(m.role)}</td>
+      <td style="text-align:right">
+        ${!isSelf?`<button class="btn-danger" onclick="removeMember(${team.id},${m.id},this)">Remove</button>`:''}
+      </td>
+    </tr>`;
+  }).join('');
+
+  const html=`
+    <!-- Members card -->
+    <div class="glass-card" style="margin-bottom:20px">
+      <div style="padding:20px 20px 0">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:4px">
+          <div>
+            <h2 style="font-size:18px;font-weight:700">${esc(team.name)}</h2>
+            <p style="font-size:12px;color:var(--muted-foreground);margin-top:2px">${team.members.length} member${team.members.length===1?'':'s'}</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Members table -->
+      <div style="padding:16px 20px 0;margin-bottom:4px">
+        <div style="font-size:13px;font-weight:500;margin-bottom:10px">Members (${team.members.length})</div>
+        <div style="overflow-x:auto">
+          <table>
+            <thead><tr>
+              <th>Member</th>
+              <th class="tr">Role</th>
+              <th class="tr">Actions</th>
+            </tr></thead>
+            <tbody id="members-body-${team.id}">${membersHtml}</tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Add member form -->
+      <div style="padding:16px 20px 20px;border-top:1px solid var(--border);margin-top:16px">
+        <label class="form-label">Add Member by Email</label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <input id="add-email-${team.id}" class="form-input" style="flex:1;min-width:180px" placeholder="user@example.com" onkeydown="if(event.key==='Enter')addMember(${team.id})">
+          <select id="add-role-${team.id}" class="form-select">
+            <option value="member">Member</option>
+            <option value="admin">Admin</option>
+          </select>
+          <button class="btn-primary" onclick="addMember(${team.id})">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Add
+          </button>
+        </div>
+        <div id="add-error-${team.id}" class="error-msg"></div>
+        <div id="add-success-${team.id}" class="success-msg"></div>
+      </div>
+    </div>
+
+    <!-- Session Limits card -->
+    <div class="glass-card" style="padding:20px">
+      <div style="margin-bottom:16px">
+        <h3 style="font-size:15px;font-weight:600">Session Limits</h3>
+        <p style="font-size:12px;color:var(--muted-foreground);margin-top:2px">Configure token limits for this team's shared Claude account. Set 0 for unlimited.</p>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px">
+        <div>
+          <label class="form-label">5-Hour Session Limit (tokens)</label>
+          <input id="limit-session-${team.id}" type="number" min="0" class="form-input" placeholder="e.g. 500000" value="${team.session_limit_tokens||''}">
+        </div>
+        <div>
+          <label class="form-label">7-Day Weekly Limit (tokens)</label>
+          <input id="limit-weekly-${team.id}" type="number" min="0" class="form-input" placeholder="e.g. 5000000" value="${team.weekly_limit_tokens||''}">
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <button class="btn-ghost" onclick="saveLimits(${team.id})">Save Limits</button>
+        <span id="limits-saved-${team.id}" class="success-msg" style="margin:0"></span>
+        <span id="limits-error-${team.id}" class="error-msg" style="margin:0"></span>
+      </div>
+    </div>`;
+
+  document.getElementById('team-detail-area').innerHTML=html;
+}
+
+async function addMember(teamId){
+  const emailEl=document.getElementById('add-email-'+teamId);
+  const roleEl=document.getElementById('add-role-'+teamId);
+  const errEl=document.getElementById('add-error-'+teamId);
+  const okEl=document.getElementById('add-success-'+teamId);
+  const email=emailEl.value.trim();
+  if(!email){errEl.textContent='Email required.';return;}
+  errEl.textContent='';okEl.textContent='';
+  try{
+    const r=await fetch('/api/teams/'+teamId+'/members',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,role:roleEl.value})});
+    const d=await r.json();
+    if(!r.ok){errEl.textContent=d.error||'Failed to add member.';return;}
+    emailEl.value='';
+    okEl.textContent=`Added ${d.name||d.email||email}.`;
+    setTimeout(()=>{okEl.textContent='';},3000);
+    // reload current team detail
+    const tr=await fetch('/api/teams/'+teamId);
+    if(tr.ok){const team=await tr.json();renderTeamDetail(team);}
+    // also refresh teams list for member_count
+    await loadTeams();
+  }catch(e){errEl.textContent='Error: '+e.message;}
+}
+
+async function removeMember(teamId,userId,btn){
+  if(!confirm('Remove this member from the team?'))return;
+  btn.disabled=true;
+  try{
+    const r=await fetch('/api/teams/'+teamId+'/members/'+userId,{method:'DELETE'});
+    if(!r.ok){btn.disabled=false;return;}
+    const tr=await fetch('/api/teams/'+teamId);
+    if(tr.ok){const team=await tr.json();renderTeamDetail(team);}
+    await loadTeams();
+  }catch{btn.disabled=false;}
+}
+
+async function saveLimits(teamId){
+  const session=parseInt(document.getElementById('limit-session-'+teamId).value)||0;
+  const weekly=parseInt(document.getElementById('limit-weekly-'+teamId).value)||0;
+  const okEl=document.getElementById('limits-saved-'+teamId);
+  const errEl=document.getElementById('limits-error-'+teamId);
+  okEl.textContent='';errEl.textContent='';
+  try{
+    const r=await fetch('/api/teams/'+teamId+'/limits',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({session_limit_tokens:session,weekly_limit_tokens:weekly})});
+    if(r.ok){
+      okEl.textContent='Saved.';
+      setTimeout(()=>{okEl.textContent='';},2000);
+    }else{
+      const d=await r.json();
+      errEl.textContent=d.error||'Failed to save.';
+    }
+  }catch(e){errEl.textContent='Error: '+e.message;}
+}
+
+init();
+</script>
+</body>
+</html>
