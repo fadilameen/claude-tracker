@@ -34,6 +34,10 @@ const MIGRATIONS = [
   // Claude account display name + email from oauth profile
   `ALTER TABLE users ADD COLUMN claude_account_name TEXT`,
   `ALTER TABLE users ADD COLUMN claude_account_email TEXT`,
+  // Link a team to a specific shared Claude ACCOUNT (not the whole org)
+  `ALTER TABLE teams ADD COLUMN claude_account_uuid TEXT`,
+  `ALTER TABLE teams ADD COLUMN claude_account_name TEXT`,
+  `ALTER TABLE teams ADD COLUMN claude_account_email TEXT`,
 ];
 
 function getDb() {

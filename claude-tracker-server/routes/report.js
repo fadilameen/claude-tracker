@@ -153,22 +153,30 @@ router.post('/', requireDeviceAuth, (req, res) => {
 
   runAll(daily_usage, hourly_usage, session_windows, sessions, rate_limits);
 
-  // Auto-link Claude account/org and auto-join matching org team
+  // Auto-link Claude account/org and auto-join the matching team.
   if (profile && device.user_id) {
     try {
       db.prepare(
         'UPDATE users SET claude_account_uuid = ?, claude_org_uuid = ?, claude_org_name = ?, claude_account_name = ?, claude_account_email = ? WHERE id = ?'
       ).run(profile.account_uuid || null, profile.org_uuid || null, profile.org_name || null, profile.name || null, profile.email || null, device.user_id);
 
-      if (profile.org_uuid) {
-        const orgTeam = db.prepare('SELECT id, claude_org_name FROM teams WHERE claude_org_uuid = ? LIMIT 1').get(profile.org_uuid);
-        if (orgTeam) {
-          db.prepare('INSERT OR IGNORE INTO team_members (team_id, user_id, role) VALUES (?, ?, ?)').run(orgTeam.id, device.user_id, 'member');
-          // Backfill org_name on team if not set
-          if (!orgTeam.claude_org_name && profile.org_name) {
-            db.prepare('UPDATE teams SET claude_org_name = ? WHERE id = ?').run(profile.org_name, orgTeam.id);
-          }
+      // Prefer ACCOUNT-scoped team (shared Claude login) over the broad org.
+      // An org can hold many accounts, so account match is the precise one.
+      let team = null;
+      if (profile.account_uuid) {
+        team = db.prepare('SELECT id, claude_account_name FROM teams WHERE claude_account_uuid = ? LIMIT 1').get(profile.account_uuid);
+        if (team && profile.name && profile.name !== team.claude_account_name) {
+          db.prepare('UPDATE teams SET claude_account_name = ?, claude_account_email = ? WHERE id = ?').run(profile.name || null, profile.email || null, team.id);
         }
+      }
+      if (!team && profile.org_uuid) {
+        team = db.prepare('SELECT id, claude_org_name FROM teams WHERE claude_org_uuid = ? LIMIT 1').get(profile.org_uuid);
+        if (team && !team.claude_org_name && profile.org_name) {
+          db.prepare('UPDATE teams SET claude_org_name = ? WHERE id = ?').run(profile.org_name, team.id);
+        }
+      }
+      if (team) {
+        db.prepare('INSERT OR IGNORE INTO team_members (team_id, user_id, role) VALUES (?, ?, ?)').run(team.id, device.user_id, 'member');
       }
     } catch (_) {}
   }
