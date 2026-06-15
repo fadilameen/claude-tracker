@@ -45,8 +45,16 @@ app.use('/setup', require('./routes/setup'));
 // Static files
 app.use(express.static(path.join(__dirname, 'public')));
 
-// Root → login page
+// Root → redirect to dashboard if already logged in, else login page
 app.get('/', (req, res) => {
+  const jwt = require('jsonwebtoken');
+  const SECRET = process.env.SESSION_SECRET || 'dev-secret';
+  try {
+    if (req.cookies && req.cookies.token) {
+      jwt.verify(req.cookies.token, SECRET);
+      return res.redirect('/dashboard');
+    }
+  } catch (_) {}
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
