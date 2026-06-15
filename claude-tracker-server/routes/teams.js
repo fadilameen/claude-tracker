@@ -14,11 +14,12 @@ router.get('/', requireAuth, (req, res) => {
     rows = db.prepare(`
       SELECT t.id, t.name, t.created_at,
         (SELECT COUNT(*) FROM team_members tm WHERE tm.team_id = t.id) AS member_count,
-        u.name AS created_by_name, u.email AS created_by_email
+        u.name AS created_by_name, u.email AS created_by_email,
+        CASE WHEN EXISTS(SELECT 1 FROM team_members tm2 WHERE tm2.team_id = t.id AND tm2.user_id = ?) THEN 0 ELSE 1 END AS _sort
       FROM teams t
       LEFT JOIN users u ON t.created_by = u.id
-      ORDER BY t.created_at DESC
-    `).all();
+      ORDER BY _sort ASC, t.created_at ASC
+    `).all(req.user.id);
   } else {
     rows = db.prepare(`
       SELECT t.id, t.name, t.created_at, tm.role,
