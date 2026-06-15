@@ -169,8 +169,9 @@ router.post('/', requireDeviceAuth, (req, res) => {
         if (team && profile.name && profile.name !== team.claude_account_name) {
           db.prepare('UPDATE teams SET claude_account_name = ?, claude_account_email = ? WHERE id = ?').run(profile.name || null, profile.email || null, team.id);
         }
-        // No team yet for this shared account → auto-create one (team-tier accounts only)
-        if (!team && profile.org_type === 'claude_team') {
+        // No team yet for this account → auto-create one. Every distinct Claude
+        // account gets its own team, regardless of organization.
+        if (!team) {
           const teamName = String(profile.name || profile.email || profile.org_name || 'Team').slice(0, 80);
           try {
             const info = db.prepare(
