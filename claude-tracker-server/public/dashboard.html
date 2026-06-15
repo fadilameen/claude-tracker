@@ -248,8 +248,6 @@ h1,h2,h3,h4{font-family:'Space Grotesk',sans-serif;letter-spacing:-0.02em}
 /* ── Grids ── */
 .grid-3{display:grid;gap:16px;grid-template-columns:1fr}
 @media(min-width:1024px){.grid-3{grid-template-columns:1fr 2fr}}
-.grid-5{display:grid;gap:16px;grid-template-columns:1fr}
-@media(min-width:1024px){.grid-5{grid-template-columns:3fr 2fr}}
 
 /* ── Chart ── */
 .chart-h56{height:224px;position:relative}
@@ -291,20 +289,6 @@ tbody tr:hover td{background:oklch(0.72 0.22 295/0.04)}
   background:var(--surface-2);border:1px solid var(--border);color:var(--accent);
 }
 .family-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
-
-/* Top projects list */
-.proj-list{display:flex;flex-direction:column;gap:10px}
-.proj-item{}
-.proj-row{display:flex;align-items:center;gap:8px;margin-bottom:4px}
-.proj-rank{
-  width:24px;height:24px;border-radius:6px;
-  background:var(--surface-2);display:flex;align-items:center;justify-content:center;
-  font-size:10px;font-weight:700;color:var(--muted-foreground);flex-shrink:0;
-}
-.proj-name{font-size:13px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.proj-cost{font-family:'JetBrains Mono',monospace;font-size:12px;white-space:nowrap}
-.proj-bar-track{height:6px;border-radius:3px;background:var(--surface-2);overflow:hidden;margin-left:32px}
-.proj-bar-fill{height:100%;border-radius:3px;background:var(--gradient-primary)}
 
 /* Model breakdown table progress bar */
 .progress-track{height:6px;width:112px;border-radius:3px;background:var(--surface-2);overflow:hidden;display:inline-block}
@@ -676,19 +660,11 @@ tbody tr:hover td{background:oklch(0.72 0.22 295/0.04)}
       </section>
     </div>
 
-    <!-- Token mix + Top projects -->
-    <div class="grid-5">
-      <section class="glass-card section-card">
-        <header><div><h3>Token Mix</h3><p>Input · output · cache — last 14 days</p></div></header>
-        <div class="chart-h64"><canvas id="chart-tokenmix"></canvas></div>
-      </section>
-      <section class="glass-card section-card">
-        <header><div><h3>Top Projects</h3><p>By estimated cost</p></div></header>
-        <div class="proj-list" id="top-projects-list">
-          <div style="color:var(--muted-foreground);font-size:13px">Loading…</div>
-        </div>
-      </section>
-    </div>
+    <!-- Token mix -->
+    <section class="glass-card section-card">
+      <header><div><h3>Token Mix</h3><p>Input · output · cache — last 14 days</p></div></header>
+      <div class="chart-h64"><canvas id="chart-tokenmix"></canvas></div>
+    </section>
 
     <!-- Model breakdown table -->
     <section class="glass-card section-card">
@@ -723,7 +699,6 @@ tbody tr:hover td{background:oklch(0.72 0.22 295/0.04)}
         <table style="min-width:700px">
           <thead><tr>
             <th>Session</th>
-            <th>Project</th>
             <th class="sortable" onclick="setSessionSort('last')">Last Active <span class="sort-icon" id="sort-icon-last"></span></th>
             <th class="sortable tr" onclick="setSessionSort('duration_min')">Duration <span class="sort-icon" id="sort-icon-duration_min"></span></th>
             <th>Model</th>
@@ -736,31 +711,6 @@ tbody tr:hover td{background:oklch(0.72 0.22 295/0.04)}
         </table>
       </div>
       <div class="table-foot" id="sessions-foot"></div>
-    </section>
-
-    <!-- Projects table -->
-    <section class="glass-card section-card">
-      <header>
-        <div><h3>Cost by Project</h3><p>Aggregated across all sessions</p></div>
-        <button class="export-btn" onclick="exportProjectsCSV()">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-          CSV
-        </button>
-      </header>
-      <div style="overflow-x:auto;margin:0 -20px;padding:0 20px">
-        <table style="min-width:500px">
-          <thead><tr>
-            <th>Project</th>
-            <th class="sortable tr" onclick="setProjectSort('sessions')">Sessions <span class="sort-icon" id="psort-sessions"></span></th>
-            <th class="sortable tr" onclick="setProjectSort('turns')">Turns <span class="sort-icon" id="psort-turns"></span></th>
-            <th class="sortable tr" onclick="setProjectSort('input')">Input <span class="sort-icon" id="psort-input"></span></th>
-            <th class="sortable tr" onclick="setProjectSort('output')">Output <span class="sort-icon" id="psort-output"></span></th>
-            <th class="sortable tr" onclick="setProjectSort('cost')">Cost <span class="sort-icon" id="psort-cost"></span></th>
-          </tr></thead>
-          <tbody id="project-cost-body"></tbody>
-        </table>
-      </div>
-      <div class="table-foot" id="project-cost-foot"></div>
     </section>
 
     <!-- My Devices -->
@@ -864,11 +814,10 @@ function switchView(v) {
 let rawData=null,selectedModels=new Set(),selectedRange='30d',charts={};
 let sessionSortCol='last',sessionSortDir='desc';
 let modelSortCol='cost',modelSortDir='desc';
-let projectSortCol='cost',projectSortDir='desc';
-let lastFilteredSessions=[],lastByModel=[],lastByProject=[];
+let lastFilteredSessions=[],lastByModel=[];
 const TABLE_STEPS=[10,25,50],TABLE_MAX=50;
 function nextTableLimit(c,t){for(const s of TABLE_STEPS){if(s>c&&s<t)return s;}return Math.min(t,TABLE_MAX);}
-let modelLimit=10,sessionsLimit=10,projectLimit=10;
+let modelLimit=10,sessionsLimit=10;
 let hourlyTZ='local';
 
 // ── Peak hours ──
@@ -1048,13 +997,10 @@ function readURLModels(all){const p=new URLSearchParams(window.location.search).
 // ── Sort ──
 function setSessionSort(col){if(sessionSortCol===col)sessionSortDir=sessionSortDir==='desc'?'asc':'desc';else{sessionSortCol=col;sessionSortDir='desc';}updateSortIcons();applyFilter();}
 function setModelSort(col){if(modelSortCol===col)modelSortDir=modelSortDir==='desc'?'asc':'desc';else{modelSortCol=col;modelSortDir='desc';}updateModelSortIcons();applyFilter();}
-function setProjectSort(col){if(projectSortCol===col)projectSortDir=projectSortDir==='desc'?'asc':'desc';else{projectSortCol=col;projectSortDir='desc';}updateProjectSortIcons();applyFilter();}
 function updateSortIcons(){document.querySelectorAll('[id^="sort-icon-"]').forEach(el=>el.textContent='');const ic=document.getElementById('sort-icon-'+sessionSortCol);if(ic)ic.textContent=sessionSortDir==='desc'?' ▼':' ▲';}
 function updateModelSortIcons(){document.querySelectorAll('[id^="msort-"]').forEach(el=>el.textContent='');const ic=document.getElementById('msort-'+modelSortCol);if(ic)ic.textContent=modelSortDir==='desc'?' ▼':' ▲';}
-function updateProjectSortIcons(){document.querySelectorAll('[id^="psort-"]').forEach(el=>el.textContent='');const ic=document.getElementById('psort-'+projectSortCol);if(ic)ic.textContent=projectSortDir==='desc'?' ▼':' ▲';}
 function sortSessions(s){return[...s].sort((a,b)=>{let av,bv;if(sessionSortCol==='cost'){av=calcCost(a.model,a.input,a.output,a.cache_read,a.cache_creation,a.cache_creation_1h);bv=calcCost(b.model,b.input,b.output,b.cache_read,b.cache_creation,b.cache_creation_1h);}else if(sessionSortCol==='duration_min'){av=parseFloat(a.duration_min)||0;bv=parseFloat(b.duration_min)||0;}else{av=a[sessionSortCol]??0;bv=b[sessionSortCol]??0;}if(av<bv)return sessionSortDir==='desc'?1:-1;if(av>bv)return sessionSortDir==='desc'?-1:1;return 0;});}
 function sortModels(m){return[...m].sort((a,b)=>{let av,bv;if(modelSortCol==='cost'){av=calcCost(a.model,a.input,a.output,a.cache_read,a.cache_creation,a.cache_creation_1h);bv=calcCost(b.model,b.input,b.output,b.cache_read,b.cache_creation,b.cache_creation_1h);}else{av=a[modelSortCol]??0;bv=b[modelSortCol]??0;}if(av<bv)return modelSortDir==='desc'?1:-1;if(av>bv)return modelSortDir==='desc'?-1:1;return 0;});}
-function sortProjects(p){return[...p].sort((a,b)=>{const av=a[projectSortCol]??0,bv=b[projectSortCol]??0;if(av<bv)return projectSortDir==='desc'?1:-1;if(av>bv)return projectSortDir==='desc'?-1:1;return 0;});}
 
 // ── Main filter ──
 function applyFilter(){
@@ -1077,13 +1023,6 @@ function applyFilter(){
   const fs=rawData.sessions_all.filter(s=>selectedModels.has(s.model)&&(!start||s.last_date>=start)&&(!end||s.last_date<=end));
   for(const s of fs){if(modelMap[s.model])modelMap[s.model].sessions++;}
   const byModel=Object.values(modelMap).sort((a,b)=>(b.input+b.output)-(a.input+a.output));
-
-  const projMap={};
-  for(const s of fs){
-    if(!projMap[s.project])projMap[s.project]={project:s.project,input:0,output:0,cache_read:0,cache_creation:0,cache_creation_1h:0,turns:0,sessions:0,cost:0};
-    const p=projMap[s.project];p.input+=s.input;p.output+=s.output;p.cache_read+=s.cache_read;p.cache_creation+=s.cache_creation;p.cache_creation_1h+=(s.cache_creation_1h||0);p.turns+=s.turns;p.sessions++;p.cost+=calcCost(s.model,s.input,s.output,s.cache_read,s.cache_creation,s.cache_creation_1h);
-  }
-  const byProject=Object.values(projMap).sort((a,b)=>b.cost-a.cost);
 
   const totals={
     sessions:fs.length,
@@ -1113,13 +1052,10 @@ function applyFilter(){
   renderHourlyChart(hourlyAgg);
   renderModelChart(byModel);
   renderTokenMixChart(daily);
-  renderTopProjects(byProject);
   lastFilteredSessions=sortSessions(fs);
   lastByModel=byModel;
-  lastByProject=sortProjects(byProject);
   renderSessionsTable(lastFilteredSessions);
   renderModelCostTable(lastByModel);
-  renderProjectCostTable(lastByProject);
 }
 
 // ── Stat cards ──
@@ -1317,25 +1253,6 @@ function renderTokenMixChart(daily){
   });
 }
 
-function renderTopProjects(byProject){
-  const top=byProject.slice(0,6);
-  if(!top.length){document.getElementById('top-projects-list').innerHTML=`<div style="color:var(--muted-foreground);font-size:13px;text-align:center;padding:20px 0">No project data for this range</div>`;return;}
-  const maxCost=top[0]?.cost||1;
-  document.getElementById('top-projects-list').innerHTML=top.map((p,i)=>{
-    const pct=(p.cost/maxCost)*100;
-    const name=p.project.length>28?'…'+p.project.slice(-26):p.project;
-    return`<div class="proj-item">
-      <div class="proj-row">
-        <span class="proj-rank">${String(i+1).padStart(2,'0')}</span>
-        <span style="color:var(--muted-foreground)">${IC.folder}</span>
-        <span class="proj-name">${esc(name)}</span>
-        <span class="proj-cost">${fmtCost(p.cost)}</span>
-      </div>
-      <div class="proj-bar-track"><div class="proj-bar-fill" style="width:${pct}%"></div></div>
-    </div>`;
-  }).join('');
-}
-
 // ── Table renderers ──
 function renderTableToggle(footId,total,limit,lessName,moreName,csvName){
   const foot=document.getElementById(footId);if(!foot)return;
@@ -1352,8 +1269,6 @@ function moreModelRows(){modelLimit=nextTableLimit(modelLimit,lastByModel.length
 function lessModelRows(){modelLimit=TABLE_STEPS[0];renderModelCostTable(lastByModel);}
 function moreSessionRows(){sessionsLimit=nextTableLimit(sessionsLimit,lastFilteredSessions.length);renderSessionsTable(lastFilteredSessions);}
 function lessSessionRows(){sessionsLimit=TABLE_STEPS[0];renderSessionsTable(lastFilteredSessions);}
-function moreProjectRows(){projectLimit=nextTableLimit(projectLimit,lastByProject.length);renderProjectCostTable(lastByProject);}
-function lessProjectRows(){projectLimit=TABLE_STEPS[0];renderProjectCostTable(lastByProject);}
 
 function renderModelCostTable(byModel){
   const sorted=sortModels(byModel);const shown=sorted.slice(0,modelLimit);
@@ -1393,7 +1308,6 @@ function renderSessionsTable(sessions){
     const dot=`<span style="display:inline-block;width:5px;height:5px;border-radius:50%;background:${col};margin-right:3px;vertical-align:middle"></span>`;
     return`<tr>
       <td class="muted-cell" style="font-family:'JetBrains Mono',monospace;font-size:11px">${esc(s.session_id.slice(0,12))}…</td>
-      <td>${esc(s.project)}</td>
       <td class="muted-cell">${esc(s.last)}</td>
       <td class="num">${esc(s.duration_min)}m</td>
       <td><span class="model-badge">${dot}${esc(fName(s.model))}</span></td>
@@ -1406,21 +1320,12 @@ function renderSessionsTable(sessions){
   renderTableToggle('sessions-foot',sessions.length,sessionsLimit,'lessSessionRows','moreSessionRows','exportSessionsCSV');
 }
 
-function renderProjectCostTable(byProject){
-  const sorted=sortProjects(byProject);const shown=sorted.slice(0,projectLimit);
-  document.getElementById('project-cost-body').innerHTML=shown.map(p=>
-    `<tr><td>${esc(p.project)}</td><td class="num">${p.sessions}</td><td class="num">${fmt(p.turns)}</td><td class="num">${fmt(p.input)}</td><td class="num">${fmt(p.output)}</td><td class="cost">${fmtCost(p.cost)}</td></tr>`
-  ).join('');
-  renderTableToggle('project-cost-foot',sorted.length,projectLimit,'lessProjectRows','moreProjectRows','exportProjectsCSV');
-}
-
 // ── CSV ──
 function csvField(v){const s=String(v);if(s.includes(',')||s.includes('"')||s.includes('\n'))return'"'+s.replace(/"/g,'""')+'"';return s;}
 function csvTS(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function dlCSV(type,header,rows){const blob=new Blob([[header.map(csvField).join(','),...rows.map(r=>r.map(csvField).join(','))].join('\n')],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=type+'_'+csvTS()+'.csv';a.click();URL.revokeObjectURL(a.href);}
 function exportModelCSV(){dlCSV('cost_by_model',['Model','Turns','Input','Output','Cache Read','Cache Write','Est. Cost'],sortModels(lastByModel).map(m=>[m.model,m.turns,m.input,m.output,m.cache_read,m.cache_creation+(m.cache_creation_1h||0),calcCost(m.model,m.input,m.output,m.cache_read,m.cache_creation,m.cache_creation_1h).toFixed(4)]));}
-function exportSessionsCSV(){dlCSV('sessions',['Session','Project','Last Active','Duration (min)','Model','Turns','Input','Output','Cache Read','Cache Write','Est. Cost'],lastFilteredSessions.map(s=>[s.session_id,s.project,s.last,s.duration_min,s.model,s.turns,s.input,s.output,s.cache_read,s.cache_creation+(s.cache_creation_1h||0),calcCost(s.model,s.input,s.output,s.cache_read,s.cache_creation,s.cache_creation_1h).toFixed(4)]));}
-function exportProjectsCSV(){dlCSV('projects',['Project','Sessions','Turns','Input','Output','Est. Cost'],lastByProject.map(p=>[p.project,p.sessions,p.turns,p.input,p.output,p.cost.toFixed(4)]));}
+function exportSessionsCSV(){dlCSV('sessions',['Session','Last Active','Duration (min)','Model','Turns','Input','Output','Cache Read','Cache Write','Est. Cost'],lastFilteredSessions.map(s=>[s.session_id,s.last,s.duration_min,s.model,s.turns,s.input,s.output,s.cache_read,s.cache_creation+(s.cache_creation_1h||0),calcCost(s.model,s.input,s.output,s.cache_read,s.cache_creation,s.cache_creation_1h).toFixed(4)]));}
 
 // ── Fetch from devices ──
 async function triggerFetchDevices(){
@@ -1460,7 +1365,7 @@ async function loadData(){
       document.querySelectorAll('.range-btn').forEach(b=>b.classList.toggle('active',b.dataset.range===selectedRange));
       document.querySelectorAll('.tz-btn').forEach(b=>b.classList.toggle('active',b.dataset.tz===hourlyTZ));
       buildFilterUI(d.all_models);
-      updateSortIcons();updateModelSortIcons();updateProjectSortIcons();
+      updateSortIcons();updateModelSortIcons();
     }
     applyFilter();
   }catch(e){console.error(e);}
