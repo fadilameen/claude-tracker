@@ -22,7 +22,7 @@ const command = process.argv[2];
 async function runSync() {
   const { scanFull, mapSession } = require('../lib/scanner');
   const { report } = require('../lib/reporter');
-  const { fetchRateLimits } = require('../lib/rate-limits');
+  const { fetchRateLimits, fetchProfile } = require('../lib/rate-limits');
   const { getConfig, CONFIG_DIR } = require('../lib/config');
 
   const config = getConfig();
@@ -84,18 +84,21 @@ async function runSync() {
   const sessions = (data.sessions_all || []).map(mapSession);
   console.log('Found ' + sessions.length + ' sessions.');
 
-  const rateLimits = await fetchRateLimits();
+  const [rateLimits, profile] = await Promise.all([fetchRateLimits(), fetchProfile()]);
   if (rateLimits) {
     console.log('Rate limits: session ' + (rateLimits.session_utilization || 0).toFixed(1) + '% used, resets ' + rateLimits.session_resets_at);
   } else {
     console.log('Rate limits: skipped (token expired or unavailable).');
+  }
+  if (profile) {
+    console.log('Profile: ' + profile.name + ' <' + profile.email + '> org=' + profile.org_uuid);
   }
 
   if (dailyUsage.length === 0) {
     console.log('No usage data found.');
   } else {
     console.log('Sending report to server...');
-    await report(dailyUsage, hourlyUsage, sessionWindows, rateLimits, sessions);
+    await report(dailyUsage, hourlyUsage, sessionWindows, rateLimits, sessions, profile);
     console.log('Report sent successfully.');
   }
 

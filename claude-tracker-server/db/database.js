@@ -18,7 +18,9 @@ const MIGRATIONS = [
   // Claude account/org linking for auto-team-join
   `ALTER TABLE users ADD COLUMN claude_account_uuid TEXT`,
   `ALTER TABLE users ADD COLUMN claude_org_uuid TEXT`,
+  `ALTER TABLE users ADD COLUMN claude_org_name TEXT`,
   `ALTER TABLE teams ADD COLUMN claude_org_uuid TEXT`,
+  `ALTER TABLE teams ADD COLUMN claude_org_name TEXT`,
 ];
 
 function getDb() {

@@ -150,20 +150,21 @@ router.post('/', requireDeviceAuth, (req, res) => {
 
   runAll(daily_usage, hourly_usage, session_windows, sessions, rate_limits);
 
-  // Auto-link Claude account and auto-join org team
+  // Auto-link Claude account/org and auto-join matching org team
   if (profile && device.user_id) {
     try {
-      if (profile.account_uuid || profile.org_uuid) {
-        db.prepare(
-          'UPDATE users SET claude_account_uuid = ?, claude_org_uuid = ? WHERE id = ?'
-        ).run(profile.account_uuid || null, profile.org_uuid || null, device.user_id);
-      }
+      db.prepare(
+        'UPDATE users SET claude_account_uuid = ?, claude_org_uuid = ?, claude_org_name = ? WHERE id = ?'
+      ).run(profile.account_uuid || null, profile.org_uuid || null, profile.org_name || null, device.user_id);
+
       if (profile.org_uuid) {
-        const orgTeam = db.prepare('SELECT id FROM teams WHERE claude_org_uuid = ? LIMIT 1').get(profile.org_uuid);
+        const orgTeam = db.prepare('SELECT id, claude_org_name FROM teams WHERE claude_org_uuid = ? LIMIT 1').get(profile.org_uuid);
         if (orgTeam) {
-          db.prepare(
-            'INSERT OR IGNORE INTO team_members (team_id, user_id, role) VALUES (?, ?, ?)'
-          ).run(orgTeam.id, device.user_id, 'member');
+          db.prepare('INSERT OR IGNORE INTO team_members (team_id, user_id, role) VALUES (?, ?, ?)').run(orgTeam.id, device.user_id, 'member');
+          // Backfill org_name on team if not set
+          if (!orgTeam.claude_org_name && profile.org_name) {
+            db.prepare('UPDATE teams SET claude_org_name = ? WHERE id = ?').run(profile.org_name, orgTeam.id);
+          }
         }
       }
     } catch (_) {}
