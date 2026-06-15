@@ -36,14 +36,14 @@ router.get('/', requireAuth, (req, res) => {
 
 // POST /api/teams — create team (creator becomes admin)
 router.post('/', requireAuth, (req, res) => {
-  const { name } = req.body;
+  const { name, org_uuid } = req.body;
   if (!name || !name.trim()) return res.status(400).json({ error: 'Name required' });
   const db = getDb();
-  const team = db.prepare('INSERT INTO teams (name, created_by) VALUES (?, ?)').run(name.trim(), req.user.id);
+  const team = db.prepare('INSERT INTO teams (name, created_by, claude_org_uuid) VALUES (?, ?, ?)').run(name.trim(), req.user.id, org_uuid || null);
   if (!req.user.is_admin) {
     db.prepare('INSERT INTO team_members (team_id, user_id, role) VALUES (?, ?, ?)').run(team.lastInsertRowid, req.user.id, 'admin');
   }
-  res.json({ id: team.lastInsertRowid, name: name.trim() });
+  res.json({ id: team.lastInsertRowid, name: name.trim(), org_uuid: org_uuid || null });
 });
 
 // GET /api/teams/:id — team detail with members

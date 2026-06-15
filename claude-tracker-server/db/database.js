@@ -15,6 +15,10 @@ const MIGRATIONS = [
   `ALTER TABLE teams ADD COLUMN weekly_reset_weekday INTEGER DEFAULT 2`,
   `ALTER TABLE teams ADD COLUMN weekly_reset_time TEXT DEFAULT '00:00'`,
   `ALTER TABLE session_windows ADD COLUMN project TEXT DEFAULT ''`,
+  // Claude account/org linking for auto-team-join
+  `ALTER TABLE users ADD COLUMN claude_account_uuid TEXT`,
+  `ALTER TABLE users ADD COLUMN claude_org_uuid TEXT`,
+  `ALTER TABLE teams ADD COLUMN claude_org_uuid TEXT`,
 ];
 
 function getDb() {

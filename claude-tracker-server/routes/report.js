@@ -54,7 +54,7 @@ function getStmts(db) {
 router.post('/', requireDeviceAuth, (req, res) => {
   const db = getDb();
   const device = req.device;
-  const { daily_usage, hourly_usage, session_windows, sessions, rate_limits, hostname, platform } = req.body;
+  const { daily_usage, hourly_usage, session_windows, sessions, rate_limits, hostname, platform, profile } = req.body;
 
   if (!Array.isArray(daily_usage)) {
     return res.status(400).json({ error: 'daily_usage must be an array' });
@@ -149,6 +149,25 @@ router.post('/', requireDeviceAuth, (req, res) => {
   });
 
   runAll(daily_usage, hourly_usage, session_windows, sessions, rate_limits);
+
+  // Auto-link Claude account and auto-join org team
+  if (profile && device.user_id) {
+    try {
+      if (profile.account_uuid || profile.org_uuid) {
+        db.prepare(
+          'UPDATE users SET claude_account_uuid = ?, claude_org_uuid = ? WHERE id = ?'
+        ).run(profile.account_uuid || null, profile.org_uuid || null, device.user_id);
+      }
+      if (profile.org_uuid) {
+        const orgTeam = db.prepare('SELECT id FROM teams WHERE claude_org_uuid = ? LIMIT 1').get(profile.org_uuid);
+        if (orgTeam) {
+          db.prepare(
+            'INSERT OR IGNORE INTO team_members (team_id, user_id, role) VALUES (?, ?, ?)'
+          ).run(orgTeam.id, device.user_id, 'member');
+        }
+      }
+    } catch (_) {}
+  }
 
   broadcast('data_updated', { device_id: device.id });
   res.json({ ok: true, rows: daily_usage.length, hourly_rows: Array.isArray(hourly_usage) ? hourly_usage.length : 0, window_rows: Array.isArray(session_windows) ? session_windows.length : 0 });
