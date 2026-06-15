@@ -1682,6 +1682,10 @@ async function renderTLUsageTime(){
     });
     const canvas=document.getElementById('chart-tl-usage-time');
     const ctx=canvas.getContext('2d');
+    // tooltip follows the cursor
+    if(Chart.Tooltip&&Chart.Tooltip.positioners&&!Chart.Tooltip.positioners.cursor){
+      Chart.Tooltip.positioners.cursor=(items,evtPos)=>({x:evtPos.x,y:evtPos.y});
+    }
     if(tlUsageTimeChart)tlUsageTimeChart.destroy();
     tlHoverDatasetIndex=null;
     tlUsageTimeChart=new Chart(ctx,{
@@ -1695,7 +1699,7 @@ async function renderTLUsageTime(){
         },
         plugins:{
           legend:{labels:{color:CH.muted,usePointStyle:true,boxWidth:8,boxHeight:8,font:{size:11}},iconType:'circle'},
-          tooltip:{...tooltipCfg,
+          tooltip:{...tooltipCfg,position:'cursor',
             callbacks:{
               label:c=>(c.datasetIndex===tlHoverDatasetIndex?'▶ ':'  ')+c.dataset.label+': '+fmt(c.parsed.y)+' tokens',
               labelTextColor:c=>c.datasetIndex===tlHoverDatasetIndex?'#fff':CH.muted
