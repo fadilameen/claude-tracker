@@ -2,7 +2,7 @@
 
 const express = require('express');
 const { getDb } = require('../db/database');
-const { requireAuth, requireTeamAdmin, requireTeamMember } = require('../middleware/auth');
+const { requireAuth, requireTeamMember } = require('../middleware/auth');
 
 const router = express.Router();
 
@@ -63,7 +63,7 @@ router.get('/:id', requireTeamMember, (req, res) => {
 });
 
 // PUT /api/teams/:id — rename team
-router.put('/:id', requireTeamAdmin, (req, res) => {
+router.put('/:id', requireTeamMember, (req, res) => {
   const { name, claude_org_uuid } = req.body;
   if (!name || !name.trim()) return res.status(400).json({ error: 'Name required' });
   const db = getDb();
@@ -73,14 +73,14 @@ router.put('/:id', requireTeamAdmin, (req, res) => {
 });
 
 // DELETE /api/teams/:id — delete team
-router.delete('/:id', requireTeamAdmin, (req, res) => {
+router.delete('/:id', requireTeamMember, (req, res) => {
   const db = getDb();
   db.prepare('DELETE FROM teams WHERE id = ?').run(req.params.id);
   res.json({ ok: true });
 });
 
 // POST /api/teams/:id/members — add member by email
-router.post('/:id/members', requireTeamAdmin, (req, res) => {
+router.post('/:id/members', requireTeamMember, (req, res) => {
   const { email, role = 'member' } = req.body;
   if (!email) return res.status(400).json({ error: 'Email required' });
   if (!['admin', 'member'].includes(role)) return res.status(400).json({ error: 'Role must be admin or member' });
@@ -96,7 +96,7 @@ router.post('/:id/members', requireTeamAdmin, (req, res) => {
 });
 
 // PATCH /api/teams/:id/members/:userId — change role
-router.patch('/:id/members/:userId', requireTeamAdmin, (req, res) => {
+router.patch('/:id/members/:userId', requireTeamMember, (req, res) => {
   const { role } = req.body;
   if (!['admin', 'member'].includes(role)) return res.status(400).json({ error: 'Invalid role' });
   const db = getDb();
@@ -105,14 +105,14 @@ router.patch('/:id/members/:userId', requireTeamAdmin, (req, res) => {
 });
 
 // DELETE /api/teams/:id/members/:userId — remove member
-router.delete('/:id/members/:userId', requireTeamAdmin, (req, res) => {
+router.delete('/:id/members/:userId', requireTeamMember, (req, res) => {
   const db = getDb();
   db.prepare('DELETE FROM team_members WHERE team_id = ? AND user_id = ?').run(req.params.id, req.params.userId);
   res.json({ ok: true });
 });
 
 // PUT /api/teams/:id/limits — set session/weekly token limits (team admin)
-router.put('/:id/limits', requireTeamAdmin, (req, res) => {
+router.put('/:id/limits', requireTeamMember, (req, res) => {
   const { session_limit_tokens = 0, weekly_limit_tokens = 0 } = req.body;
   const db = getDb();
   db.prepare('UPDATE teams SET session_limit_tokens = ?, weekly_limit_tokens = ? WHERE id = ?')
@@ -294,7 +294,7 @@ router.post('/:id/sync', requireTeamMember, (req, res) => {
 });
 
 // POST /api/teams/:id/notify — team admin sends desktop notification to all team devices
-router.post('/:id/notify', requireTeamAdmin, (req, res) => {
+router.post('/:id/notify', requireTeamMember, (req, res) => {
   const { title, body } = req.body;
   if (!title || !body) return res.status(400).json({ error: 'title and body required' });
 
