@@ -28,6 +28,9 @@ const MIGRATIONS = [
   `UPDATE devices SET is_active=0 WHERE is_active=1 AND hostname!='' AND id NOT IN (SELECT MIN(id) FROM devices WHERE is_active=1 AND hostname!='' GROUP BY user_id, hostname)`,
   // DB-level guard: only one active device per user+hostname (partial index).
   `CREATE UNIQUE INDEX IF NOT EXISTS idx_devices_active_hostname ON devices(user_id, hostname) WHERE is_active=1 AND hostname!=''`,
+  `ALTER TABLE devices ADD COLUMN machine_id TEXT`,
+  `ALTER TABLE setup_requests ADD COLUMN machine_id TEXT`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS idx_devices_active_machine_id ON devices(user_id, machine_id) WHERE is_active=1 AND machine_id IS NOT NULL AND machine_id!=''`,
 ];
 
 function getDb() {

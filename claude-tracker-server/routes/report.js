@@ -45,7 +45,7 @@ function getStmts(db) {
         (@device_id, @session_id, @project, @branch, @model, @first, @last, @duration_min, @turns, @input_tokens, @output_tokens, @cache_creation_tokens, @cache_creation_1h_tokens, @cache_read_tokens)
     `),
     updateDevice: db.prepare(
-      'UPDATE devices SET last_seen = CURRENT_TIMESTAMP, hostname = ?, platform = ?, client_version = ? WHERE id = ?'
+      'UPDATE devices SET last_seen=CURRENT_TIMESTAMP, hostname=?, platform=?, client_version=?, machine_id=IFNULL(?,machine_id) WHERE id=?'
     ),
   };
   return stmts;
@@ -63,7 +63,8 @@ router.post('/', requireDeviceAuth, (req, res) => {
   const { deleteDaily, deleteHourly, deleteWindows, deleteSessions, upsertRateLimits, insertDaily, insertHourly, insertWindow, insertSession, updateDevice } = getStmts(db);
 
   const runAll = db.transaction((daily, hourly, windows, sess, rl) => {
-    updateDevice.run(hostname || device.hostname, platform || device.platform, client_version || null, device.id);
+    const { machine_id } = req.body;
+    updateDevice.run(hostname || device.hostname, platform || device.platform, client_version || null, machine_id || null, device.id);
     if (Array.isArray(daily) && daily.length) {
       deleteDaily.run(device.id);
       for (const row of daily) {

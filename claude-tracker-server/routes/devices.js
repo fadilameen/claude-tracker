@@ -41,15 +41,15 @@ router.delete('/:id', requireAuth, (req, res) => {
 
 // POST /api/devices/request-setup — no auth, CLI calls this to get a setup URL
 router.post('/request-setup', (req, res) => {
-  const { hostname, device_name } = req.body;
+  const { hostname, device_name, machine_id } = req.body;
   if (!device_name) return res.status(400).json({ error: 'device_name required' });
 
   const db = getDb();
   const code = crypto.randomBytes(16).toString('hex');
   const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
 
-  db.prepare('INSERT INTO setup_requests (code, hostname, device_name, expires_at) VALUES (?, ?, ?, ?)')
-    .run(code, hostname || '', device_name, expiresAt);
+  db.prepare('INSERT INTO setup_requests (code, hostname, device_name, machine_id, expires_at) VALUES (?, ?, ?, ?, ?)')
+    .run(code, hostname || '', device_name, machine_id || null, expiresAt);
 
   const baseUrl = process.env.BASE_URL || 'https://tracker.clawodoo.com';
   res.json({ code, url: `${baseUrl}/setup/${code}` });

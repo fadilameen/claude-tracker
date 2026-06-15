@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS devices (
   user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
   device_name TEXT NOT NULL,
   hostname TEXT,
+  machine_id TEXT,
   platform TEXT,
   api_key TEXT UNIQUE NOT NULL,
   last_seen DATETIME,
@@ -52,6 +53,7 @@ CREATE INDEX IF NOT EXISTS idx_usage_reports_device ON usage_reports(device_id);
 CREATE INDEX IF NOT EXISTS idx_devices_user ON devices(user_id);
 CREATE INDEX IF NOT EXISTS idx_devices_api_key ON devices(api_key);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_devices_active_hostname ON devices(user_id, hostname) WHERE is_active=1 AND hostname!='';
+CREATE UNIQUE INDEX IF NOT EXISTS idx_devices_active_machine_id ON devices(user_id, machine_id) WHERE is_active=1 AND machine_id IS NOT NULL AND machine_id!='';
 
 CREATE TABLE IF NOT EXISTS hourly_reports (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -151,6 +153,7 @@ CREATE TABLE IF NOT EXISTS setup_requests (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   code TEXT NOT NULL UNIQUE,
   hostname TEXT,
+  machine_id TEXT,
   device_name TEXT NOT NULL,
   api_key TEXT,
   user_id INTEGER REFERENCES users(id),

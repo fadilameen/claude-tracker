@@ -91,10 +91,12 @@ router.post('/:code', (req, res) => {
   const user = getUserFromReq(req);
   if (!user) return res.redirect(`/auth/google?returnTo=/setup/${req.params.code}`);
 
-  // Reuse existing active device for same user+hostname to prevent double-counting
-  const existing = row.hostname
-    ? db.prepare('SELECT id, api_key FROM devices WHERE user_id=? AND hostname=? AND is_active=1 LIMIT 1').get(user.id, row.hostname)
-    : null;
+  // Reuse existing active device — machine_id is preferred (stable), hostname is fallback
+  const existing = row.machine_id
+    ? db.prepare('SELECT id, api_key FROM devices WHERE user_id=? AND machine_id=? AND is_active=1 LIMIT 1').get(user.id, row.machine_id)
+    : row.hostname
+      ? db.prepare('SELECT id, api_key FROM devices WHERE user_id=? AND hostname=? AND is_active=1 LIMIT 1').get(user.id, row.hostname)
+      : null;
 
   let apiKey;
   if (existing) {
@@ -103,12 +105,14 @@ router.post('/:code', (req, res) => {
   } else {
     apiKey = 'ct_' + uuidv4().replace(/-/g, '');
     try {
-      db.prepare('INSERT INTO devices (user_id, device_name, hostname, api_key) VALUES (?,?,?,?)').run(user.id, row.device_name, row.hostname || '', apiKey);
+      db.prepare('INSERT INTO devices (user_id, device_name, hostname, machine_id, api_key) VALUES (?,?,?,?,?)').run(user.id, row.device_name, row.hostname || '', row.machine_id || null, apiKey);
     } catch (e) {
       // Unique index violation — another active device with same hostname was created
       // in a race. Reuse it instead.
       if (e.code === 'SQLITE_CONSTRAINT_UNIQUE') {
-        const raced = db.prepare('SELECT id, api_key FROM devices WHERE user_id=? AND hostname=? AND is_active=1 LIMIT 1').get(user.id, row.hostname);
+        const raced = row.machine_id
+          ? db.prepare('SELECT id, api_key FROM devices WHERE user_id=? AND machine_id=? AND is_active=1 LIMIT 1').get(user.id, row.machine_id)
+          : db.prepare('SELECT id, api_key FROM devices WHERE user_id=? AND hostname=? AND is_active=1 LIMIT 1').get(user.id, row.hostname);
         if (!raced) throw e;
         apiKey = raced.api_key;
         db.prepare('UPDATE devices SET device_name=?, last_seen=CURRENT_TIMESTAMP WHERE id=?').run(row.device_name, raced.id);
