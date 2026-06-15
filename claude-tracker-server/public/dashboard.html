@@ -357,6 +357,7 @@ tbody tr:hover td{background:oklch(0.72 0.22 295/0.04)}
 #tl-devices-body td{padding:10px 12px;border-bottom:1px solid oklch(0.30 0.03 270/0.6);font-size:13px}
 #tl-devices-body tr:last-child td{border-bottom:none}
 #tl-devices-body tr:hover td{background:oklch(0.72 0.22 295/0.04)}
+#tl-devices-body tr.tl-row-hl td{background:oklch(0.72 0.22 295/0.16)!important;box-shadow:inset 2px 0 0 0 var(--primary)}
 </style>
 </head>
 <body>
@@ -1645,8 +1646,14 @@ function tlDevAvatar(u){
   return`<div style="${base};background:${bg}">${initial}</div>`;
 }
 
-let tlUsageTimeChart=null;
+let tlUsageTimeChart=null,tlUsageUserIds=[];
 const TL_SERIES_COLORS=['#a78bfa','#34d399','#60a5fa','#fbbf24','#f87171','#38bdf8','#e879f9','#a3e635','#fb923c','#22d3ee','#c084fc','#4ade80'];
+// Highlight a member's row in the device list when their usage line is hovered.
+function tlHighlightUser(uid){
+  document.querySelectorAll('#tl-devices-body tr[data-uid]').forEach(tr=>{
+    tr.classList.toggle('tl-row-hl', uid!=null && tr.getAttribute('data-uid')===String(uid));
+  });
+}
 async function renderTLUsageTime(){
   if(!tlCurrentTeamId)return;
   const sec=document.getElementById('tl-usage-time-section');
@@ -1672,28 +1679,37 @@ async function renderTLUsageTime(){
       const hh=String(row.hour_slot).slice(11,13); // 'YYYY-MM-DD HH:00' → HH
       const idx=parseInt(hh,10);
       if(isNaN(idx))continue;
-      if(!usersById[row.user_id])usersById[row.user_id]={name:row.name||row.email||('User '+row.user_id),data:new Array(24).fill(0)};
+      if(!usersById[row.user_id])usersById[row.user_id]={id:row.user_id,name:row.name||row.email||('User '+row.user_id),data:new Array(24).fill(0)};
       usersById[row.user_id].data[idx]+=row.tokens||0;
     }
     const users=Object.values(usersById).sort((a,b)=>b.data.reduce((s,x)=>s+x,0)-a.data.reduce((s,x)=>s+x,0));
+    tlUsageUserIds=users.map(u=>u.id);
     const datasets=users.map((u,i)=>{
       const c=TL_SERIES_COLORS[i%TL_SERIES_COLORS.length];
       return{label:u.name,data:u.data,borderColor:c,backgroundColor:c+'22',borderWidth:2,pointRadius:0,pointHoverRadius:4,tension:0.3,fill:false,spanGaps:true};
     });
-    const ctx=document.getElementById('chart-tl-usage-time').getContext('2d');
+    const canvas=document.getElementById('chart-tl-usage-time');
+    const ctx=canvas.getContext('2d');
     if(tlUsageTimeChart)tlUsageTimeChart.destroy();
     tlUsageTimeChart=new Chart(ctx,{
       type:'line',
       data:{labels:hours,datasets},
       options:{responsive:true,maintainAspectRatio:false,resizeDelay:100,interaction:{mode:'index',intersect:false},
+        onHover:(evt,els,chart)=>{
+          const hit=chart.getElementsAtEventForMode(evt,'nearest',{intersect:false},false);
+          tlHighlightUser(hit.length?tlUsageUserIds[hit[0].datasetIndex]:null);
+        },
         plugins:{
-          legend:{labels:{color:CH.muted,usePointStyle:true,boxWidth:8,boxHeight:8,font:{size:11}},iconType:'circle'},
+          legend:{labels:{color:CH.muted,usePointStyle:true,boxWidth:8,boxHeight:8,font:{size:11}},iconType:'circle',
+            onHover:(e,item)=>tlHighlightUser(tlUsageUserIds[item.datasetIndex]),
+            onLeave:()=>tlHighlightUser(null)},
           tooltip:{...tooltipCfg,callbacks:{label:c=>' '+c.dataset.label+': '+fmt(c.parsed.y)+' tokens'}}
         },
         scales:{x:{ticks:{color:CH.muted,font:{size:10},maxRotation:0,autoSkip:true,maxTicksLimit:12},grid:{color:CH.border}},
           y:{ticks:{color:CH.muted,callback:v=>fmt(v)},grid:{color:CH.border}}}
       }
     });
+    canvas.onmouseleave=()=>tlHighlightUser(null);
   }catch(_){sec.style.display='none';}
 }
 
@@ -1728,7 +1744,7 @@ async function renderTLDevices(){
         rl=`<div style="font-size:12px;font-weight:${isSource?'600':'400'};color:${col}">S ${sp} · W ${wp}</div><div style="font-size:10px;color:var(--muted-foreground)">${tlAgo(d.rl_fetched_at)}</div>`;
       }
       const sourceHint=isSource?` <span title="Team rate limit is read from this device" style="display:inline-flex;align-items:center;gap:4px;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:oklch(0.78 0.17 155);background:oklch(0.78 0.17 155/0.12);border:1px solid oklch(0.78 0.17 155/0.3);border-radius:20px;padding:1px 7px;vertical-align:middle"><span class="dv-dot dv-online"></span>rate source</span>`:'';
-      return`<tr>
+      return`<tr data-uid="${d.user_id}">
         <td>
           <div style="display:flex;align-items:center;gap:10px">
             ${tlDevAvatar(d)}
