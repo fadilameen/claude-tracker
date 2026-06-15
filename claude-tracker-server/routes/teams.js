@@ -52,7 +52,8 @@ router.get('/:id', requireTeamMember, (req, res) => {
   const team = db.prepare('SELECT * FROM teams WHERE id = ?').get(req.params.id);
   if (!team) return res.status(404).json({ error: 'Not found' });
   const members = db.prepare(`
-    SELECT u.id, u.name, u.email, u.avatar, tm.role, tm.added_at
+    SELECT u.id, u.name, u.email, u.avatar, tm.role, tm.added_at,
+      u.claude_account_name, u.claude_account_email, u.claude_org_name
     FROM team_members tm
     JOIN users u ON tm.user_id = u.id
     WHERE tm.team_id = ?
