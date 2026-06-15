@@ -611,7 +611,7 @@ tbody tr:hover td{background:oklch(0.72 0.22 295/0.04)}
         <table style="width:100%;border-collapse:collapse;min-width:1000px">
           <thead><tr>
             <th style="text-align:left;padding:8px 12px;font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.07em;color:var(--muted-foreground)">Member / Device</th>
-            <th style="text-align:left;padding:8px 12px;font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.07em;color:var(--muted-foreground)">Recent Models (14d)</th>
+            <th style="text-align:left;padding:8px 12px;font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.07em;color:var(--muted-foreground)">Latest Model</th>
             <th style="text-align:right;padding:8px 12px;font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.07em;color:var(--muted-foreground)">Status</th>
             <th style="text-align:right;padding:8px 12px;font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.07em;color:var(--muted-foreground)">Last Sync</th>
             <th style="text-align:right;padding:8px 12px;font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.07em;color:var(--muted-foreground)">Last Session</th>
@@ -1689,6 +1689,16 @@ function tlModelInfo(m){
   const nm=String(m).replace(/^claude-/,'').replace(/-\d{8}$/,'').replace(/-\d{6,}$/,'');
   return{name:nm,col:'var(--muted-foreground)',bg:'var(--surface-2)',bd:'var(--border)'};
 }
+// Latest model used (from most recent session) + how long ago. Opus flagged costly.
+function tlLatestModelCell(model,lastAt){
+  if(!model||/synthetic/i.test(model))return'<span style="font-size:12px;color:var(--muted-foreground)">—</span>';
+  const i=tlModelInfo(model);
+  const ago=lastAt?tlAgo(lastAt):'';
+  const min=lastAt?((Date.now()-(tlParseUTC(lastAt)||0))/60000):1e9;
+  const liveDot=min<15?`<span class="dv-dot dv-online" style="margin-right:5px"></span>`:'';
+  return`<div style="display:flex;align-items:center">${liveDot}<span class="model-chip" style="color:${i.col};background:${i.bg};border:1px solid ${i.bd}">${esc(i.name)}</span></div>`+
+    (ago?`<div style="font-size:10px;color:var(--muted-foreground);margin-top:3px">${ago}</div>`:'');
+}
 function tlModelsCell(models){
   // drop synthetic + zero-token rows — not real billable usage
   const real=(models||[]).filter(x=>(x.tokens||0)>0&&!/synthetic/i.test(x.model));
@@ -1752,7 +1762,7 @@ async function renderTLDevices(){
             </div>
           </div>
         </td>
-        <td>${tlModelsCell(d.models)}</td>
+        <td>${tlLatestModelCell(d.recent_model,d.recent_model_at)}</td>
         <td style="text-align:right"><span style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500"><span class="dv-dot ${st.cls}"></span>${st.label}</span></td>
         <td style="text-align:right" title="${esc(tlFull(d.last_seen))}"><div style="font-size:12px">${tlAgo(d.last_seen)}</div><div style="font-size:10px;color:var(--muted-foreground)">${d.last_usage_date?('data '+esc(d.last_usage_date)):''}</div></td>
         <td style="text-align:right;font-size:12px" title="${esc(tlFull(d.last_session_at))}">${d.last_session_at?tlAgo(d.last_session_at):'—'}</td>

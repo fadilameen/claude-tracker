@@ -76,6 +76,8 @@ router.get('/:id/devices', requireTeamMember, (req, res) => {
       (SELECT MAX(ur.date) FROM usage_reports ur WHERE ur.device_id = d.id) AS last_usage_date,
       (SELECT MAX(ur.reported_at) FROM usage_reports ur WHERE ur.device_id = d.id) AS last_report_at,
       (SELECT MAX(s.last) FROM sessions s WHERE s.device_id = d.id) AS last_session_at,
+      (SELECT s.model FROM sessions s WHERE s.device_id = d.id AND s.model NOT LIKE '%synthetic%' ORDER BY s.last DESC LIMIT 1) AS recent_model,
+      (SELECT s.last FROM sessions s WHERE s.device_id = d.id AND s.model NOT LIKE '%synthetic%' ORDER BY s.last DESC LIMIT 1) AS recent_model_at,
       (SELECT COUNT(*) FROM sessions s WHERE s.device_id = d.id) AS session_count,
       (SELECT IFNULL(SUM(ur.total_tokens), 0) FROM usage_reports ur WHERE ur.device_id = d.id) AS total_tokens,
       rls.fetched_at AS rl_fetched_at,
