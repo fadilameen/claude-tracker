@@ -10,27 +10,15 @@ const router = express.Router();
 router.get('/', requireAuth, (req, res) => {
   const db = getDb();
   let rows;
-  if (req.user.is_admin) {
-    rows = db.prepare(`
-      SELECT t.id, t.name, t.created_at,
-        (SELECT COUNT(*) FROM team_members tm WHERE tm.team_id = t.id) AS member_count,
-        u.name AS created_by_name, u.email AS created_by_email,
-        CASE WHEN EXISTS(SELECT 1 FROM team_members tm2 WHERE tm2.team_id = t.id AND tm2.user_id = ?) THEN 0 ELSE 1 END AS _sort
-      FROM teams t
-      LEFT JOIN users u ON t.created_by = u.id
-      ORDER BY _sort ASC, t.created_at ASC
-    `).all(req.user.id);
-  } else {
-    rows = db.prepare(`
-      SELECT t.id, t.name, t.created_at, tm.role,
-        (SELECT COUNT(*) FROM team_members tm2 WHERE tm2.team_id = t.id) AS member_count,
-        u.name AS created_by_name, u.email AS created_by_email
-      FROM teams t
-      JOIN team_members tm ON tm.team_id = t.id AND tm.user_id = ?
-      LEFT JOIN users u ON t.created_by = u.id
-      ORDER BY t.created_at DESC
-    `).all(req.user.id);
-  }
+  rows = db.prepare(`
+    SELECT t.id, t.name, t.created_at, tm.role,
+      (SELECT COUNT(*) FROM team_members tm2 WHERE tm2.team_id = t.id) AS member_count,
+      u.name AS created_by_name, u.email AS created_by_email
+    FROM teams t
+    JOIN team_members tm ON tm.team_id = t.id AND tm.user_id = ?
+    LEFT JOIN users u ON t.created_by = u.id
+    ORDER BY t.created_at ASC
+  `).all(req.user.id);
   res.json(rows);
 });
 
@@ -40,7 +28,9 @@ router.post('/', requireAuth, (req, res) => {
   if (!name || !name.trim()) return res.status(400).json({ error: 'Name required' });
   const db = getDb();
   const team = db.prepare('INSERT INTO teams (name, created_by) VALUES (?, ?)').run(name.trim(), req.user.id);
-  db.prepare('INSERT INTO team_members (team_id, user_id, role) VALUES (?, ?, ?)').run(team.lastInsertRowid, req.user.id, 'admin');
+  if (!req.user.is_admin) {
+    db.prepare('INSERT INTO team_members (team_id, user_id, role) VALUES (?, ?, ?)').run(team.lastInsertRowid, req.user.id, 'admin');
+  }
   res.json({ id: team.lastInsertRowid, name: name.trim() });
 });
 
