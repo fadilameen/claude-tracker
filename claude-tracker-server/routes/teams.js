@@ -64,10 +64,11 @@ router.get('/:id', requireTeamMember, (req, res) => {
 
 // PUT /api/teams/:id — rename team
 router.put('/:id', requireTeamAdmin, (req, res) => {
-  const { name } = req.body;
+  const { name, claude_org_uuid } = req.body;
   if (!name || !name.trim()) return res.status(400).json({ error: 'Name required' });
   const db = getDb();
-  db.prepare('UPDATE teams SET name = ? WHERE id = ?').run(name.trim(), req.params.id);
+  db.prepare('UPDATE teams SET name = ?, claude_org_uuid = ? WHERE id = ?')
+    .run(name.trim(), claude_org_uuid || null, req.params.id);
   res.json({ ok: true });
 });
 
@@ -137,7 +138,7 @@ router.get('/:id/window', requireTeamMember, (req, res) => {
     JOIN devices d ON hr.device_id = d.id
     JOIN users u ON d.user_id = u.id
     JOIN team_members tm ON tm.user_id = u.id AND tm.team_id = ?
-    WHERE hr.hour_slot >= datetime('now', '-' || ? || ' hours')
+    WHERE d.is_active = 1 AND hr.hour_slot >= datetime('now', '-' || ? || ' hours')
     GROUP BY u.id
     ORDER BY total_tokens DESC
   `).all(req.params.id, hours);
@@ -159,6 +160,7 @@ router.get('/:id/limits-usage', requireTeamMember, (req, res) => {
     JOIN devices d ON rls.device_id = d.id
     JOIN users u ON d.user_id = u.id
     JOIN team_members tm ON tm.user_id = u.id AND tm.team_id = ?
+    WHERE d.is_active = 1
     ORDER BY rls.fetched_at DESC
     LIMIT 1
   `).get(req.params.id);
@@ -173,7 +175,7 @@ router.get('/:id/limits-usage', requireTeamMember, (req, res) => {
     JOIN devices d ON hr.device_id = d.id
     JOIN users u ON d.user_id = u.id
     JOIN team_members tm ON tm.user_id = u.id AND tm.team_id = ?
-    WHERE hr.hour_slot >= ?
+    WHERE d.is_active = 1 AND hr.hour_slot >= ?
     GROUP BY u.id
     ORDER BY total_tokens DESC
   `;
@@ -218,6 +220,7 @@ router.get('/:id/sessions', requireTeamMember, (req, res) => {
     JOIN devices d ON sw.device_id = d.id
     JOIN users u ON d.user_id = u.id
     JOIN team_members tm ON tm.user_id = u.id AND tm.team_id = ?
+    WHERE d.is_active = 1
     GROUP BY sw.window_start, u.id
     ORDER BY sw.window_start DESC
   `).all(req.params.id);

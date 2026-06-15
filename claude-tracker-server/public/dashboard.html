@@ -907,7 +907,7 @@ const TH={
   cache_read:'oklch(0.78 0.17 155)',
   cache_creation:'oklch(0.82 0.16 80)',
 };
-const MC=['oklch(0.72 0.22 295)','oklch(0.78 0.16 200)','oklch(0.78 0.17 155)','oklch(0.82 0.16 80)','oklch(0.68 0.22 25)','oklch(0.75 0.18 240)','oklch(0.80 0.12 330)','oklch(0.70 0.15 180)'];
+const MC=['oklch(0.72 0.22 295)','oklch(0.78 0.16 200)','oklch(0.78 0.17 155)','oklch(0.82 0.16 80)','oklch(0.68 0.22 25)','oklch(0.75 0.18 240)','oklch(0.80 0.13 330)','oklch(0.70 0.15 180)','oklch(0.76 0.18 130)','oklch(0.79 0.18 45)','oklch(0.73 0.20 270)','oklch(0.80 0.14 350)','oklch(0.77 0.16 210)','oklch(0.79 0.15 100)','oklch(0.72 0.19 310)','oklch(0.75 0.14 170)','oklch(0.81 0.19 60)','oklch(0.74 0.18 230)','oklch(0.77 0.16 140)','oklch(0.70 0.21 15)','oklch(0.78 0.13 255)','oklch(0.83 0.14 95)','oklch(0.71 0.20 285)','oklch(0.76 0.17 190)'];
 const tooltipCfg={backgroundColor:'oklch(0.20 0.025 270)',borderColor:'oklch(0.30 0.03 270)',borderWidth:1,borderRadius:10,padding:10,boxShadow:'0 8px 24px -8px rgba(0,0,0,.5)',titleColor:'oklch(0.96 0.01 260)',bodyColor:'oklch(0.68 0.03 270)'};
 Chart.defaults.color=CH.muted;
 Chart.defaults.plugins.tooltip.multiKeyBackground='transparent';
@@ -1249,7 +1249,7 @@ function renderModelChart(byModel){
   document.getElementById('model-legend').innerHTML=byModel.map((m,i)=>{
     const cost=calcCost(m.model,m.input,m.output,m.cache_read,m.cache_creation,m.cache_creation_1h);
     return`<div style="display:flex;align-items:center;gap:8px;font-size:12px">
-      <span style="width:8px;height:8px;border-radius:50%;background:${MC[i]||MC[MC.length-1]};flex-shrink:0"></span>
+      <span style="width:8px;height:8px;border-radius:50%;background:${MC[i%MC.length]};flex-shrink:0"></span>
       <span style="flex:1;color:var(--foreground)">${esc(fName(m.model))}</span>
       <span style="font-family:'JetBrains Mono',monospace;color:var(--muted-foreground)">${fmtCost(cost)}</span>
     </div>`;
@@ -1568,7 +1568,7 @@ function scheduleAutoRefresh(){
 })();
 
 // ── Team Limits ──
-const TL_COLORS=['oklch(0.72 0.22 295)','oklch(0.78 0.16 200)','oklch(0.78 0.17 155)','oklch(0.82 0.16 80)','oklch(0.68 0.22 25)','oklch(0.75 0.18 240)'];
+const TL_COLORS=['oklch(0.72 0.22 295)','oklch(0.78 0.16 200)','oklch(0.78 0.17 155)','oklch(0.82 0.16 80)','oklch(0.68 0.22 25)','oklch(0.75 0.18 240)','oklch(0.80 0.13 330)','oklch(0.70 0.15 180)','oklch(0.76 0.18 130)','oklch(0.79 0.18 45)','oklch(0.73 0.20 270)','oklch(0.80 0.14 350)','oklch(0.77 0.16 210)','oklch(0.79 0.15 100)','oklch(0.72 0.19 310)','oklch(0.75 0.14 170)','oklch(0.81 0.19 60)','oklch(0.74 0.18 230)','oklch(0.77 0.16 140)','oklch(0.70 0.21 15)','oklch(0.78 0.13 255)','oklch(0.83 0.14 95)','oklch(0.71 0.20 285)','oklch(0.76 0.17 190)'];
 let tlTeams=[],tlCurrentTeamId=null,tlData=null,tlTimer=null;
 let tlChartSD=null,tlChartWD=null,tlChartSLB=null,tlChartWLB=null,tlChartSP=null,tlChartWP=null;
 

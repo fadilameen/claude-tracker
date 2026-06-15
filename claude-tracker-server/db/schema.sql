@@ -106,7 +106,7 @@ CREATE TABLE IF NOT EXISTS sessions (
   cache_creation_tokens INTEGER DEFAULT 0,
   cache_creation_1h_tokens INTEGER DEFAULT 0,
   cache_read_tokens INTEGER DEFAULT 0,
-  UNIQUE(device_id, session_id, model)
+  UNIQUE(device_id, session_id)
 );
 CREATE INDEX IF NOT EXISTS idx_sessions_device ON sessions(device_id);
 CREATE INDEX IF NOT EXISTS idx_sessions_last ON sessions(last);

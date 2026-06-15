@@ -26,21 +26,21 @@ router.get('/summary', requireAdmin, (req, res) => {
         SUM(api_calls) as api_calls
       FROM usage_reports ur
       JOIN devices d ON ur.device_id = d.id
-      WHERE d.user_id = ?
+      WHERE d.user_id = ? AND d.is_active = 1
     `).get(user.id);
 
     const todayTotals = db.prepare(`
       SELECT SUM(total_tokens) as total_tokens, SUM(api_calls) as api_calls
       FROM usage_reports ur
       JOIN devices d ON ur.device_id = d.id
-      WHERE d.user_id = ? AND ur.date = date('now')
+      WHERE d.user_id = ? AND d.is_active = 1 AND ur.date = date('now')
     `).get(user.id);
 
     const weekTotals = db.prepare(`
       SELECT SUM(total_tokens) as total_tokens, SUM(api_calls) as api_calls
       FROM usage_reports ur
       JOIN devices d ON ur.device_id = d.id
-      WHERE d.user_id = ? AND ur.date >= date('now', '-7 days')
+      WHERE d.user_id = ? AND d.is_active = 1 AND ur.date >= date('now', '-7 days')
     `).get(user.id);
 
     return {
@@ -119,7 +119,7 @@ router.get('/user/:id', requireAuth, (req, res) => {
       ur.api_calls
     FROM usage_reports ur
     JOIN devices d ON ur.device_id = d.id
-    WHERE d.user_id = ? AND ur.date >= date('now', ? || ' days')
+    WHERE d.user_id = ? AND d.is_active = 1 AND ur.date >= date('now', ? || ' days')
     ORDER BY ur.date DESC, ur.total_tokens DESC
   `).all(targetId, `-${parseInt(days, 10)}`);
   res.json(rows);
@@ -144,7 +144,7 @@ router.get('/leaderboard', requireAuth, (req, res) => {
     FROM usage_reports ur
     JOIN devices d ON ur.device_id = d.id
     JOIN users u ON d.user_id = u.id
-    WHERE 1=1 ${dayFilter}
+    WHERE d.is_active = 1 ${dayFilter}
     GROUP BY u.id, ur.model
   `).all();
   res.json({ me: req.user.id, rows });
@@ -167,7 +167,7 @@ router.get('/window', requireAuth, (req, res) => {
     FROM hourly_reports hr
     JOIN devices d ON hr.device_id = d.id
     JOIN users u ON d.user_id = u.id
-    WHERE hr.hour_slot >= datetime('now', '-' || ? || ' hours')
+    WHERE d.is_active = 1 AND hr.hour_slot >= datetime('now', '-' || ? || ' hours')
     GROUP BY u.id
     ORDER BY total_tokens DESC
   `).all(hours);
@@ -196,7 +196,7 @@ router.get('/leaderboard-windows', requireAuth, (req, res) => {
     FROM hourly_reports hr
     JOIN devices d ON hr.device_id = d.id
     JOIN users u ON d.user_id = u.id
-    WHERE hr.hour_slot >= ?
+    WHERE d.is_active = 1 AND hr.hour_slot >= ?
     GROUP BY u.id ORDER BY total_tokens DESC
   `;
 

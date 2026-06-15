@@ -1,8 +1,11 @@
 {
   "name": "claude-team-tracker",
-  "version": "1.0.3",
+  "version": "1.1.0",
   "description": "Track Claude Code token usage across your team",
   "main": "lib/scanner.js",
+  "scripts": {
+    "postinstall": "node ./bin/postinstall.js"
+  },
   "bin": {
     "claude-team-tracker": "./bin/claude-tracker.js"
   },

@@ -38,6 +38,38 @@ function getDb() {
     db.pragma('foreign_keys = ON');
     const schema = fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8');
     db.exec(schema);
+
+    // Rebuild sessions table if it still has the old UNIQUE(device_id, session_id, model) —
+    // tighter constraint UNIQUE(device_id, session_id) prevents double rows when model
+    // name changes between syncs for the same session.
+    const sessSql = db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='sessions'").get();
+    if (sessSql && sessSql.sql.includes('session_id, model')) {
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS sessions_new (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          device_id INTEGER NOT NULL REFERENCES devices(id) ON DELETE CASCADE,
+          session_id TEXT NOT NULL,
+          project TEXT DEFAULT '',
+          branch TEXT DEFAULT '',
+          model TEXT NOT NULL,
+          first TEXT NOT NULL,
+          last TEXT NOT NULL,
+          duration_min INTEGER DEFAULT 0,
+          turns INTEGER DEFAULT 0,
+          input_tokens INTEGER DEFAULT 0,
+          output_tokens INTEGER DEFAULT 0,
+          cache_creation_tokens INTEGER DEFAULT 0,
+          cache_creation_1h_tokens INTEGER DEFAULT 0,
+          cache_read_tokens INTEGER DEFAULT 0,
+          UNIQUE(device_id, session_id)
+        );
+        INSERT OR IGNORE INTO sessions_new SELECT * FROM sessions;
+        DROP TABLE sessions;
+        ALTER TABLE sessions_new RENAME TO sessions;
+        CREATE INDEX IF NOT EXISTS idx_sessions_device ON sessions(device_id);
+        CREATE INDEX IF NOT EXISTS idx_sessions_last ON sessions(last);
+      `);
+    }
     for (const migration of MIGRATIONS) {
       try { db.exec(migration); } catch (_) { /* column already exists */ }
     }
