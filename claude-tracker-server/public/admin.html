@@ -66,20 +66,29 @@ h1,h2,h3,h4{font-family:'Space Grotesk',sans-serif;letter-spacing:-0.02em}
 .mobile-nav-link{display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:8px;font-size:12px;white-space:nowrap;text-decoration:none;color:var(--muted-foreground);transition:all .15s}
 .mobile-nav-link.active{background:oklch(0.72 0.22 295/0.15);color:var(--foreground)}
 
-.content{padding:24px 16px;max-width:1200px;margin:0 auto;width:100%}
+.content{padding:24px 16px;width:100%}
 @media(min-width:768px){.content{padding:24px 32px}}
 
 .glass-card{background:var(--gradient-surface);border:1px solid var(--border);border-radius:calc(var(--radius) + 4px);box-shadow:var(--shadow-card)}
+
+/* Summary stat cards */
+.stat-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-bottom:24px}
+@media(min-width:720px){.stat-grid{grid-template-columns:repeat(4,1fr)}}
+.stat-card{padding:18px 20px}
+.stat-label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted-foreground)}
+.stat-value{font-family:'Space Grotesk',sans-serif;font-size:30px;font-weight:700;line-height:1.1;margin-top:6px}
+.stat-sub{font-size:11px;color:var(--muted-foreground);margin-top:3px}
+
 .section-card{padding:20px}
-.section-card header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:16px}
-.section-card header>div h3{font-family:'Space Grotesk',sans-serif;font-size:15px;font-weight:600}
-.section-card header>div p{font-size:12px;color:var(--muted-foreground);margin-top:2px}
+.section-card>header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.section-card header h3{font-family:'Space Grotesk',sans-serif;font-size:15px;font-weight:600}
+.section-card header p{font-size:12px;color:var(--muted-foreground);margin-top:2px}
 
 table{width:100%;border-collapse:collapse}
 thead tr{border-bottom:1px solid var(--border)}
-th{text-align:left;padding:8px 12px;font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.07em;color:var(--muted-foreground);white-space:nowrap}
+th{text-align:left;padding:9px 12px;font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.07em;color:var(--muted-foreground);white-space:nowrap}
 th.tr{text-align:right}
-td{padding:10px 12px;border-bottom:1px solid oklch(0.30 0.03 270/0.6);font-size:13px}
+td{padding:11px 12px;border-bottom:1px solid oklch(0.30 0.03 270/0.6);font-size:13px;vertical-align:middle}
 tr:last-child td{border-bottom:none}
 tbody tr:hover td{background:oklch(0.72 0.22 295/0.04)}
 .num{font-family:'JetBrains Mono',monospace;font-size:12px;text-align:right}
@@ -87,22 +96,25 @@ tbody tr:hover td{background:oklch(0.72 0.22 295/0.04)}
 
 .search-wrap{position:relative;display:flex;align-items:center}
 .search-wrap svg{position:absolute;left:10px;color:var(--muted-foreground)}
-.search-input{width:100%;max-width:280px;border-radius:10px;background:var(--surface);border:1px solid var(--border);padding:6px 12px 6px 32px;font-size:13px;color:var(--foreground);font-family:inherit;outline:none;transition:border-color .15s}
+.search-input{width:100%;max-width:280px;border-radius:10px;background:var(--surface);border:1px solid var(--border);padding:7px 12px 7px 32px;font-size:13px;color:var(--foreground);font-family:inherit;outline:none;transition:border-color .15s}
 .search-input::placeholder{color:oklch(0.68 0.03 270/0.6)}
 .search-input:focus{border-color:oklch(0.72 0.22 295/0.6)}
 
-.badge{display:inline-flex;align-items:center;gap:4px;border-radius:9999px;padding:2px 8px;font-size:10px;font-weight:600;letter-spacing:.03em}
-.badge-super{background:oklch(0.68 0.22 25/0.12);color:oklch(0.68 0.22 25);border:1px solid oklch(0.68 0.22 25/0.3)}
+.badge{display:inline-flex;align-items:center;gap:4px;border-radius:9999px;padding:2px 9px;font-size:10px;font-weight:600;letter-spacing:.03em}
+.badge-super{background:oklch(0.68 0.22 25/0.12);color:oklch(0.78 0.20 25);border:1px solid oklch(0.68 0.22 25/0.3)}
 .badge-user{background:oklch(0.72 0.22 295/0.10);color:var(--primary);border:1px solid oklch(0.72 0.22 295/0.25)}
 
-.range-btn{padding:5px 12px;border-radius:8px;font-size:12px;font-weight:500;border:1px solid var(--border);background:var(--surface);color:var(--muted-foreground);cursor:pointer;font-family:inherit;transition:all .15s}
-.range-btn:hover{color:var(--foreground);border-color:oklch(0.72 0.22 295/0.4)}
+.team-chip{display:inline-flex;align-items:center;gap:4px;border-radius:7px;padding:2px 8px;font-size:11px;font-weight:500;background:oklch(0.78 0.16 200/0.10);color:oklch(0.82 0.13 200);border:1px solid oklch(0.78 0.16 200/0.25)}
+.model-chip{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;border-radius:20px;padding:2px 8px}
 
 .status-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;display:inline-block}
 .status-online{background:var(--success);box-shadow:0 0 0 3px oklch(0.78 0.17 155/0.18)}
 .status-idle{background:var(--warning);box-shadow:0 0 0 3px oklch(0.82 0.16 80/0.18)}
 .status-offline{background:oklch(0.50 0.02 270)}
 .status-pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500}
+
+.range-btn{padding:6px 12px;border-radius:8px;font-size:12px;font-weight:500;border:1px solid var(--border);background:var(--surface);color:var(--muted-foreground);cursor:pointer;font-family:inherit;transition:all .15s}
+.range-btn:hover{color:var(--foreground);border-color:oklch(0.72 0.22 295/0.4)}
 
 input[type=checkbox]{accent-color:var(--primary);width:15px;height:15px;cursor:pointer;flex-shrink:0}
 .action-bar{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);opacity:0;pointer-events:none;transition:all .2s;background:oklch(0.22 0.03 270);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow-card),0 8px 32px oklch(0 0 0/0.5);padding:10px 16px;display:flex;align-items:center;gap:12px;z-index:100;white-space:nowrap}
@@ -189,53 +201,49 @@ input[type=checkbox]{accent-color:var(--primary);width:15px;height:15px;cursor:p
     <a href="/dashboard.html" class="mobile-nav-link">Dashboard</a>
     <a href="/leaderboard.html" class="mobile-nav-link">Leaderboard</a>
     <a href="/team-management.html" class="mobile-nav-link">Team</a>
-    <a href="/teams.html" class="mobile-nav-link" id="mnav-teams">Team Admin</a>
-    <a href="/admin.html" class="mobile-nav-link active" id="mnav-admin">Admin</a>
+    <a href="/teams.html" class="mobile-nav-link">Team Admin</a>
+    <a href="/admin.html" class="mobile-nav-link active">Admin</a>
     <a href="/auth/logout" class="mobile-nav-link">Logout</a>
   </nav>
 
   <div class="content">
 
     <!-- Hero -->
-    <div style="margin-bottom:24px">
-      <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--muted-foreground)">Platform management</div>
-      <h1 style="font-size:28px;font-weight:700;margin-top:4px">Super Admin</h1>
-      <p style="font-size:13px;color:var(--muted-foreground);margin-top:4px">All registered users across the platform</p>
+    <div style="margin-bottom:20px">
+      <h1 style="font-size:24px;font-weight:700">Super Admin</h1>
+      <p style="font-size:13px;color:var(--muted-foreground);margin-top:3px">Every user, the account they use, devices, models and activity at a glance.</p>
     </div>
 
-    <!-- Users table -->
+    <!-- Summary stats -->
+    <div class="stat-grid">
+      <div class="glass-card stat-card">
+        <div class="stat-label">Users</div>
+        <div class="stat-value" id="stat-users">—</div>
+        <div class="stat-sub" id="stat-users-sub">registered</div>
+      </div>
+      <div class="glass-card stat-card">
+        <div class="stat-label">Online Now</div>
+        <div class="stat-value" id="stat-online" style="color:var(--success)">—</div>
+        <div class="stat-sub">synced in last 15 min</div>
+      </div>
+      <div class="glass-card stat-card">
+        <div class="stat-label">Active Devices</div>
+        <div class="stat-value" id="stat-devices">—</div>
+        <div class="stat-sub">across all users</div>
+      </div>
+      <div class="glass-card stat-card">
+        <div class="stat-label">Total Tokens</div>
+        <div class="stat-value" id="stat-tokens">—</div>
+        <div class="stat-sub">all-time, all users</div>
+      </div>
+    </div>
+
+    <!-- Users overview -->
     <section class="glass-card section-card">
       <header>
         <div>
-          <h3>All Users</h3>
+          <h3>Users</h3>
           <p id="user-count-sub">Loading…</p>
-        </div>
-        <div class="search-wrap">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          <input class="search-input" placeholder="Search users…" oninput="filterUsers(this.value)">
-        </div>
-      </header>
-      <div style="overflow-x:auto">
-        <table style="min-width:640px">
-          <thead><tr>
-            <th style="width:36px"><input type="checkbox" id="select-all" onchange="toggleAll(this.checked)" title="Select all"></th>
-            <th>User</th>
-            <th class="tr">Role</th>
-            <th class="tr">Devices</th>
-            <th class="tr">Teams</th>
-            <th class="tr">Joined</th>
-          </tr></thead>
-          <tbody id="users-body"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- Device Activity -->
-    <section class="glass-card section-card" style="margin-top:24px">
-      <header>
-        <div>
-          <h3>Device Activity</h3>
-          <p id="device-count-sub">Loading…</p>
         </div>
         <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
           <div style="display:flex;align-items:center;gap:14px;font-size:11px;color:var(--muted-foreground)">
@@ -243,21 +251,25 @@ input[type=checkbox]{accent-color:var(--primary);width:15px;height:15px;cursor:p
             <span style="display:inline-flex;align-items:center;gap:5px"><span class="status-dot status-idle"></span>Idle</span>
             <span style="display:inline-flex;align-items:center;gap:5px"><span class="status-dot status-offline"></span>Offline</span>
           </div>
-          <button class="range-btn" onclick="loadDevices()">↻ Refresh</button>
+          <div class="search-wrap">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input class="search-input" placeholder="Search name, email, account…" oninput="filterUsers(this.value)">
+          </div>
         </div>
       </header>
       <div style="overflow-x:auto">
-        <table style="min-width:900px">
+        <table style="min-width:1040px">
           <thead><tr>
-            <th>User / Device</th>
+            <th style="width:36px"><input type="checkbox" id="select-all" onchange="toggleAll(this.checked)" title="Select all"></th>
+            <th>User</th>
+            <th>Account</th>
+            <th>Recent Models (14d)</th>
             <th class="tr">Status</th>
-            <th class="tr">Last Sync</th>
-            <th class="tr">Last Session</th>
+            <th class="tr">Last Active</th>
             <th class="tr">Sessions</th>
-            <th class="tr">Total Tokens</th>
-            <th class="tr">Rate Limit</th>
+            <th class="tr">Tokens</th>
           </tr></thead>
-          <tbody id="devices-body"></tbody>
+          <tbody id="users-body"></tbody>
         </table>
       </div>
     </section>
@@ -266,7 +278,7 @@ input[type=checkbox]{accent-color:var(--primary);width:15px;height:15px;cursor:p
 </main>
 </div>
 
-<!-- Floating action bar (appears when users selected) -->
+<!-- Floating action bar -->
 <div class="action-bar" id="action-bar">
   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--primary)"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
   <span id="sel-count" style="font-size:13px;font-weight:500;color:var(--foreground)"></span>
@@ -299,44 +311,33 @@ input[type=checkbox]{accent-color:var(--primary);width:15px;height:15px;cursor:p
 <script>
 function esc(s){const d=document.createElement('div');d.textContent=String(s==null?'':s);return d.innerHTML}
 function userAvatar(u,size){
-  const sz=size||32;const fs=Math.round(sz*0.34);
+  const sz=size||34;const fs=Math.round(sz*0.34);
   const initial=(u.name||u.email||'?')[0].toUpperCase();
   const bg='linear-gradient(135deg,oklch(0.72 0.22 295),oklch(0.78 0.16 200))';
   const base=`width:${sz}px;height:${sz}px;border-radius:50%;flex-shrink:0;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:${fs}px;font-weight:700;color:oklch(0.13 0.02 270)`;
   if(u.avatar)return`<div style="${base};background:${bg}"><img src="${esc(u.avatar)}" style="width:100%;height:100%;object-fit:cover"></div>`;
   return`<div style="${base};background:${bg}">${initial}</div>`;
 }
-function fmtDate(s){if(!s)return'—';return new Date(s).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'});}
 
-// SQLite CURRENT_TIMESTAMP / datetime values are UTC without a 'Z'. Treat them as UTC.
+// SQLite timestamps are UTC without 'Z' — treat as UTC.
 function parseUTC(s){
   if(!s)return null;
   let t=String(s).trim().replace(' ','T');
   if(!/[zZ]|[+-]\d{2}:?\d{2}$/.test(t))t+='Z';
-  const d=new Date(t);
-  return isNaN(d)?null:d;
+  const d=new Date(t);return isNaN(d)?null:d;
 }
 function fmtAgo(s){
-  const d=parseUTC(s);
-  if(!d)return'never';
+  const d=parseUTC(s);if(!d)return'never';
   const sec=Math.floor((Date.now()-d.getTime())/1000);
   if(sec<0)return'just now';
   if(sec<60)return sec+'s ago';
-  const min=Math.floor(sec/60);
-  if(min<60)return min+'m ago';
-  const hr=Math.floor(min/60);
-  if(hr<24)return hr+'h '+(min%60)+'m ago';
-  const day=Math.floor(hr/24);
-  if(day<30)return day+'d ago';
+  const min=Math.floor(sec/60);if(min<60)return min+'m ago';
+  const hr=Math.floor(min/60);if(hr<24)return hr+'h '+(min%60)+'m ago';
+  const day=Math.floor(hr/24);if(day<30)return day+'d ago';
   return d.toLocaleDateString(undefined,{month:'short',day:'numeric'});
 }
-function fmtFull(s){
-  const d=parseUTC(s);
-  if(!d)return'—';
-  return d.toLocaleString(undefined,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
-}
+function fmtFull(s){const d=parseUTC(s);return d?d.toLocaleString(undefined,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}):'—';}
 function fmtTokens(n){n=n||0;if(n>=1e9)return(n/1e9).toFixed(2)+'B';if(n>=1e6)return(n/1e6).toFixed(2)+'M';if(n>=1e3)return(n/1e3).toFixed(1)+'K';return String(n);}
-// online < 15m, idle < 2h, else offline (sync interval default 10m)
 function deviceStatus(lastSeen){
   const d=parseUTC(lastSeen);
   if(!d)return{cls:'status-offline',label:'Offline'};
@@ -345,12 +346,31 @@ function deviceStatus(lastSeen){
   if(min<120)return{cls:'status-idle',label:'Idle'};
   return{cls:'status-offline',label:'Offline'};
 }
-function platformLabel(p){
-  if(!p)return'';
-  if(/darwin|mac/i.test(p))return'macOS';
-  if(/win/i.test(p))return'Windows';
-  if(/linux/i.test(p))return'Linux';
-  return p;
+function platformLabel(p){if(!p)return'';if(/darwin|mac/i.test(p))return'macOS';if(/win/i.test(p))return'Windows';if(/linux/i.test(p))return'Linux';return p;}
+function modelInfo(m){
+  if(/opus/i.test(m))return{name:'Opus',col:'oklch(0.78 0.20 25)',bg:'oklch(0.68 0.22 25/0.12)',bd:'oklch(0.68 0.22 25/0.3)'};
+  if(/sonnet/i.test(m))return{name:'Sonnet',col:'oklch(0.80 0.16 295)',bg:'oklch(0.72 0.22 295/0.12)',bd:'oklch(0.72 0.22 295/0.3)'};
+  if(/haiku/i.test(m))return{name:'Haiku',col:'oklch(0.82 0.15 155)',bg:'oklch(0.78 0.17 155/0.12)',bd:'oklch(0.78 0.17 155/0.3)'};
+  const nm=String(m).replace(/^claude-/,'').replace(/-\d{6,}$/,'');
+  return{name:nm,col:'var(--muted-foreground)',bg:'var(--surface-2)',bd:'var(--border)'};
+}
+function modelsCell(models){
+  const real=(models||[]).filter(x=>(x.tokens||0)>0&&!/synthetic/i.test(x.model));
+  if(!real.length)return'<span style="font-size:12px;color:var(--muted-foreground)">—</span>';
+  const total=real.reduce((s,x)=>s+(x.tokens||0),0)||1;
+  const agg={};
+  for(const x of real){const i=modelInfo(x.model);(agg[i.name]??={info:i,tokens:0}).tokens+=x.tokens||0;}
+  const list=Object.values(agg).sort((a,b)=>b.tokens-a.tokens).slice(0,3);
+  return`<div style="display:flex;flex-wrap:wrap;gap:5px;max-width:260px">`+list.map(a=>{
+    const pct=Math.round(a.tokens/total*100);
+    return`<span class="model-chip" title="${esc(a.info.name)} · ${fmtTokens(a.tokens)} tokens" style="color:${a.info.col};background:${a.info.bg};border:1px solid ${a.info.bd}">${esc(a.info.name)} <span style="font-family:'JetBrains Mono',monospace;font-weight:500;opacity:.85">${pct}%</span></span>`;
+  }).join('')+`</div>`;
+}
+function accountCell(u){
+  const chips=(u.teams||[]).map(t=>`<span class="team-chip" title="Team${t.role==='admin'?' · admin':''}">${esc(t.name)}</span>`).join(' ');
+  const org=u.claude_org_name?`<div style="font-size:11px;color:var(--muted-foreground);margin-top:3px">Claude org: ${esc(u.claude_org_name)}</div>`:'';
+  if(!chips&&!org)return'<span style="font-size:12px;color:var(--muted-foreground)">No team</span>';
+  return`<div>${chips||'<span style="font-size:12px;color:var(--muted-foreground)">No team</span>'}${org}</div>`;
 }
 
 let allUsers=[];
@@ -364,24 +384,17 @@ function updateActionBar(){
   const allCb=document.getElementById('select-all');
   if(allCb){const shown=document.querySelectorAll('.user-cb');allCb.checked=shown.length>0&&[...shown].every(c=>c.checked);allCb.indeterminate=shown.length>0&&[...shown].some(c=>c.checked)&&!allCb.checked;}
 }
-
-function toggleUser(id,checked){
-  if(checked)selectedIds.add(id);else selectedIds.delete(id);
-  updateActionBar();
-}
-
+function toggleUser(id,checked){if(checked)selectedIds.add(id);else selectedIds.delete(id);updateActionBar();}
 function toggleAll(checked){
   document.querySelectorAll('.user-cb').forEach(cb=>{cb.checked=checked;const id=parseInt(cb.dataset.id,10);if(checked)selectedIds.add(id);else selectedIds.delete(id);});
   updateActionBar();
 }
-
 function clearSelection(){
   selectedIds.clear();
   document.querySelectorAll('.user-cb').forEach(cb=>{cb.checked=false;});
   const allCb=document.getElementById('select-all');if(allCb){allCb.checked=false;allCb.indeterminate=false;}
   updateActionBar();
 }
-
 function openNotifModal(){
   if(!selectedIds.size)return;
   const n=selectedIds.size;
@@ -392,9 +405,7 @@ function openNotifModal(){
   document.getElementById('notif-modal').style.display='flex';
   document.getElementById('notif-title').focus();
 }
-
 function closeNotifModal(){document.getElementById('notif-modal').style.display='none';}
-
 async function sendAdminNotif(){
   const title=(document.getElementById('notif-title').value||'').trim();
   const body=(document.getElementById('notif-body').value||'').trim();
@@ -433,89 +444,61 @@ async function loadUsers(){
     const r=await fetch('/api/admin/users');
     if(!r.ok)throw new Error('forbidden');
     allUsers=await r.json();
-    document.getElementById('user-count-sub').textContent=allUsers.length+' user'+(allUsers.length===1?'':'s')+' registered';
+    renderSummary();
     filterUsers('');
   }catch(e){console.error(e);}
 }
 
+function renderSummary(){
+  const users=allUsers.length;
+  const online=allUsers.filter(u=>deviceStatus(u.last_seen).label==='Online').length;
+  const devices=allUsers.reduce((s,u)=>s+(u.device_count||0),0);
+  const tokens=allUsers.reduce((s,u)=>s+(u.total_tokens||0),0);
+  const admins=allUsers.filter(u=>u.is_admin).length;
+  document.getElementById('stat-users').textContent=users;
+  document.getElementById('stat-users-sub').textContent=admins+' super admin'+(admins!==1?'s':'');
+  document.getElementById('stat-online').textContent=online;
+  document.getElementById('stat-devices').textContent=devices;
+  document.getElementById('stat-tokens').textContent=fmtTokens(tokens);
+  document.getElementById('user-count-sub').textContent=users+' user'+(users===1?'':'s')+' · sorted by most recent activity';
+}
+
 function filterUsers(q){
   const lq=q.toLowerCase();
-  const shown=allUsers.filter(u=>!lq||(u.name||'').toLowerCase().includes(lq)||(u.email||'').toLowerCase().includes(lq));
-  document.getElementById('users-body').innerHTML=shown.map(u=>`<tr>
-    <td style="width:36px"><input type="checkbox" class="user-cb" data-id="${u.id}" ${selectedIds.has(u.id)?'checked':''} onchange="toggleUser(${u.id},this.checked)"></td>
-    <td>
-      <div style="display:flex;align-items:center;gap:10px">
-        ${userAvatar(u,32)}
-        <div>
-          <div style="font-weight:500">${esc(u.name||u.email)}</div>
-          <div style="font-size:11px;color:var(--muted-foreground)">${esc(u.email)}</div>
-        </div>
-      </div>
-    </td>
-    <td class="tr">${u.is_admin
-      ?'<span class="badge badge-super">Super Admin</span>'
-      :'<span class="badge badge-user">User</span>'}</td>
-    <td class="num">${u.device_count||0}</td>
-    <td class="num">${u.team_count||0}</td>
-    <td class="muted-cell" style="text-align:right;font-size:12px">${fmtDate(u.created_at)}</td>
-  </tr>`).join('');
-  updateActionBar();
-}
-
-let allDevices=[];
-
-async function loadDevices(){
-  try{
-    const r=await fetch('/api/admin/devices');
-    if(!r.ok)throw new Error('forbidden');
-    allDevices=await r.json();
-    renderDevices();
-  }catch(e){
-    document.getElementById('devices-body').innerHTML='<tr><td colspan="7" style="text-align:center;color:var(--muted-foreground);padding:24px">Failed to load devices.</td></tr>';
-  }
-}
-
-function renderDevices(){
-  const sub=document.getElementById('device-count-sub');
-  const online=allDevices.filter(d=>deviceStatus(d.last_seen).label==='Online').length;
-  sub.textContent=allDevices.length+' active device'+(allDevices.length===1?'':'s')+' · '+online+' online now';
-  if(!allDevices.length){
-    document.getElementById('devices-body').innerHTML='<tr><td colspan="7" style="text-align:center;color:var(--muted-foreground);padding:24px">No active devices.</td></tr>';
-    return;
-  }
-  document.getElementById('devices-body').innerHTML=allDevices.map(d=>{
-    const st=deviceStatus(d.last_seen);
-    const plat=platformLabel(d.platform);
-    const devLine=[d.hostname||d.device_name,plat,d.client_version?('v'+d.client_version):''].filter(Boolean).join(' · ');
-    let rl='—';
-    if(d.rl_fetched_at){
-      const sp=d.session_utilization!=null?Math.round(d.session_utilization)+'%':'—';
-      const wp=d.weekly_utilization!=null?Math.round(d.weekly_utilization)+'%':'—';
-      rl=`<div style="font-size:12px">S ${sp} · W ${wp}</div><div style="font-size:10px;color:var(--muted-foreground)">${fmtAgo(d.rl_fetched_at)}</div>`;
-    }
+  const shown=allUsers.filter(u=>{
+    if(!lq)return true;
+    const hay=[(u.name||''),(u.email||''),(u.claude_org_name||''),...(u.teams||[]).map(t=>t.name)].join(' ').toLowerCase();
+    return hay.includes(lq);
+  });
+  document.getElementById('users-body').innerHTML=shown.map(u=>{
+    const st=deviceStatus(u.last_seen);
+    const plat=platformLabel(u.platform);
+    const sub=[u.hostname||'',plat,u.client_version?('v'+u.client_version):''].filter(Boolean).join(' · ');
     return`<tr>
+      <td style="width:36px"><input type="checkbox" class="user-cb" data-id="${u.id}" ${selectedIds.has(u.id)?'checked':''} onchange="toggleUser(${u.id},this.checked)"></td>
       <td>
-        <div style="display:flex;align-items:center;gap:10px">
-          ${userAvatar(d,32)}
+        <div style="display:flex;align-items:center;gap:11px">
+          ${userAvatar(u,34)}
           <div style="min-width:0">
-            <div style="font-weight:500">${esc(d.name||d.email)}</div>
-            <div style="font-size:11px;color:var(--muted-foreground)">${esc(devLine||d.email)}</div>
+            <div style="font-weight:500;display:flex;align-items:center;gap:7px">${esc(u.name||u.email)}${u.is_admin?'<span class="badge badge-super">Super</span>':''}</div>
+            <div style="font-size:11px;color:var(--muted-foreground)">${esc(u.email)}</div>
+            ${sub?`<div style="font-size:10px;color:var(--muted-foreground);margin-top:1px">${esc(sub)}</div>`:''}
           </div>
         </div>
       </td>
+      <td>${accountCell(u)}</td>
+      <td>${modelsCell(u.models)}</td>
       <td class="tr"><span class="status-pill" style="justify-content:flex-end"><span class="status-dot ${st.cls}"></span>${st.label}</span></td>
-      <td class="tr" title="${esc(fmtFull(d.last_seen))}"><div style="font-size:12px">${fmtAgo(d.last_seen)}</div><div style="font-size:10px;color:var(--muted-foreground)">${d.last_usage_date?('data '+esc(d.last_usage_date)):''}</div></td>
-      <td class="tr" title="${esc(fmtFull(d.last_session_at))}" style="font-size:12px">${d.last_session_at?fmtAgo(d.last_session_at):'—'}</td>
-      <td class="num">${(d.session_count||0).toLocaleString()}</td>
-      <td class="num">${fmtTokens(d.total_tokens)}</td>
-      <td class="tr">${rl}</td>
+      <td class="tr" title="${esc(fmtFull(u.last_seen))}" style="font-size:12px">${u.last_seen?fmtAgo(u.last_seen):'<span class="muted-cell">never</span>'}</td>
+      <td class="num">${(u.session_count||0).toLocaleString()}</td>
+      <td class="num">${fmtTokens(u.total_tokens)}</td>
     </tr>`;
-  }).join('');
+  }).join('')||'<tr><td colspan="8" style="text-align:center;color:var(--muted-foreground);padding:24px">No users match.</td></tr>';
+  updateActionBar();
 }
 
-loadUser();loadUsers();loadDevices();
-// auto-refresh device activity every 60s
-setInterval(loadDevices,60000);
+loadUser();loadUsers();
+setInterval(loadUsers,60000);
 </script>
 </body>
 </html>

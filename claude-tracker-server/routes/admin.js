@@ -7,16 +7,64 @@ const { notifyDevice } = require('./commands');
 
 const router = express.Router();
 
-// GET /api/admin/users — all users with device count + team memberships (super admin only)
+// GET /api/admin/users — rich per-user overview (super admin only)
 router.get('/users', requireSuperAdmin, (req, res) => {
   const db = getDb();
   const users = db.prepare(`
-    SELECT u.id, u.email, u.name, u.avatar, u.is_admin, u.created_at,
+    SELECT u.id, u.email, u.name, u.avatar, u.is_admin, u.created_at, u.claude_org_name,
       (SELECT COUNT(*) FROM devices d WHERE d.user_id = u.id AND d.is_active = 1) AS device_count,
-      (SELECT COUNT(*) FROM team_members tm WHERE tm.user_id = u.id) AS team_count
+      (SELECT MAX(d.last_seen) FROM devices d WHERE d.user_id = u.id AND d.is_active = 1) AS last_seen,
+      (SELECT COUNT(*) FROM team_members tm WHERE tm.user_id = u.id) AS team_count,
+      (SELECT IFNULL(SUM(ur.total_tokens), 0) FROM usage_reports ur JOIN devices d ON ur.device_id = d.id WHERE d.user_id = u.id AND d.is_active = 1) AS total_tokens,
+      (SELECT COUNT(*) FROM sessions s JOIN devices d ON s.device_id = d.id WHERE d.user_id = u.id AND d.is_active = 1) AS session_count
     FROM users u
-    ORDER BY u.created_at DESC
+    ORDER BY last_seen IS NULL, last_seen DESC
   `).all();
+
+  // Teams per user
+  const teamRows = db.prepare(`
+    SELECT tm.user_id, t.id, t.name, tm.role
+    FROM team_members tm JOIN teams t ON t.id = tm.team_id
+  `).all();
+  const teamsByUser = {};
+  for (const r of teamRows) {
+    if (!teamsByUser[r.user_id]) teamsByUser[r.user_id] = [];
+    teamsByUser[r.user_id].push({ id: r.id, name: r.name, role: r.role });
+  }
+
+  // Recent (14d) per-model tokens per user
+  const modelRows = db.prepare(`
+    SELECT d.user_id, ur.model, SUM(ur.total_tokens) AS tokens
+    FROM usage_reports ur
+    JOIN devices d ON ur.device_id = d.id
+    WHERE d.is_active = 1 AND ur.date >= date('now', '-14 days')
+    GROUP BY d.user_id, ur.model
+  `).all();
+  const modelsByUser = {};
+  for (const r of modelRows) {
+    if (!modelsByUser[r.user_id]) modelsByUser[r.user_id] = [];
+    modelsByUser[r.user_id].push({ model: r.model, tokens: r.tokens || 0 });
+  }
+
+  // Platform / client version from each user's most-recently-seen device
+  const devMeta = db.prepare(`
+    SELECT user_id, platform, client_version, hostname, last_seen
+    FROM devices WHERE is_active = 1
+  `).all();
+  const platByUser = {};
+  for (const d of devMeta) {
+    const cur = platByUser[d.user_id];
+    if (!cur || (d.last_seen || '') > (cur.last_seen || '')) platByUser[d.user_id] = d;
+  }
+
+  for (const u of users) {
+    u.teams = teamsByUser[u.id] || [];
+    u.models = (modelsByUser[u.id] || []).sort((a, b) => b.tokens - a.tokens);
+    const pm = platByUser[u.id];
+    u.platform = pm ? pm.platform : null;
+    u.client_version = pm ? pm.client_version : null;
+    u.hostname = pm ? pm.hostname : null;
+  }
   res.json(users);
 });
 
