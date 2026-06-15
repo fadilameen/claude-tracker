@@ -110,9 +110,6 @@ tbody tr:hover td{background:oklch(0.72 0.22 295/0.04)}
 .modal-backdrop{display:none;position:fixed;inset:0;z-index:100;background:oklch(0 0 0/0.6);backdrop-filter:blur(4px);align-items:center;justify-content:center;padding:16px}
 .modal-backdrop.open{display:flex}
 .modal{background:var(--gradient-surface);border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow-card);width:100%;max-width:560px;max-height:90vh;overflow-y:auto;padding:28px}
-/* Manage team — full-screen panel */
-#manage-modal{background:var(--background);backdrop-filter:none;padding:0;align-items:stretch;justify-content:stretch}
-#manage-modal .modal{max-width:100%;max-height:100%;height:100%;border-radius:0;border:none;box-shadow:none;background:var(--background);overflow-y:auto;padding:0}
 
 .form-label{font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.07em;color:var(--muted-foreground);display:block;margin-bottom:6px}
 .form-input{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px 12px;font-size:13px;color:var(--foreground);font-family:inherit;outline:none;transition:border-color .15s}
@@ -232,6 +229,7 @@ tbody tr:hover td{background:oklch(0.72 0.22 295/0.04)}
 
   <div class="content">
 
+<div id="teams-list-view">
     <!-- Hero -->
     <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:24px;flex-wrap:wrap">
       <div>
@@ -249,6 +247,79 @@ tbody tr:hover td{background:oklch(0.72 0.22 295/0.04)}
     <div class="team-grid" id="teams-grid">
       <div style="color:var(--muted-foreground);font-size:13px;padding:40px 0;text-align:center;grid-column:1/-1">Loading…</div>
     </div>
+</div>
+
+<!-- Manage View — inline in content -->
+<div id="manage-view" style="display:none">
+  <!-- Header row -->
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:28px;flex-wrap:wrap">
+    <button class="btn-ghost" onclick="closeManage()" style="display:flex;align-items:center;gap:6px">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+      Back
+    </button>
+    <div style="flex:1;min-width:0">
+      <h1 id="manage-title" style="font-size:24px;font-weight:700;margin:0">Team</h1>
+      <p id="manage-sub" style="font-size:13px;color:var(--muted-foreground);margin-top:3px"></p>
+    </div>
+    <button class="btn-danger" id="manage-delete-btn" onclick="deleteTeam()">Delete Team</button>
+  </div>
+
+  <!-- Rename card -->
+  <div id="manage-rename-section" class="glass-card" style="padding:20px;margin-bottom:16px">
+    <div style="font-size:13px;font-weight:600;margin-bottom:12px">Rename Team</div>
+    <div style="display:flex;gap:8px">
+      <input id="manage-rename-input" class="form-input" style="flex:1" placeholder="New name…">
+      <button class="btn-ghost" onclick="renameTeam()">Save</button>
+    </div>
+  </div>
+
+  <!-- Members card -->
+  <div class="glass-card" style="padding:20px;margin-bottom:16px">
+    <div style="font-size:13px;font-weight:600;margin-bottom:12px" id="manage-member-count">Members</div>
+    <table>
+      <thead><tr>
+        <th>Member</th>
+        <th class="tr">Role</th>
+        <th class="tr">Actions</th>
+      </tr></thead>
+      <tbody id="manage-members-body"></tbody>
+    </table>
+    <!-- Add member -->
+    <div id="manage-add-section" style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border)">
+      <label class="form-label">Add Member by Email</label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <input id="add-email" class="form-input" style="flex:1;min-width:180px" placeholder="user@example.com" onkeydown="if(event.key==='Enter')addMember()">
+        <select id="add-role" class="form-select" style="width:auto">
+          <option value="member">Member</option>
+          <option value="admin">Admin</option>
+        </select>
+        <button class="btn-primary" onclick="addMember()">Add</button>
+      </div>
+      <div id="add-error" class="error-msg"></div>
+      <div id="add-success" class="success-msg"></div>
+    </div>
+  </div>
+
+  <!-- Limits card -->
+  <div id="manage-limits-section" class="glass-card" style="padding:20px">
+    <div style="font-size:13px;font-weight:600;margin-bottom:4px">Session Limits</div>
+    <p style="font-size:12px;color:var(--muted-foreground);margin-bottom:14px">Configure token limits for this team's shared Claude account. 0 = unlimited.</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div>
+        <label class="form-label">5-Hour Session Limit (tokens)</label>
+        <input id="limit-session" type="number" min="0" class="form-input" placeholder="e.g. 500000">
+      </div>
+      <div>
+        <label class="form-label">7-Day Weekly Limit (tokens)</label>
+        <input id="limit-weekly" type="number" min="0" class="form-input" placeholder="e.g. 5000000">
+      </div>
+    </div>
+    <div style="margin-top:12px;display:flex;gap:8px;align-items:center">
+      <button class="btn-ghost" onclick="saveLimits()">Save Limits</button>
+      <span id="limits-saved" class="success-msg" style="margin:0"></span>
+    </div>
+  </div>
+</div>
 
   </div>
 </main>
@@ -270,84 +341,6 @@ tbody tr:hover td{background:oklch(0.72 0.22 295/0.04)}
         <button class="btn-primary" onclick="submitCreateTeam()">Create Team</button>
       </div>
     </div>
-  </div>
-</div>
-
-<!-- Manage Team — Full Screen -->
-<div class="modal-backdrop" id="manage-modal">
-  <div class="modal">
-    <!-- Top bar -->
-    <div style="position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:12px;padding:0 24px;height:56px;border-bottom:1px solid var(--border);background:oklch(0.16 0.02 270/0.85);backdrop-filter:blur(16px)">
-      <button class="btn-ghost" onclick="closeManage()" style="display:flex;align-items:center;gap:6px;padding:6px 10px">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
-        Back
-      </button>
-      <div style="flex:1;min-width:0">
-        <div id="manage-title" style="font-family:'Space Grotesk',sans-serif;font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Team</div>
-        <div id="manage-sub" style="font-size:11px;color:var(--muted-foreground);margin-top:1px"></div>
-      </div>
-      <button class="btn-danger" id="manage-delete-btn" onclick="deleteTeam()">Delete</button>
-    </div>
-    <!-- Content -->
-    <div style="max-width:680px;margin:0 auto;padding:32px 24px">
-
-    <!-- Rename -->
-    <div id="manage-rename-section" style="margin-bottom:20px">
-      <label class="form-label">Rename Team</label>
-      <div style="display:flex;gap:8px">
-        <input id="manage-rename-input" class="form-input" style="flex:1" placeholder="New name…">
-        <button class="btn-ghost" onclick="renameTeam()">Save</button>
-      </div>
-    </div>
-
-    <!-- Members table -->
-    <div style="margin-bottom:16px">
-      <div style="font-size:13px;font-weight:500;margin-bottom:10px" id="manage-member-count">Members</div>
-      <table>
-        <thead><tr>
-          <th>Member</th>
-          <th class="tr">Role</th>
-          <th class="tr">Actions</th>
-        </tr></thead>
-        <tbody id="manage-members-body"></tbody>
-      </table>
-    </div>
-
-    <!-- Add member -->
-    <div id="manage-add-section">
-      <label class="form-label">Add Member by Email</label>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <input id="add-email" class="form-input" style="flex:1;min-width:180px" placeholder="user@example.com" onkeydown="if(event.key==='Enter')addMember()">
-        <select id="add-role" class="form-select" style="width:auto">
-          <option value="member">Member</option>
-          <option value="admin">Admin</option>
-        </select>
-        <button class="btn-primary" onclick="addMember()">Add</button>
-      </div>
-      <div id="add-error" class="error-msg"></div>
-      <div id="add-success" class="success-msg"></div>
-    </div>
-
-    <!-- Session limits config (team admin only) -->
-    <div id="manage-limits-section" style="margin-top:20px;padding-top:20px;border-top:1px solid var(--border)">
-      <div style="font-size:13px;font-weight:500;margin-bottom:10px">Session Limits</div>
-      <p style="font-size:12px;color:var(--muted-foreground);margin-bottom:12px">Configure token limits for this team's shared Claude account. 0 = unlimited.</p>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-        <div>
-          <label class="form-label">5-Hour Session Limit (tokens)</label>
-          <input id="limit-session" type="number" min="0" class="form-input" placeholder="e.g. 500000">
-        </div>
-        <div>
-          <label class="form-label">7-Day Weekly Limit (tokens)</label>
-          <input id="limit-weekly" type="number" min="0" class="form-input" placeholder="e.g. 5000000">
-        </div>
-      </div>
-      <div style="margin-top:8px;display:flex;gap:8px;align-items:center">
-        <button class="btn-ghost" onclick="saveLimits()">Save Limits</button>
-        <span id="limits-saved" class="success-msg" style="margin:0"></span>
-      </div>
-    </div>
-    </div><!-- /content -->
   </div>
 </div>
 
@@ -539,9 +532,15 @@ async function openManage(id){
   if(!r.ok)return;
   currentTeam=await r.json();
   renderManage();
-  document.getElementById('manage-modal').classList.add('open');
+  document.getElementById('teams-list-view').style.display='none';
+  document.getElementById('manage-view').style.display='block';
+  window.scrollTo(0,0);
 }
-function closeManage(){document.getElementById('manage-modal').classList.remove('open');currentTeam=null;}
+function closeManage(){
+  document.getElementById('manage-view').style.display='none';
+  document.getElementById('teams-list-view').style.display='block';
+  currentTeam=null;
+}
 
 function renderManage(){
   if(!currentTeam)return;
@@ -926,7 +925,6 @@ function renderLeaderboard(users, windowLabel, windowTotal){
 
 // Close modals on backdrop click
 document.getElementById('create-modal').addEventListener('click',function(e){if(e.target===this)closeCreateTeam();});
-// manage-modal is full-screen — no click-outside-to-close
 document.getElementById('windows-modal').addEventListener('click',function(e){if(e.target===this)closeWindows();});
 
 init();
