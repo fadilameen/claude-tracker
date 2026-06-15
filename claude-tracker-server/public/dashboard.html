@@ -1700,21 +1700,30 @@ async function renderTLDevices(){
     document.getElementById('tl-devices-sub').textContent=devs.length+' device'+(devs.length===1?'':'s')+' · '+online+' online now';
     const body=document.getElementById('tl-devices-body');
     if(!devs.length){body.innerHTML='<tr><td colspan="7" style="text-align:center;color:var(--muted-foreground);padding:24px">No member devices have synced yet.</td></tr>';return;}
-    body.innerHTML=devs.map(d=>{
+    // Team rate limit comes from the most-recently-fetched snapshot among members — mark & float it to top.
+    let sourceId=null,sourceTs=null;
+    for(const d of devs){
+      if(d.rl_fetched_at&&(!sourceTs||d.rl_fetched_at>sourceTs)){sourceTs=d.rl_fetched_at;sourceId=d.id;}
+    }
+    const ordered=devs.slice().sort((a,b)=>(a.id===sourceId?-1:b.id===sourceId?1:0));
+    body.innerHTML=ordered.map(d=>{
       const st=tlDevStatus(d.last_seen);
+      const isSource=d.id===sourceId;
       const devLine=[d.hostname||d.device_name,tlPlatform(d.platform),d.client_version?('v'+d.client_version):''].filter(Boolean).join(' · ');
       let rl='—';
       if(d.rl_fetched_at){
         const sp=d.session_utilization!=null?Math.round(d.session_utilization)+'%':'—';
         const wp=d.weekly_utilization!=null?Math.round(d.weekly_utilization)+'%':'—';
-        rl=`<div style="font-size:12px">S ${sp} · W ${wp}</div><div style="font-size:10px;color:var(--muted-foreground)">${tlAgo(d.rl_fetched_at)}</div>`;
+        const col=isSource?'oklch(0.78 0.17 155)':'var(--foreground)';
+        rl=`<div style="font-size:12px;font-weight:${isSource?'600':'400'};color:${col}">S ${sp} · W ${wp}</div><div style="font-size:10px;color:var(--muted-foreground)">${tlAgo(d.rl_fetched_at)}</div>`;
       }
+      const sourceHint=isSource?` <span title="Team rate limit is read from this device" style="display:inline-flex;align-items:center;gap:4px;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:oklch(0.78 0.17 155);background:oklch(0.78 0.17 155/0.12);border:1px solid oklch(0.78 0.17 155/0.3);border-radius:20px;padding:1px 7px;vertical-align:middle"><span class="dv-dot dv-online"></span>rate source</span>`:'';
       return`<tr>
         <td>
           <div style="display:flex;align-items:center;gap:10px">
             ${tlDevAvatar(d)}
             <div style="min-width:0">
-              <div style="font-weight:500">${esc(d.name||d.email)}</div>
+              <div style="font-weight:500">${esc(d.name||d.email)}${sourceHint}</div>
               <div style="font-size:11px;color:var(--muted-foreground)">${esc(devLine||d.email)}</div>
             </div>
           </div>
