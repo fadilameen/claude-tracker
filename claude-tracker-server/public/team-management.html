@@ -353,27 +353,6 @@ function renderTeamDetail(team){
       </div>
       <div id="add-error-${team.id}" class="error-msg"></div>
       <div id="add-success-${team.id}" class="success-msg"></div>
-    </div>
-
-    <!-- Session Limits section -->
-    <div style="padding-top:20px;border-top:1px solid var(--border)">
-      <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--muted-foreground);margin-bottom:4px">Session Limits</div>
-      <p style="font-size:12px;color:var(--muted-foreground);margin-bottom:16px">Configure token limits for this team's shared Claude account. Set 0 for unlimited.</p>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px">
-        <div>
-          <label class="form-label">5-Hour Session Limit (tokens)</label>
-          <input id="limit-session-${team.id}" type="number" min="0" class="form-input" placeholder="e.g. 500000" value="${team.session_limit_tokens||''}">
-        </div>
-        <div>
-          <label class="form-label">7-Day Weekly Limit (tokens)</label>
-          <input id="limit-weekly-${team.id}" type="number" min="0" class="form-input" placeholder="e.g. 5000000" value="${team.weekly_limit_tokens||''}">
-        </div>
-      </div>
-      <div style="display:flex;align-items:center;gap:10px">
-        <button class="btn-ghost" onclick="saveLimits(${team.id})">Save Limits</button>
-        <span id="limits-saved-${team.id}" class="success-msg" style="margin:0"></span>
-        <span id="limits-error-${team.id}" class="error-msg" style="margin:0"></span>
-      </div>
     </div>`;
 
   document.getElementById('team-detail-area').innerHTML=html;
@@ -412,24 +391,6 @@ async function removeMember(teamId,userId,btn){
     if(tr.ok){const team=await tr.json();renderTeamDetail(team);}
     await loadTeams();
   }catch{btn.disabled=false;}
-}
-
-async function saveLimits(teamId){
-  const session=parseInt(document.getElementById('limit-session-'+teamId).value)||0;
-  const weekly=parseInt(document.getElementById('limit-weekly-'+teamId).value)||0;
-  const okEl=document.getElementById('limits-saved-'+teamId);
-  const errEl=document.getElementById('limits-error-'+teamId);
-  okEl.textContent='';errEl.textContent='';
-  try{
-    const r=await fetch('/api/teams/'+teamId+'/limits',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({session_limit_tokens:session,weekly_limit_tokens:weekly})});
-    if(r.ok){
-      okEl.textContent='Saved.';
-      setTimeout(()=>{okEl.textContent='';},2000);
-    }else{
-      const d=await r.json();
-      errEl.textContent=d.error||'Failed to save.';
-    }
-  }catch(e){errEl.textContent='Error: '+e.message;}
 }
 
 init();

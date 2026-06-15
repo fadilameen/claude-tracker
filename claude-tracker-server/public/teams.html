@@ -289,7 +289,7 @@ tbody tr:hover td{background:oklch(0.72 0.22 295/0.04)}
   </div>
 
   <!-- Add member section -->
-  <div id="manage-add-section" style="padding-top:20px;border-top:1px solid var(--border);margin-bottom:36px">
+  <div id="manage-add-section" style="padding-top:20px;border-top:1px solid var(--border)">
     <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--muted-foreground);margin-bottom:14px">Add Member by Email</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <input id="add-email" class="form-input" style="flex:1;min-width:180px" placeholder="user@example.com" onkeydown="if(event.key==='Enter')addMember()">
@@ -301,26 +301,6 @@ tbody tr:hover td{background:oklch(0.72 0.22 295/0.04)}
     </div>
     <div id="add-error" class="error-msg"></div>
     <div id="add-success" class="success-msg"></div>
-  </div>
-
-  <!-- Limits section -->
-  <div id="manage-limits-section" style="padding-top:20px;border-top:1px solid var(--border)">
-    <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--muted-foreground);margin-bottom:4px">Session Limits</div>
-    <p style="font-size:12px;color:var(--muted-foreground);margin-bottom:16px">Configure token limits for this team's shared Claude account. 0 = unlimited.</p>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:600px">
-      <div>
-        <label class="form-label">5-Hour Session Limit (tokens)</label>
-        <input id="limit-session" type="number" min="0" class="form-input" placeholder="e.g. 500000">
-      </div>
-      <div>
-        <label class="form-label">7-Day Weekly Limit (tokens)</label>
-        <input id="limit-weekly" type="number" min="0" class="form-input" placeholder="e.g. 5000000">
-      </div>
-    </div>
-    <div style="margin-top:14px;display:flex;gap:8px;align-items:center">
-      <button class="btn-ghost" onclick="saveLimits()">Save Limits</button>
-      <span id="limits-saved" class="success-msg" style="margin:0"></span>
-    </div>
   </div>
 </div>
 
@@ -554,12 +534,7 @@ function renderManage(){
   document.getElementById('manage-rename-input').value=currentTeam.name;
   document.getElementById('manage-rename-section').style.display=canAdmin?'':'none';
   document.getElementById('manage-add-section').style.display=canAdmin?'':'none';
-  document.getElementById('manage-limits-section').style.display=canAdmin?'':'none';
   document.getElementById('manage-delete-btn').style.display=canAdmin?'':'none';
-  if(canAdmin){
-    document.getElementById('limit-session').value=currentTeam.session_limit_tokens||'';
-    document.getElementById('limit-weekly').value=currentTeam.weekly_limit_tokens||'';
-  }
   document.getElementById('add-error').textContent='';
   document.getElementById('add-success').textContent='';
   document.getElementById('add-email').value='';
@@ -641,19 +616,6 @@ async function removeMember(userId){
   currentTeam=await r.json();
   renderManage();
   await loadTeams();
-}
-
-async function saveLimits(){
-  if(!currentTeam)return;
-  const session=parseInt(document.getElementById('limit-session').value)||0;
-  const weekly=parseInt(document.getElementById('limit-weekly').value)||0;
-  const r=await fetch('/api/teams/'+currentTeam.id+'/limits',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({session_limit_tokens:session,weekly_limit_tokens:weekly})});
-  if(r.ok){
-    currentTeam.session_limit_tokens=session;currentTeam.weekly_limit_tokens=weekly;
-    document.getElementById('limits-saved').textContent='Saved.';
-    setTimeout(()=>{document.getElementById('limits-saved').textContent='';},2000);
-    await loadTeams();
-  }
 }
 
 // ── Session Windows ──
