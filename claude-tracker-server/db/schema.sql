@@ -51,6 +51,7 @@ CREATE INDEX IF NOT EXISTS idx_usage_reports_date ON usage_reports(date);
 CREATE INDEX IF NOT EXISTS idx_usage_reports_device ON usage_reports(device_id);
 CREATE INDEX IF NOT EXISTS idx_devices_user ON devices(user_id);
 CREATE INDEX IF NOT EXISTS idx_devices_api_key ON devices(api_key);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_devices_active_hostname ON devices(user_id, hostname) WHERE is_active=1 AND hostname!='';
 
 CREATE TABLE IF NOT EXISTS hourly_reports (
   id INTEGER PRIMARY KEY AUTOINCREMENT,

@@ -23,6 +23,11 @@ const MIGRATIONS = [
   `ALTER TABLE users ADD COLUMN claude_org_name TEXT`,
   `ALTER TABLE teams ADD COLUMN claude_org_uuid TEXT`,
   `ALTER TABLE teams ADD COLUMN claude_org_name TEXT`,
+  // Deactivate duplicate active devices — keep oldest (min id) per user+hostname.
+  // Runs as UPDATE so it is idempotent and safe to re-run.
+  `UPDATE devices SET is_active=0 WHERE is_active=1 AND hostname!='' AND id NOT IN (SELECT MIN(id) FROM devices WHERE is_active=1 AND hostname!='' GROUP BY user_id, hostname)`,
+  // DB-level guard: only one active device per user+hostname (partial index).
+  `CREATE UNIQUE INDEX IF NOT EXISTS idx_devices_active_hostname ON devices(user_id, hostname) WHERE is_active=1 AND hostname!=''`,
 ];
 
 function getDb() {

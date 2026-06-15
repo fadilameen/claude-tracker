@@ -102,7 +102,20 @@ router.post('/:code', (req, res) => {
     db.prepare('UPDATE devices SET device_name=?, last_seen=CURRENT_TIMESTAMP WHERE id=?').run(row.device_name, existing.id);
   } else {
     apiKey = 'ct_' + uuidv4().replace(/-/g, '');
-    db.prepare('INSERT INTO devices (user_id, device_name, hostname, api_key) VALUES (?,?,?,?)').run(user.id, row.device_name, row.hostname || '', apiKey);
+    try {
+      db.prepare('INSERT INTO devices (user_id, device_name, hostname, api_key) VALUES (?,?,?,?)').run(user.id, row.device_name, row.hostname || '', apiKey);
+    } catch (e) {
+      // Unique index violation — another active device with same hostname was created
+      // in a race. Reuse it instead.
+      if (e.code === 'SQLITE_CONSTRAINT_UNIQUE') {
+        const raced = db.prepare('SELECT id, api_key FROM devices WHERE user_id=? AND hostname=? AND is_active=1 LIMIT 1').get(user.id, row.hostname);
+        if (!raced) throw e;
+        apiKey = raced.api_key;
+        db.prepare('UPDATE devices SET device_name=?, last_seen=CURRENT_TIMESTAMP WHERE id=?').run(row.device_name, raced.id);
+      } else {
+        throw e;
+      }
+    }
   }
   db.prepare('UPDATE setup_requests SET approved_at=CURRENT_TIMESTAMP, api_key=?, user_id=? WHERE code=?').run(apiKey, user.id, req.params.code);
 
