@@ -5,7 +5,6 @@ const { configExists, getConfig } = require('../lib/config');
 
 if (configExists()) {
   // Already configured — refresh cron/daemon so node path stays current after npm update.
-  // Safe to run in any context (global install, npm update, etc.)
   try {
     const config = getConfig();
     const { reinstallCron } = require('../lib/setup');
@@ -18,16 +17,25 @@ if (configExists()) {
 }
 
 // Not configured yet.
-// Skip interactive setup when installed as a transitive dependency (no TTY)
-// or when npm_config_global is explicitly false (local dep install).
 if (process.env.npm_config_global === 'false') process.exit(0);
-if (!process.stdout.isTTY) {
-  process.stdout.write('\nclaude-team-tracker installed. Run: claude-team-tracker setup\n\n');
-  process.exit(0);
+
+// npm 10 always pipes lifecycle script stdio, so process.stdout.isTTY is false
+// even in a real terminal. Open /dev/tty directly to bypass npm's pipe and
+// spawn setup connected to the actual terminal (same technique git/sudo use).
+if (process.platform !== 'win32') {
+  const fs = require('fs');
+  let ttyFd;
+  try { ttyFd = fs.openSync('/dev/tty', 'r+'); } catch (_) {}
+  if (ttyFd !== undefined) {
+    const { spawnSync } = require('child_process');
+    const binPath = require.resolve('../bin/claude-tracker.js');
+    const result = spawnSync(process.execPath, [binPath, 'setup'], {
+      stdio: [ttyFd, ttyFd, ttyFd]
+    });
+    try { fs.closeSync(ttyFd); } catch (_) {}
+    process.exit(result.status || 0);
+  }
 }
 
-// First install in a real terminal — launch setup
-require('../lib/setup').setup().catch(err => {
-  process.stderr.write('Setup failed: ' + err.message + '\n');
-  process.exit(1);
-});
+// Fallback: no terminal available (CI, Windows, non-interactive)
+process.stderr.write('\nclaude-team-tracker installed. Run: claude-team-tracker setup\n\n');
