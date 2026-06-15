@@ -38,6 +38,8 @@ const MIGRATIONS = [
   `ALTER TABLE teams ADD COLUMN claude_account_uuid TEXT`,
   `ALTER TABLE teams ADD COLUMN claude_account_name TEXT`,
   `ALTER TABLE teams ADD COLUMN claude_account_email TEXT`,
+  // One team per shared Claude account — guards auto-create against races
+  `CREATE UNIQUE INDEX IF NOT EXISTS idx_teams_account_uuid ON teams(claude_account_uuid) WHERE claude_account_uuid IS NOT NULL`,
 ];
 
 function getDb() {

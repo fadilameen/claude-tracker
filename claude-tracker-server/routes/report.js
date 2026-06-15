@@ -163,10 +163,25 @@ router.post('/', requireDeviceAuth, (req, res) => {
       // Prefer ACCOUNT-scoped team (shared Claude login) over the broad org.
       // An org can hold many accounts, so account match is the precise one.
       let team = null;
+      let createdNow = false;
       if (profile.account_uuid) {
         team = db.prepare('SELECT id, claude_account_name FROM teams WHERE claude_account_uuid = ? LIMIT 1').get(profile.account_uuid);
         if (team && profile.name && profile.name !== team.claude_account_name) {
           db.prepare('UPDATE teams SET claude_account_name = ?, claude_account_email = ? WHERE id = ?').run(profile.name || null, profile.email || null, team.id);
+        }
+        // No team yet for this shared account → auto-create one (team-tier accounts only)
+        if (!team && profile.org_type === 'claude_team') {
+          const teamName = String(profile.name || profile.email || profile.org_name || 'Team').slice(0, 80);
+          try {
+            const info = db.prepare(
+              'INSERT INTO teams (name, created_by, claude_account_uuid, claude_account_name, claude_account_email, claude_org_uuid, claude_org_name) VALUES (?,?,?,?,?,?,?)'
+            ).run(teamName, device.user_id, profile.account_uuid, profile.name || null, profile.email || null, profile.org_uuid || null, profile.org_name || null);
+            team = { id: info.lastInsertRowid };
+            createdNow = true;
+          } catch (_) {
+            // Race: another sync created it first — use the existing one
+            team = db.prepare('SELECT id FROM teams WHERE claude_account_uuid = ? LIMIT 1').get(profile.account_uuid);
+          }
         }
       }
       if (!team && profile.org_uuid) {
@@ -176,7 +191,7 @@ router.post('/', requireDeviceAuth, (req, res) => {
         }
       }
       if (team) {
-        db.prepare('INSERT OR IGNORE INTO team_members (team_id, user_id, role) VALUES (?, ?, ?)').run(team.id, device.user_id, 'member');
+        db.prepare('INSERT OR IGNORE INTO team_members (team_id, user_id, role) VALUES (?, ?, ?)').run(team.id, device.user_id, createdNow ? 'admin' : 'member');
       }
     } catch (_) {}
   }
