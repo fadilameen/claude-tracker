@@ -366,6 +366,13 @@ tbody tr:hover td{background:oklch(0.72 0.22 295/0.04)}
 .tl-refresh-btn{background:oklch(0.72 0.22 295/0.1);border:1px solid oklch(0.72 0.22 295/0.3);border-radius:8px;padding:6px 14px;font-size:13px;color:oklch(0.72 0.22 295);font-family:inherit;cursor:pointer;display:flex;align-items:center;gap:6px;font-weight:600;transition:all .15s}
 .tl-refresh-btn:hover{background:oklch(0.72 0.22 295/0.18);border-color:oklch(0.72 0.22 295/0.5)}
 .tl-refresh-btn:disabled{opacity:.5;cursor:not-allowed}
+.dv-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;display:inline-block}
+.dv-online{background:oklch(0.78 0.17 155);box-shadow:0 0 0 3px oklch(0.78 0.17 155/0.18)}
+.dv-idle{background:oklch(0.82 0.16 80);box-shadow:0 0 0 3px oklch(0.82 0.16 80/0.18)}
+.dv-offline{background:oklch(0.50 0.02 270)}
+#tl-devices-body td{padding:10px 12px;border-bottom:1px solid oklch(0.30 0.03 270/0.6);font-size:13px}
+#tl-devices-body tr:last-child td{border-bottom:none}
+#tl-devices-body tr:hover td{background:oklch(0.72 0.22 295/0.04)}
 </style>
 </head>
 <body>
@@ -586,6 +593,36 @@ tbody tr:hover td{background:oklch(0.72 0.22 295/0.04)}
 
     </div>
     <!-- ── end Team Account Limits ── -->
+
+    <!-- ── Member Device Activity ── -->
+    <section class="glass-card section-card" id="tl-devices-section" style="display:none">
+      <header>
+        <div>
+          <h3>Member Device Activity</h3>
+          <p id="tl-devices-sub">Last sync, sessions and rate limits per member device</p>
+        </div>
+        <div style="display:flex;align-items:center;gap:14px;font-size:11px;color:var(--muted-foreground)">
+          <span style="display:inline-flex;align-items:center;gap:5px"><span class="dv-dot dv-online"></span>Online</span>
+          <span style="display:inline-flex;align-items:center;gap:5px"><span class="dv-dot dv-idle"></span>Idle</span>
+          <span style="display:inline-flex;align-items:center;gap:5px"><span class="dv-dot dv-offline"></span>Offline</span>
+        </div>
+      </header>
+      <div style="overflow-x:auto">
+        <table style="width:100%;border-collapse:collapse;min-width:820px">
+          <thead><tr>
+            <th style="text-align:left;padding:8px 12px;font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.07em;color:var(--muted-foreground)">Member / Device</th>
+            <th style="text-align:right;padding:8px 12px;font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.07em;color:var(--muted-foreground)">Status</th>
+            <th style="text-align:right;padding:8px 12px;font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.07em;color:var(--muted-foreground)">Last Sync</th>
+            <th style="text-align:right;padding:8px 12px;font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.07em;color:var(--muted-foreground)">Last Session</th>
+            <th style="text-align:right;padding:8px 12px;font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.07em;color:var(--muted-foreground)">Sessions</th>
+            <th style="text-align:right;padding:8px 12px;font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.07em;color:var(--muted-foreground)">Total Tokens</th>
+            <th style="text-align:right;padding:8px 12px;font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.07em;color:var(--muted-foreground)">Rate Limit</th>
+          </tr></thead>
+          <tbody id="tl-devices-body"></tbody>
+        </table>
+      </div>
+    </section>
+    <!-- ── end Member Device Activity ── -->
     </div>
 
     <div id="my-usage-view" class="space-y-6">
@@ -1615,8 +1652,87 @@ async function sendTLNotif(){
   }catch(_){st.textContent='Network error.';st.style.color='oklch(0.68 0.22 25)';}
 }
 
+// SQLite timestamps are UTC without a 'Z' — treat as UTC.
+function tlParseUTC(s){
+  if(!s)return null;
+  let t=String(s).trim().replace(' ','T');
+  if(!/[zZ]|[+-]\d{2}:?\d{2}$/.test(t))t+='Z';
+  const d=new Date(t);
+  return isNaN(d)?null:d;
+}
+function tlAgo(s){
+  const d=tlParseUTC(s);if(!d)return'never';
+  const sec=Math.floor((Date.now()-d.getTime())/1000);
+  if(sec<0)return'just now';
+  if(sec<60)return sec+'s ago';
+  const min=Math.floor(sec/60);if(min<60)return min+'m ago';
+  const hr=Math.floor(min/60);if(hr<24)return hr+'h '+(min%60)+'m ago';
+  const day=Math.floor(hr/24);if(day<30)return day+'d ago';
+  return d.toLocaleDateString(undefined,{month:'short',day:'numeric'});
+}
+function tlFull(s){const d=tlParseUTC(s);return d?d.toLocaleString(undefined,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}):'—';}
+function tlDevStatus(s){
+  const d=tlParseUTC(s);if(!d)return{cls:'dv-offline',label:'Offline'};
+  const min=(Date.now()-d.getTime())/60000;
+  if(min<15)return{cls:'dv-online',label:'Online'};
+  if(min<120)return{cls:'dv-idle',label:'Idle'};
+  return{cls:'dv-offline',label:'Offline'};
+}
+function tlPlatform(p){if(!p)return'';if(/darwin|mac/i.test(p))return'macOS';if(/win/i.test(p))return'Windows';if(/linux/i.test(p))return'Linux';return p;}
+function tlDevAvatar(u){
+  const initial=(u.name||u.email||'?')[0].toUpperCase();
+  const bg='linear-gradient(135deg,oklch(0.72 0.22 295),oklch(0.78 0.16 200))';
+  const base='width:30px;height:30px;border-radius:50%;flex-shrink:0;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:oklch(0.13 0.02 270)';
+  if(u.avatar)return`<div style="${base};background:${bg}"><img src="${esc(u.avatar)}" style="width:100%;height:100%;object-fit:cover"></div>`;
+  return`<div style="${base};background:${bg}">${initial}</div>`;
+}
+
+async function renderTLDevices(){
+  if(!tlCurrentTeamId)return;
+  const sec=document.getElementById('tl-devices-section');
+  try{
+    const r=await fetch('/api/teams/'+tlCurrentTeamId+'/devices');
+    if(!r.ok){sec.style.display='none';return;}
+    const data=await r.json();
+    const devs=data.devices||[];
+    sec.style.display='';
+    const online=devs.filter(d=>tlDevStatus(d.last_seen).label==='Online').length;
+    document.getElementById('tl-devices-sub').textContent=devs.length+' device'+(devs.length===1?'':'s')+' · '+online+' online now';
+    const body=document.getElementById('tl-devices-body');
+    if(!devs.length){body.innerHTML='<tr><td colspan="7" style="text-align:center;color:var(--muted-foreground);padding:24px">No member devices have synced yet.</td></tr>';return;}
+    body.innerHTML=devs.map(d=>{
+      const st=tlDevStatus(d.last_seen);
+      const devLine=[d.hostname||d.device_name,tlPlatform(d.platform),d.client_version?('v'+d.client_version):''].filter(Boolean).join(' · ');
+      let rl='—';
+      if(d.rl_fetched_at){
+        const sp=d.session_utilization!=null?Math.round(d.session_utilization)+'%':'—';
+        const wp=d.weekly_utilization!=null?Math.round(d.weekly_utilization)+'%':'—';
+        rl=`<div style="font-size:12px">S ${sp} · W ${wp}</div><div style="font-size:10px;color:var(--muted-foreground)">${tlAgo(d.rl_fetched_at)}</div>`;
+      }
+      return`<tr>
+        <td>
+          <div style="display:flex;align-items:center;gap:10px">
+            ${tlDevAvatar(d)}
+            <div style="min-width:0">
+              <div style="font-weight:500">${esc(d.name||d.email)}</div>
+              <div style="font-size:11px;color:var(--muted-foreground)">${esc(devLine||d.email)}</div>
+            </div>
+          </div>
+        </td>
+        <td style="text-align:right"><span style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500"><span class="dv-dot ${st.cls}"></span>${st.label}</span></td>
+        <td style="text-align:right" title="${esc(tlFull(d.last_seen))}"><div style="font-size:12px">${tlAgo(d.last_seen)}</div><div style="font-size:10px;color:var(--muted-foreground)">${d.last_usage_date?('data '+esc(d.last_usage_date)):''}</div></td>
+        <td style="text-align:right;font-size:12px" title="${esc(tlFull(d.last_session_at))}">${d.last_session_at?tlAgo(d.last_session_at):'—'}</td>
+        <td style="text-align:right;font-family:'JetBrains Mono',monospace;font-size:12px">${(d.session_count||0).toLocaleString()}</td>
+        <td style="text-align:right;font-family:'JetBrains Mono',monospace;font-size:12px">${fmt(d.total_tokens||0)}</td>
+        <td style="text-align:right">${rl}</td>
+      </tr>`;
+    }).join('');
+  }catch(_){sec.style.display='none';}
+}
+
 async function fetchAndRenderTL(bypass){
   if(!tlCurrentTeamId)return;
+  renderTLDevices();
   try{
     const rlUrl='/api/usage/rate-limits'+(bypass?'?bypass=1':'');
     const [rlRes,teamRes]=await Promise.all([fetch(rlUrl),fetch('/api/teams/'+tlCurrentTeamId+'/limits-usage')]);

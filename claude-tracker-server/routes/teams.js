@@ -62,6 +62,34 @@ router.get('/:id', requireTeamMember, (req, res) => {
   res.json({ ...team, members, my_role: myRole });
 });
 
+// GET /api/teams/:id/devices — per-device fetch activity for this team's members
+router.get('/:id/devices', requireTeamMember, (req, res) => {
+  const db = getDb();
+  const team = db.prepare('SELECT id, name FROM teams WHERE id = ?').get(req.params.id);
+  if (!team) return res.status(404).json({ error: 'Not found' });
+  const rows = db.prepare(`
+    SELECT
+      d.id, d.device_name, d.hostname, d.platform, d.client_version,
+      d.last_seen, d.created_at,
+      u.id AS user_id, u.name, u.email, u.avatar,
+      (SELECT MAX(ur.date) FROM usage_reports ur WHERE ur.device_id = d.id) AS last_usage_date,
+      (SELECT MAX(ur.reported_at) FROM usage_reports ur WHERE ur.device_id = d.id) AS last_report_at,
+      (SELECT MAX(s.last) FROM sessions s WHERE s.device_id = d.id) AS last_session_at,
+      (SELECT COUNT(*) FROM sessions s WHERE s.device_id = d.id) AS session_count,
+      (SELECT IFNULL(SUM(ur.total_tokens), 0) FROM usage_reports ur WHERE ur.device_id = d.id) AS total_tokens,
+      rls.fetched_at AS rl_fetched_at,
+      rls.session_utilization, rls.session_resets_at,
+      rls.weekly_utilization, rls.weekly_resets_at
+    FROM devices d
+    JOIN users u ON d.user_id = u.id
+    JOIN team_members tm ON tm.user_id = u.id AND tm.team_id = ?
+    LEFT JOIN rate_limit_snapshots rls ON rls.device_id = d.id
+    WHERE d.is_active = 1
+    ORDER BY d.last_seen IS NULL, d.last_seen DESC
+  `).all(req.params.id);
+  res.json({ team, devices: rows });
+});
+
 // PUT /api/teams/:id — rename team
 router.put('/:id', requireTeamMember, (req, res) => {
   const { name, claude_org_uuid } = req.body;
