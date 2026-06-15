@@ -31,6 +31,9 @@ const MIGRATIONS = [
   `ALTER TABLE devices ADD COLUMN machine_id TEXT`,
   `ALTER TABLE setup_requests ADD COLUMN machine_id TEXT`,
   `CREATE UNIQUE INDEX IF NOT EXISTS idx_devices_active_machine_id ON devices(user_id, machine_id) WHERE is_active=1 AND machine_id IS NOT NULL AND machine_id!=''`,
+  // Claude account display name + email from oauth profile
+  `ALTER TABLE users ADD COLUMN claude_account_name TEXT`,
+  `ALTER TABLE users ADD COLUMN claude_account_email TEXT`,
 ];
 
 function getDb() {

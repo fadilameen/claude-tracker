@@ -13,6 +13,7 @@ router.get('/users', requireSuperAdmin, (req, res) => {
   const users = db.prepare(`
     SELECT u.id, u.email, u.name, u.avatar, u.is_admin, u.created_at,
       u.claude_org_name, u.claude_org_uuid, u.claude_account_uuid,
+      u.claude_account_name, u.claude_account_email,
       (SELECT COUNT(*) FROM devices d WHERE d.user_id = u.id AND d.is_active = 1) AS device_count,
       (SELECT MAX(d.last_seen) FROM devices d WHERE d.user_id = u.id AND d.is_active = 1) AS last_seen,
       (SELECT COUNT(*) FROM team_members tm WHERE tm.user_id = u.id) AS team_count,

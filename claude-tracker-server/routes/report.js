@@ -157,8 +157,8 @@ router.post('/', requireDeviceAuth, (req, res) => {
   if (profile && device.user_id) {
     try {
       db.prepare(
-        'UPDATE users SET claude_account_uuid = ?, claude_org_uuid = ?, claude_org_name = ? WHERE id = ?'
-      ).run(profile.account_uuid || null, profile.org_uuid || null, profile.org_name || null, device.user_id);
+        'UPDATE users SET claude_account_uuid = ?, claude_org_uuid = ?, claude_org_name = ?, claude_account_name = ?, claude_account_email = ? WHERE id = ?'
+      ).run(profile.account_uuid || null, profile.org_uuid || null, profile.org_name || null, profile.name || null, profile.email || null, device.user_id);
 
       if (profile.org_uuid) {
         const orgTeam = db.prepare('SELECT id, claude_org_name FROM teams WHERE claude_org_uuid = ? LIMIT 1').get(profile.org_uuid);

@@ -347,14 +347,16 @@ function deviceStatus(lastSeen){
   return{cls:'status-offline',label:'Offline'};
 }
 function platformLabel(p){if(!p)return'';if(/darwin|mac/i.test(p))return'macOS';if(/win/i.test(p))return'Windows';if(/linux/i.test(p))return'Linux';return p;}
-function shortId(s){if(!s)return'';const t=String(s);return t.length>14?t.slice(0,8)+'…'+t.slice(-4):t;}
 function claudeProfileCell(u){
-  // Claude account/org captured from sync profile. Blank when not linked.
-  if(!u.claude_org_name&&!u.claude_org_uuid&&!u.claude_account_uuid)return'';
+  // Claude account from oauth profile. Blank when not linked yet.
+  const name=u.claude_account_name;
+  const email=u.claude_account_email;
+  const org=u.claude_org_name;
+  if(!name&&!email&&!org)return'';
   let h='';
-  if(u.claude_org_name)h+=`<div style="font-weight:500">${esc(u.claude_org_name)}</div>`;
-  if(u.claude_org_uuid)h+=`<div style="font-size:10px;color:var(--muted-foreground);font-family:'JetBrains Mono',monospace" title="Org UUID: ${esc(u.claude_org_uuid)}">org ${esc(shortId(u.claude_org_uuid))}</div>`;
-  if(u.claude_account_uuid)h+=`<div style="font-size:10px;color:var(--muted-foreground);font-family:'JetBrains Mono',monospace" title="Account UUID: ${esc(u.claude_account_uuid)}">acct ${esc(shortId(u.claude_account_uuid))}</div>`;
+  if(name)h+=`<div style="font-weight:500">${esc(name)}</div>`;
+  if(email)h+=`<div style="font-size:11px;color:var(--muted-foreground)">${esc(email)}</div>`;
+  if(org)h+=`<div style="font-size:10px;color:var(--muted-foreground);margin-top:2px">Org: ${esc(org)}</div>`;
   return h;
 }
 function accountCell(u){
@@ -457,7 +459,7 @@ function filterUsers(q){
   const lq=q.toLowerCase();
   const shown=allUsers.filter(u=>{
     if(!lq)return true;
-    const hay=[(u.name||''),(u.email||''),(u.claude_org_name||''),...(u.teams||[]).map(t=>t.name)].join(' ').toLowerCase();
+    const hay=[(u.name||''),(u.email||''),(u.claude_org_name||''),(u.claude_account_name||''),(u.claude_account_email||''),...(u.teams||[]).map(t=>t.name)].join(' ').toLowerCase();
     return hay.includes(lq);
   });
   document.getElementById('users-body').innerHTML=shown.map(u=>{
