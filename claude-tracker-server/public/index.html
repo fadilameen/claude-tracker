@@ -107,7 +107,7 @@ body{
 if(new URLSearchParams(location.search).get('error')){
   document.getElementById('error-msg').style.display='block';
 } else {
-  fetch('/api/me').then(r=>{if(r.ok)window.location.replace('/dashboard.html');}).catch(()=>{});
+  fetch('/api/stats/me').then(r=>{if(r.ok)window.location.replace('/dashboard.html');}).catch(()=>{});
 }
 </script>
 </body>
