@@ -1665,13 +1665,15 @@ async function renderTLUsageTime(){
     }
     empty.style.display='none';
     document.getElementById('chart-tl-usage-time').style.display='';
-    // x-axis: hours 00:00..23:00 of today; one dataset per user (tokens that hour)
+    // x-axis: local hours 00:00..23:00 of today; convert UTC hour_slot to local
     const hours=Array.from({length:24},(_,h)=>String(h).padStart(2,'0')+':00');
+    const localTodayStr=new Date().toLocaleDateString('en-CA'); // 'YYYY-MM-DD' in local tz
     const usersById={};
     for(const row of rows){
-      const hh=String(row.hour_slot).slice(11,13); // 'YYYY-MM-DD HH:00' → HH
-      const idx=parseInt(hh,10);
-      if(isNaN(idx))continue;
+      const d=tlParseUTC(String(row.hour_slot)); // parse 'YYYY-MM-DD HH:00' as UTC
+      if(!d)continue;
+      if(d.toLocaleDateString('en-CA')!==localTodayStr)continue; // skip other local dates
+      const idx=d.getHours(); // local hour
       if(!usersById[row.user_id])usersById[row.user_id]={id:row.user_id,name:row.name||row.email||('User '+row.user_id),data:new Array(24).fill(0)};
       usersById[row.user_id].data[idx]+=row.tokens||0;
     }

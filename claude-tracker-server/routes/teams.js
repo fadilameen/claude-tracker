@@ -149,12 +149,11 @@ router.get('/:id/hourly', requireTeamMember, (req, res) => {
     JOIN devices d ON hr.device_id = d.id
     JOIN users u ON d.user_id = u.id
     JOIN team_members tm ON tm.user_id = u.id AND tm.team_id = ?
-    WHERE d.is_active = 1 AND hr.hour_slot >= date('now') || ' 00:00'
+    WHERE d.is_active = 1 AND hr.hour_slot >= datetime('now', '-30 hours')
     GROUP BY d.user_id, hr.hour_slot
     ORDER BY hr.hour_slot
   `).all(req.params.id);
-  const day = db.prepare("SELECT date('now') AS d").get().d;
-  res.json({ team, day, rows });
+  res.json({ team, rows });
 });
 
 // PUT /api/teams/:id — rename team
