@@ -260,34 +260,47 @@ router.get('/:id/limits-usage', requireTeamMember, (req, res) => {
     LIMIT 1
   `).get(req.params.id);
 
-  const userQuery = `
-    SELECT u.id as user_id, u.name, u.email, u.avatar,
-      SUM(hr.total_tokens) as total_tokens,
-      SUM(hr.input_tokens) as input_tokens,
-      SUM(hr.output_tokens) as output_tokens,
-      SUM(hr.api_calls) as api_calls
-    FROM hourly_reports hr
-    JOIN devices d ON hr.device_id = d.id
-    JOIN users u ON d.user_id = u.id
-    JOIN team_members tm ON tm.user_id = u.id AND tm.team_id = ?
-    WHERE d.is_active = 1 AND hr.hour_slot >= ?
-    GROUP BY u.id
-    ORDER BY total_tokens DESC
-  `;
-
   let sessionUsers = [], weeklyUsers = [], sessionStart = null, weeklyStart = null;
 
-  // Floor to hour boundary so HH:MM sessionStart doesn't exclude the HH:00 hour_slot
-  const toHourSlot = iso => iso.replace('T', ' ').slice(0, 13) + ':00';
-
   if (rateLimits && rateLimits.session_resets_at) {
-    sessionStart = new Date(new Date(rateLimits.session_resets_at).getTime() - 5 * 60 * 60 * 1000).toISOString();
-    sessionUsers = db.prepare(userQuery).all(req.params.id, toHourSlot(sessionStart));
+    const sessionEnd = rateLimits.session_resets_at;
+    sessionStart = new Date(new Date(sessionEnd).getTime() - 5 * 60 * 60 * 1000).toISOString();
+    // session_windows has exact ISO timestamps — overlap query catches any window touching [sessionStart, sessionEnd]
+    sessionUsers = db.prepare(`
+      SELECT u.id as user_id, u.name, u.email, u.avatar,
+        SUM(sw.total_tokens) as total_tokens,
+        SUM(sw.input_tokens) as input_tokens,
+        SUM(sw.output_tokens) as output_tokens,
+        SUM(sw.api_calls) as api_calls
+      FROM session_windows sw
+      JOIN devices d ON sw.device_id = d.id
+      JOIN users u ON d.user_id = u.id
+      JOIN team_members tm ON tm.user_id = u.id AND tm.team_id = ?
+      WHERE d.is_active = 1
+        AND datetime(sw.window_end) > datetime(?)
+        AND datetime(sw.window_start) < datetime(?)
+      GROUP BY u.id
+      ORDER BY total_tokens DESC
+    `).all(req.params.id, sessionStart, sessionEnd);
   }
 
   if (rateLimits && rateLimits.weekly_resets_at) {
     weeklyStart = new Date(new Date(rateLimits.weekly_resets_at).getTime() - 7 * 24 * 60 * 60 * 1000).toISOString();
-    weeklyUsers = db.prepare(userQuery).all(req.params.id, toHourSlot(weeklyStart));
+    // hourly_reports for weekly: 168h window, ≤1h boundary error is negligible
+    weeklyUsers = db.prepare(`
+      SELECT u.id as user_id, u.name, u.email, u.avatar,
+        SUM(hr.total_tokens) as total_tokens,
+        SUM(hr.input_tokens) as input_tokens,
+        SUM(hr.output_tokens) as output_tokens,
+        SUM(hr.api_calls) as api_calls
+      FROM hourly_reports hr
+      JOIN devices d ON hr.device_id = d.id
+      JOIN users u ON d.user_id = u.id
+      JOIN team_members tm ON tm.user_id = u.id AND tm.team_id = ?
+      WHERE d.is_active = 1 AND hr.hour_slot >= ?
+      GROUP BY u.id
+      ORDER BY total_tokens DESC
+    `).all(req.params.id, weeklyStart.replace('T', ' ').slice(0, 13) + ':00');
   }
 
   res.json({ team, rate_limits: rateLimits || null, session_users: sessionUsers, weekly_users: weeklyUsers, session_start: sessionStart, weekly_start: weeklyStart });
