@@ -1403,7 +1403,7 @@ async function loadDevices(){
     el.innerHTML=devs.map(d=>{
       const plat=(d.platform||'').toLowerCase();
       const icon=plat.includes('darwin')?ICmac:plat.includes('linux')?ICterm:ICcomp;
-      const lastSeen=d.last_seen?new Date(d.last_seen):null;
+      const lastSeen=d.last_seen?tlParseUTC(d.last_seen):null;
       const isOnline=lastSeen&&(Date.now()-lastSeen.getTime()<300000);
       const ago=lastSeen?timeSince(lastSeen):'never synced';
       return`<div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid oklch(0.30 0.03 270/0.5)">
@@ -1784,9 +1784,9 @@ async function fetchAndRenderTL(bypass){
         const rl=rlJson.rate_limits;
         // Recompute window starts from live timestamps so leaderboard ranges are accurate
         if(rl.session_resets_at)
-          tlData.session_start=new Date(new Date(rl.session_resets_at).getTime()-5*3600000).toISOString().replace('T',' ').slice(0,16);
+          tlData.session_start=new Date(new Date(rl.session_resets_at).getTime()-5*3600000).toISOString();
         if(rl.weekly_resets_at)
-          tlData.weekly_start=new Date(new Date(rl.weekly_resets_at).getTime()-7*24*3600000).toISOString().replace('T',' ').slice(0,16);
+          tlData.weekly_start=new Date(new Date(rl.weekly_resets_at).getTime()-7*24*3600000).toISOString();
       }
     }
     renderTL();
@@ -1834,15 +1834,15 @@ function renderTL(){
   tlChartWD=renderTLDonut('chart-tl-weekly-donut',wp,tlBarColor(wp),tlChartWD);
 
   // Range subtitles
-  if(tlData.session_start){const t=new Date(tlData.session_start.replace(' ','T'));document.getElementById('tl-session-range').textContent='Since '+t.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+' today';}
-  if(tlData.weekly_start){const t=new Date(tlData.weekly_start.replace(' ','T'));document.getElementById('tl-weekly-range').textContent='Since '+t.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'});}
+  if(tlData.session_start){const t=new Date(tlData.session_start);document.getElementById('tl-session-range').textContent='Since '+t.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+' today';}
+  if(tlData.weekly_start){const t=new Date(tlData.weekly_start);document.getElementById('tl-weekly-range').textContent='Since '+t.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'});}
 
   // Pie charts
   tlChartSP=renderTLPieChart('chart-tl-session-pie','tl-session-pie-legend','tl-session-pie-empty',tlData.session_users||[],tlChartSP);
   tlChartWP=renderTLPieChart('chart-tl-weekly-pie','tl-weekly-pie-legend','tl-weekly-pie-empty',tlData.weekly_users||[],tlChartWP);
   // Pie range subtitles
-  if(tlData.session_start){const t=new Date(tlData.session_start.replace(' ','T'));document.getElementById('tl-session-pie-range').textContent='Since '+t.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+' today';}
-  if(tlData.weekly_start){const t=new Date(tlData.weekly_start.replace(' ','T'));document.getElementById('tl-weekly-pie-range').textContent='Since '+t.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'});}
+  if(tlData.session_start){const t=new Date(tlData.session_start);document.getElementById('tl-session-pie-range').textContent='Since '+t.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+' today';}
+  if(tlData.weekly_start){const t=new Date(tlData.weekly_start);document.getElementById('tl-weekly-pie-range').textContent='Since '+t.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'});}
 
   // Leaderboard charts
   tlChartSLB=renderTLLBChart('chart-tl-session-lb',tlData.session_users||[],'tl-session-empty',tlChartSLB);
