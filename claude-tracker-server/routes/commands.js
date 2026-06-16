@@ -54,6 +54,17 @@ router.get('/', requireDeviceAuth, async (req, res) => {
   const db = getDb();
   const deviceId = req.device.id;
 
+  // Self-heal: if this user's Claude profile hasn't been captured yet, ask the
+  // client to rescan (which re-sends the oauth profile). 30-min cooldown so it
+  // can't spam, and it stops automatically once the profile is stored.
+  try {
+    const u = db.prepare('SELECT u.claude_account_uuid FROM devices d JOIN users u ON u.id = d.user_id WHERE d.id = ?').get(deviceId);
+    if (u && !u.claude_account_uuid) {
+      const recent = db.prepare("SELECT 1 FROM commands WHERE device_id = ? AND type = 'rescan' AND created_at > datetime('now', '-30 minutes') LIMIT 1").get(deviceId);
+      if (!recent) db.prepare("INSERT INTO commands (device_id, type) VALUES (?, 'rescan')").run(deviceId);
+    }
+  } catch (_) {}
+
   let pending = getPending(db, deviceId);
 
   if (!pending.length) {
