@@ -127,7 +127,7 @@ router.post('/:code', (req, res) => {
   const teamName = (req.body.team_name || '').trim();
   if (teamName && !getUserTeams(user.id).length) {
     const t = db.prepare('INSERT INTO teams (name, created_by) VALUES (?,?)').run(teamName, user.id);
-    db.prepare('INSERT OR IGNORE INTO team_members (team_id, user_id, role) VALUES (?,?,?)').run(t.lastInsertRowid, user.id, 'owner');
+    db.prepare('INSERT OR IGNORE INTO team_members (team_id, user_id, role) VALUES (?,?,?)').run(t.lastInsertRowid, user.id, 'admin');
   }
 
   res.send(donePage(row.device_name, getUserTeams(user.id)));
