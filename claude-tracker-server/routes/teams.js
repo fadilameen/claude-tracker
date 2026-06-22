@@ -241,6 +241,51 @@ router.get('/:id/window', requireTeamMember, (req, res) => {
   res.json({ hours, team, window_total: windowTotal, users: rows });
 });
 
+
+const MODEL_PRICES = {
+  'claude-fable-5': { inp: 10, out: 50, cw: 12.50, cr: 1.00 },
+  'claude-opus-4-8': { inp: 5, out: 25, cw: 6.25, cr: 0.50 },
+  'claude-opus-4-7': { inp: 5, out: 25, cw: 6.25, cr: 0.50 },
+  'claude-opus-4-6': { inp: 5, out: 25, cw: 6.25, cr: 0.50 },
+  'claude-sonnet-4-6': { inp: 3, out: 15, cw: 3.75, cr: 0.30 },
+  'claude-sonnet-4-5': { inp: 3, out: 15, cw: 3.75, cr: 0.30 },
+  'claude-haiku-4-5-20251001': { inp: 1, out: 5, cw: 1.25, cr: 0.10 },
+  'claude-haiku-4-5': { inp: 1, out: 5, cw: 1.25, cr: 0.10 },
+  '<synthetic>': { inp: 0, out: 0, cw: 0, cr: 0 },
+};
+const DEFAULT_MODEL_PRICES = { inp: 3, out: 15, cw: 3.75, cr: 0.30 };
+
+function aggregateCosts(rows) {
+  const map = {};
+  for (const row of rows) {
+    if (!map[row.user_id]) {
+      map[row.user_id] = {
+        user_id: row.user_id, name: row.name, email: row.email, avatar: row.avatar,
+        total_cost: 0, input_cost: 0, output_cost: 0, cache_write_cost: 0, cache_read_cost: 0,
+        total_tokens: 0, input_tokens: 0, output_tokens: 0,
+        cache_creation_tokens: 0, cache_creation_1h_tokens: 0, cache_read_tokens: 0, api_calls: 0,
+      };
+    }
+    const u = map[row.user_id];
+    const p = MODEL_PRICES[row.model] || DEFAULT_MODEL_PRICES;
+    const M = 1_000_000;
+    const ic = (row.input_tokens || 0) * p.inp / M;
+    const oc = (row.output_tokens || 0) * p.out / M;
+    const cwc = ((row.cache_creation_tokens || 0) + (row.cache_creation_1h_tokens || 0)) * p.cw / M;
+    const crc = (row.cache_read_tokens || 0) * p.cr / M;
+    u.input_cost += ic; u.output_cost += oc; u.cache_write_cost += cwc; u.cache_read_cost += crc;
+    u.total_cost += ic + oc + cwc + crc;
+    u.total_tokens += (row.total_tokens || 0);
+    u.input_tokens += (row.input_tokens || 0);
+    u.output_tokens += (row.output_tokens || 0);
+    u.cache_creation_tokens += (row.cache_creation_tokens || 0);
+    u.cache_creation_1h_tokens += (row.cache_creation_1h_tokens || 0);
+    u.cache_read_tokens += (row.cache_read_tokens || 0);
+    u.api_calls += (row.api_calls || 0);
+  }
+  return Object.values(map).sort((a, b) => b.total_cost - a.total_cost);
+}
+
 // GET /api/teams/:id/limits-usage — rate limit snapshot + per-user leaderboard for current session & week
 router.get('/:id/limits-usage', requireTeamMember, (req, res) => {
   const db = getDb();
@@ -271,8 +316,9 @@ router.get('/:id/limits-usage', requireTeamMember, (req, res) => {
     // session_windows overlap which bleeds entire previous-session windows.
     const slotStart = sessionStart.replace('T', ' ').slice(0, 16);
     const slotEnd = sessionEnd.replace('T', ' ').slice(0, 16);
-    sessionUsers = db.prepare(`
+    sessionUsers = aggregateCosts(db.prepare(`
       SELECT u.id as user_id, u.name, u.email, u.avatar,
+        hr.model,
         SUM(hr.total_tokens) as total_tokens,
         SUM(hr.input_tokens) as input_tokens,
         SUM(hr.output_tokens) as output_tokens,
@@ -287,16 +333,17 @@ router.get('/:id/limits-usage', requireTeamMember, (req, res) => {
       WHERE d.is_active = 1
         AND hr.hour_slot >= ?
         AND hr.hour_slot < ?
-      GROUP BY u.id
+      GROUP BY u.id, hr.model
       ORDER BY total_tokens DESC
-    `).all(req.params.id, slotStart, slotEnd);
+    `).all(req.params.id, slotStart, slotEnd));
   }
 
   if (rateLimits && rateLimits.weekly_resets_at) {
     weeklyStart = new Date(new Date(rateLimits.weekly_resets_at).getTime() - 7 * 24 * 60 * 60 * 1000).toISOString();
     // hourly_reports for weekly: 168h window, ≤1h boundary error is negligible
-    weeklyUsers = db.prepare(`
+    weeklyUsers = aggregateCosts(db.prepare(`
       SELECT u.id as user_id, u.name, u.email, u.avatar,
+        hr.model,
         SUM(hr.total_tokens) as total_tokens,
         SUM(hr.input_tokens) as input_tokens,
         SUM(hr.output_tokens) as output_tokens,
@@ -309,9 +356,9 @@ router.get('/:id/limits-usage', requireTeamMember, (req, res) => {
       JOIN users u ON d.user_id = u.id
       JOIN team_members tm ON tm.user_id = u.id AND tm.team_id = ?
       WHERE d.is_active = 1 AND hr.hour_slot >= ?
-      GROUP BY u.id
+      GROUP BY u.id, hr.model
       ORDER BY total_tokens DESC
-    `).all(req.params.id, weeklyStart.replace('T', ' ').slice(0, 13) + ':00');
+    `).all(req.params.id, weeklyStart.replace('T', ' ').slice(0, 13) + ':00'));
   }
 
   res.json({ team, rate_limits: rateLimits || null, session_users: sessionUsers, weekly_users: weeklyUsers, session_start: sessionStart, weekly_start: weeklyStart });

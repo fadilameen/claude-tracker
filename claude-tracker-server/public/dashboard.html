@@ -1537,6 +1537,7 @@ let tlTeams=[],tlCurrentTeamId=null,tlData=null,tlTimer=null;
 let tlChartSD=null,tlChartWD=null,tlChartSLB=null,tlChartWLB=null,tlChartSP=null,tlChartWP=null;
 
 function tlFmt(n){n=n||0;if(n>=1e9)return(n/1e9).toFixed(1)+'B';if(n>=1e6)return(n/1e6).toFixed(1)+'M';if(n>=1e3)return(n/1e3).toFixed(1)+'K';return n.toLocaleString()}
+function tlCostFmt(v){v=v||0;if(v>=100)return'$'+v.toFixed(0);if(v>=1)return'$'+v.toFixed(2);if(v>=0.01)return'$'+v.toFixed(3);return'$'+v.toFixed(4);}
 function tlCountdown(iso){if(!iso)return'—';const d=new Date(iso)-new Date();if(d<=0)return'resetting…';const tot=Math.floor(d/60000);const dy=Math.floor(tot/1440),h=Math.floor((tot%1440)/60),m=tot%60,s=Math.floor((d%60000)/1000);if(dy>0)return dy+'d '+h+'h '+m+'m';if(h>0)return h+'h '+m+'m';if(m>0)return m+'m '+s+'s';return s+'s';}
 function tlFmtDay(iso){if(!iso)return'—';const d=new Date(iso);const days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];const h=d.getHours(),m=d.getMinutes(),ampm=h>=12?'PM':'AM',h12=h%12||12;return days[d.getDay()]+' '+h12+':'+String(m).padStart(2,'0')+' '+ampm;}
 function tlBarColor(p){return p>=90?'oklch(0.68 0.22 25)':p>=70?'oklch(0.82 0.16 80)':'oklch(0.72 0.22 295)';}
@@ -1887,12 +1888,12 @@ function renderTLPieChart(canvasId,legendId,emptyId,users,existing){
     return null;
   }
   ctx.style.display='';if(emEl)emEl.style.display='none';
-  const total=users.reduce((s,u)=>s+(u.total_tokens||0),0);
+  const total=users.reduce((s,u)=>s+(u.total_cost||0),0);
   const colors=users.map((_,i)=>TL_COLORS[i%TL_COLORS.length]);
   if(legEl){
     legEl.innerHTML=users.map((u,i)=>{
-      const pct=total>0?((u.total_tokens||0)/total*100).toFixed(1):'0.0';
-      return '<div class="tl-legend-item"><span class="tl-legend-dot" style="background:'+colors[i]+'"></span><span class="tl-legend-name">'+esc(u.name||u.email)+'</span><span class="tl-legend-pct">'+pct+'%&nbsp;·&nbsp;'+tlFmt(u.total_tokens||0)+'</span></div>';
+      const pct=total>0?((u.total_cost||0)/total*100).toFixed(1):'0.0';
+      return '<div class="tl-legend-item"><span class="tl-legend-dot" style="background:'+colors[i]+'"></span><span class="tl-legend-name">'+esc(u.name||u.email)+'</span><span class="tl-legend-pct">'+pct+'%&nbsp;·&nbsp;'+tlCostFmt(u.total_cost||0)+'</span></div>';
     }).join('');
   }
   return new Chart(ctx,{
@@ -1900,7 +1901,7 @@ function renderTLPieChart(canvasId,legendId,emptyId,users,existing){
     data:{
       labels:users.map(u=>u.name||u.email),
       datasets:[{
-        data:users.map(u=>u.total_tokens||0),
+        data:users.map(u=>u.total_cost||0),
         backgroundColor:colors,
         borderWidth:2,
         borderColor:'oklch(0.18 0.02 270)',
@@ -1911,7 +1912,7 @@ function renderTLPieChart(canvasId,legendId,emptyId,users,existing){
       responsive:false,cutout:'52%',
       plugins:{
         legend:{display:false},
-        tooltip:{callbacks:{label:(c)=>' '+tlFmt(c.raw)+' ('+(total>0?(c.raw/total*100).toFixed(1):'0')+'%)'}}
+        tooltip:{callbacks:{label:(c)=>' '+tlCostFmt(c.raw)+' ('+(total>0?(c.raw/total*100).toFixed(1):'0')+'%)'}}
       },
       animation:{duration:800}
     }
@@ -1924,7 +1925,7 @@ function renderTLLBChart(id,users,emptyId,existing){
   if(existing)existing.destroy();
   if(!users||!users.length){ctx.style.display='none';if(emEl)emEl.style.display='';return null;}
   ctx.style.display='';if(emEl)emEl.style.display='none';
-  const total=users.reduce((s,u)=>s+(u.total_tokens||0),0);
+  const total=users.reduce((s,u)=>s+(u.total_cost||0),0);
   const labels=users.map(u=>u.name||u.email);
   return new Chart(ctx,{
     type:'bar',
@@ -1933,25 +1934,25 @@ function renderTLLBChart(id,users,emptyId,existing){
       datasets:[
         {
           label:'Cache Read',
-          data:users.map(u=>u.cache_read_tokens||0),
+          data:users.map(u=>u.cache_read_cost||0),
           backgroundColor:'oklch(0.78 0.17 155/0.75)',
           borderRadius:0,borderSkipped:false,maxBarThickness:36,stack:'tok',
         },
         {
           label:'Cache Write',
-          data:users.map(u=>(u.cache_creation_tokens||0)+(u.cache_creation_1h_tokens||0)),
+          data:users.map(u=>u.cache_write_cost||0),
           backgroundColor:'oklch(0.82 0.16 80/0.75)',
           borderRadius:0,borderSkipped:false,maxBarThickness:36,stack:'tok',
         },
         {
           label:'Output',
-          data:users.map(u=>u.output_tokens||0),
+          data:users.map(u=>u.output_cost||0),
           backgroundColor:'oklch(0.72 0.22 295/0.85)',
           borderRadius:0,borderSkipped:false,maxBarThickness:36,stack:'tok',
         },
         {
           label:'Input',
-          data:users.map(u=>u.input_tokens||0),
+          data:users.map(u=>u.input_cost||0),
           backgroundColor:'oklch(0.65 0.18 230/0.85)',
           borderRadius:{topRight:6,bottomRight:6},borderSkipped:false,maxBarThickness:36,stack:'tok',
         },
@@ -1964,17 +1965,17 @@ function renderTLLBChart(id,users,emptyId,existing){
         tooltip:{
           callbacks:{
             title:(items)=>items[0].label,
-            label:(c)=>' '+c.dataset.label+': '+tlFmt(c.raw),
+            label:(c)=>' '+c.dataset.label+': '+tlCostFmt(c.raw),
             afterBody:(items)=>{
               const u=users[items[0].dataIndex];
-              const t=u.total_tokens||0;
-              return t>0?['','Total: '+tlFmt(t)+' ('+(total>0?((t/total)*100).toFixed(1):'0')+'%)']:[];
+              const t=u.total_cost||0;
+              return t>0?['','Total: '+tlCostFmt(t)+' ('+(total>0?((t/total)*100).toFixed(1):'0')+'%)']:[];
             }
           }
         }
       },
       scales:{
-        x:{stacked:true,grid:{color:'oklch(0.30 0.03 270/0.4)'},ticks:{color:'oklch(0.68 0.03 270)',callback:(v)=>tlFmt(v),font:{family:"'JetBrains Mono',monospace",size:10}},border:{color:'oklch(0.30 0.03 270)'}},
+        x:{stacked:true,grid:{color:'oklch(0.30 0.03 270/0.4)'},ticks:{color:'oklch(0.68 0.03 270)',callback:(v)=>tlCostFmt(v),font:{family:"'JetBrains Mono',monospace",size:10}},border:{color:'oklch(0.30 0.03 270)'}},
         y:{stacked:true,grid:{display:false},ticks:{color:'oklch(0.96 0.01 260)',font:{family:"'Inter',sans-serif",size:12}},border:{color:'oklch(0.30 0.03 270)'}}
       }
     }
