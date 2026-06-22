@@ -264,23 +264,29 @@ router.get('/:id/limits-usage', requireTeamMember, (req, res) => {
   if (rateLimits && rateLimits.session_resets_at) {
     const sessionEnd = rateLimits.session_resets_at;
     sessionStart = new Date(new Date(sessionEnd).getTime() - 5 * 60 * 60 * 1000).toISOString();
-    // session_windows has exact ISO timestamps — overlap query catches any window touching [sessionStart, sessionEnd]
+    // hourly_reports: sum actual token counts per hour slot within the session window.
+    // hour_slot strings (e.g. "2026-06-22 09:00") compare correctly against sessionStart/End.
+    // Slots partially overlapping the boundary are excluded at start (slot < sessionStart skipped)
+    // and included at end (slot < sessionEnd), giving ≤1h boundary error — far better than
+    // session_windows overlap which bleeds entire previous-session windows.
+    const slotStart = sessionStart.replace('T', ' ').slice(0, 16);
+    const slotEnd = sessionEnd.replace('T', ' ').slice(0, 16);
     sessionUsers = db.prepare(`
       SELECT u.id as user_id, u.name, u.email, u.avatar,
-        SUM(sw.total_tokens) as total_tokens,
-        SUM(sw.input_tokens) as input_tokens,
-        SUM(sw.output_tokens) as output_tokens,
-        SUM(sw.api_calls) as api_calls
-      FROM session_windows sw
-      JOIN devices d ON sw.device_id = d.id
+        SUM(hr.total_tokens) as total_tokens,
+        SUM(hr.input_tokens) as input_tokens,
+        SUM(hr.output_tokens) as output_tokens,
+        SUM(hr.api_calls) as api_calls
+      FROM hourly_reports hr
+      JOIN devices d ON hr.device_id = d.id
       JOIN users u ON d.user_id = u.id
       JOIN team_members tm ON tm.user_id = u.id AND tm.team_id = ?
       WHERE d.is_active = 1
-        AND datetime(sw.window_end) > datetime(?)
-        AND datetime(sw.window_start) < datetime(?)
+        AND hr.hour_slot >= ?
+        AND hr.hour_slot < ?
       GROUP BY u.id
       ORDER BY total_tokens DESC
-    `).all(req.params.id, sessionStart, sessionEnd);
+    `).all(req.params.id, slotStart, slotEnd);
   }
 
   if (rateLimits && rateLimits.weekly_resets_at) {
