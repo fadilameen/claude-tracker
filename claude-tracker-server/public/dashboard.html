@@ -1492,6 +1492,7 @@ async function loadUser(){
     }
     document.getElementById('sb-name').textContent=name;
     document.getElementById('sb-email').textContent=me.email||'';
+    window._meIsAdmin=!!me.is_admin;
     if(me.is_admin){
       document.getElementById('sb-admin-section').style.display='';
       document.getElementById('mnav-teams').style.display='';
@@ -1723,6 +1724,9 @@ async function renderTLDevices(){
     if(!r.ok){sec.style.display='none';return;}
     const data=await r.json();
     const devs=data.devices||[];
+    const currentTeam=tlTeams.find(t=>t.id===tlCurrentTeamId);
+    const isTeamAdmin=currentTeam&&currentTeam.role==='admin';
+    if(!window._meIsAdmin&&!isTeamAdmin){sec.style.display='none';return;}
     sec.style.display='';
     const online=devs.filter(d=>tlDevStatus(d.last_seen).label==='Online').length;
     document.getElementById('tl-devices-sub').textContent=devs.length+' device'+(devs.length===1?'':'s')+' · '+online+' online now';
