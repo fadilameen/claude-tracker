@@ -1925,26 +1925,57 @@ function renderTLLBChart(id,users,emptyId,existing){
   if(!users||!users.length){ctx.style.display='none';if(emEl)emEl.style.display='';return null;}
   ctx.style.display='';if(emEl)emEl.style.display='none';
   const total=users.reduce((s,u)=>s+(u.total_tokens||0),0);
+  const labels=users.map(u=>u.name||u.email);
   return new Chart(ctx,{
     type:'bar',
     data:{
-      labels:users.map(u=>u.name||u.email),
-      datasets:[{
-        data:users.map(u=>u.total_tokens||0),
-        backgroundColor:users.map((_,i)=>TL_COLORS[i%TL_COLORS.length]),
-        borderRadius:6,borderSkipped:false,
-        maxBarThickness:36,
-      }]
+      labels,
+      datasets:[
+        {
+          label:'Cache Read',
+          data:users.map(u=>u.cache_read_tokens||0),
+          backgroundColor:'oklch(0.78 0.17 155/0.75)',
+          borderRadius:0,borderSkipped:false,maxBarThickness:36,stack:'tok',
+        },
+        {
+          label:'Cache Write',
+          data:users.map(u=>(u.cache_creation_tokens||0)+(u.cache_creation_1h_tokens||0)),
+          backgroundColor:'oklch(0.82 0.16 80/0.75)',
+          borderRadius:0,borderSkipped:false,maxBarThickness:36,stack:'tok',
+        },
+        {
+          label:'Output',
+          data:users.map(u=>u.output_tokens||0),
+          backgroundColor:'oklch(0.72 0.22 295/0.85)',
+          borderRadius:0,borderSkipped:false,maxBarThickness:36,stack:'tok',
+        },
+        {
+          label:'Input',
+          data:users.map(u=>u.input_tokens||0),
+          backgroundColor:'oklch(0.65 0.18 230/0.85)',
+          borderRadius:{topRight:6,bottomRight:6},borderSkipped:false,maxBarThickness:36,stack:'tok',
+        },
+      ]
     },
     options:{
       indexAxis:'y',responsive:true,
       plugins:{
-        legend:{display:false},
-        tooltip:{callbacks:{label:(c)=>' '+tlFmt(c.raw)+' ('+( total>0?((c.raw/total)*100).toFixed(1):'0')+'%)'}}
+        legend:{display:true,position:'bottom',labels:{color:'oklch(0.68 0.03 270)',boxWidth:12,boxHeight:12,padding:12,font:{size:11}}},
+        tooltip:{
+          callbacks:{
+            title:(items)=>items[0].label,
+            label:(c)=>' '+c.dataset.label+': '+tlFmt(c.raw),
+            afterBody:(items)=>{
+              const u=users[items[0].dataIndex];
+              const t=u.total_tokens||0;
+              return t>0?['','Total: '+tlFmt(t)+' ('+(total>0?((t/total)*100).toFixed(1):'0')+'%)']:[];
+            }
+          }
+        }
       },
       scales:{
-        x:{grid:{color:'oklch(0.30 0.03 270/0.4)'},ticks:{color:'oklch(0.68 0.03 270)',callback:(v)=>tlFmt(v),font:{family:"'JetBrains Mono',monospace",size:10}},border:{color:'oklch(0.30 0.03 270)'}},
-        y:{grid:{display:false},ticks:{color:'oklch(0.96 0.01 260)',font:{family:"'Inter',sans-serif",size:12}},border:{color:'oklch(0.30 0.03 270)'}}
+        x:{stacked:true,grid:{color:'oklch(0.30 0.03 270/0.4)'},ticks:{color:'oklch(0.68 0.03 270)',callback:(v)=>tlFmt(v),font:{family:"'JetBrains Mono',monospace",size:10}},border:{color:'oklch(0.30 0.03 270)'}},
+        y:{stacked:true,grid:{display:false},ticks:{color:'oklch(0.96 0.01 260)',font:{family:"'Inter',sans-serif",size:12}},border:{color:'oklch(0.30 0.03 270)'}}
       }
     }
   });

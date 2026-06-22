@@ -276,6 +276,9 @@ router.get('/:id/limits-usage', requireTeamMember, (req, res) => {
         SUM(hr.total_tokens) as total_tokens,
         SUM(hr.input_tokens) as input_tokens,
         SUM(hr.output_tokens) as output_tokens,
+        SUM(hr.cache_creation_tokens) as cache_creation_tokens,
+        SUM(hr.cache_creation_1h_tokens) as cache_creation_1h_tokens,
+        SUM(hr.cache_read_tokens) as cache_read_tokens,
         SUM(hr.api_calls) as api_calls
       FROM hourly_reports hr
       JOIN devices d ON hr.device_id = d.id
@@ -297,6 +300,9 @@ router.get('/:id/limits-usage', requireTeamMember, (req, res) => {
         SUM(hr.total_tokens) as total_tokens,
         SUM(hr.input_tokens) as input_tokens,
         SUM(hr.output_tokens) as output_tokens,
+        SUM(hr.cache_creation_tokens) as cache_creation_tokens,
+        SUM(hr.cache_creation_1h_tokens) as cache_creation_1h_tokens,
+        SUM(hr.cache_read_tokens) as cache_read_tokens,
         SUM(hr.api_calls) as api_calls
       FROM hourly_reports hr
       JOIN devices d ON hr.device_id = d.id
