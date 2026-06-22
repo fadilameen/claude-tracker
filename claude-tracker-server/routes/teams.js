@@ -243,17 +243,17 @@ router.get('/:id/window', requireTeamMember, (req, res) => {
 
 
 const MODEL_PRICES = {
-  'claude-fable-5': { inp: 10, out: 50, cw: 12.50, cr: 1.00 },
-  'claude-opus-4-8': { inp: 5, out: 25, cw: 6.25, cr: 0.50 },
-  'claude-opus-4-7': { inp: 5, out: 25, cw: 6.25, cr: 0.50 },
-  'claude-opus-4-6': { inp: 5, out: 25, cw: 6.25, cr: 0.50 },
-  'claude-sonnet-4-6': { inp: 3, out: 15, cw: 3.75, cr: 0.30 },
-  'claude-sonnet-4-5': { inp: 3, out: 15, cw: 3.75, cr: 0.30 },
-  'claude-haiku-4-5-20251001': { inp: 1, out: 5, cw: 1.25, cr: 0.10 },
-  'claude-haiku-4-5': { inp: 1, out: 5, cw: 1.25, cr: 0.10 },
-  '<synthetic>': { inp: 0, out: 0, cw: 0, cr: 0 },
+  'claude-fable-5': { inp: 10, out: 50, cw: 12.50, cw1h: 20.00, cr: 1.00 },
+  'claude-opus-4-8': { inp: 5, out: 25, cw: 6.25, cw1h: 10.00, cr: 0.50 },
+  'claude-opus-4-7': { inp: 5, out: 25, cw: 6.25, cw1h: 10.00, cr: 0.50 },
+  'claude-opus-4-6': { inp: 5, out: 25, cw: 6.25, cw1h: 10.00, cr: 0.50 },
+  'claude-sonnet-4-6': { inp: 3, out: 15, cw: 3.75, cw1h: 6.00, cr: 0.30 },
+  'claude-sonnet-4-5': { inp: 3, out: 15, cw: 3.75, cw1h: 6.00, cr: 0.30 },
+  'claude-haiku-4-5-20251001': { inp: 1, out: 5, cw: 1.25, cw1h: 2.00, cr: 0.10 },
+  'claude-haiku-4-5': { inp: 1, out: 5, cw: 1.25, cw1h: 2.00, cr: 0.10 },
+  '<synthetic>': { inp: 0, out: 0, cw: 0, cw1h: 0, cr: 0 },
 };
-const DEFAULT_MODEL_PRICES = { inp: 3, out: 15, cw: 3.75, cr: 0.30 };
+const DEFAULT_MODEL_PRICES = { inp: 3, out: 15, cw: 3.75, cw1h: 6.00, cr: 0.30 };
 
 function aggregateCosts(rows) {
   const map = {};
@@ -271,10 +271,11 @@ function aggregateCosts(rows) {
     const M = 1_000_000;
     const ic = (row.input_tokens || 0) * p.inp / M;
     const oc = (row.output_tokens || 0) * p.out / M;
-    const cwc = ((row.cache_creation_tokens || 0) + (row.cache_creation_1h_tokens || 0)) * p.cw / M;
+    const cwc = (row.cache_creation_tokens || 0) * p.cw / M;
+    const cw1hc = (row.cache_creation_1h_tokens || 0) * (p.cw1h || p.cw * 1.6) / M;
     const crc = (row.cache_read_tokens || 0) * p.cr / M;
-    u.input_cost += ic; u.output_cost += oc; u.cache_write_cost += cwc; u.cache_read_cost += crc;
-    u.total_cost += ic + oc + cwc + crc;
+    u.input_cost += ic; u.output_cost += oc; u.cache_write_cost += cwc + cw1hc; u.cache_read_cost += crc;
+    u.total_cost += ic + oc + cwc + cw1hc + crc;
     u.total_tokens += (row.total_tokens || 0);
     u.input_tokens += (row.input_tokens || 0);
     u.output_tokens += (row.output_tokens || 0);
