@@ -312,10 +312,10 @@ router.get('/:id/limits-usage', requireTeamMember, (req, res) => {
     sessionStart = new Date(new Date(sessionEnd).getTime() - 5 * 60 * 60 * 1000).toISOString();
     // hourly_reports: sum actual token counts per hour slot within the session window.
     // hour_slot strings (e.g. "2026-06-22 09:00") compare correctly against sessionStart/End.
-    // Slots partially overlapping the boundary are excluded at start (slot < sessionStart skipped)
-    // and included at end (slot < sessionEnd), giving ≤1h boundary error — far better than
-    // session_windows overlap which bleeds entire previous-session windows.
-    const slotStart = sessionStart.replace('T', ' ').slice(0, 16);
+    // Boundary slot is floored to the hour at start (so the slot containing sessionStart is
+    // INCLUDED, not dropped) and included at end (slot < sessionEnd), giving ≤1h boundary error
+    // — far better than dropping the session's first hour or bleeding previous-session windows.
+    const slotStart = sessionStart.replace('T', ' ').slice(0, 13) + ':00'; // floor to hour: include boundary slot containing session start
     const slotEnd = sessionEnd.replace('T', ' ').slice(0, 16);
     sessionUsers = aggregateCosts(db.prepare(`
       SELECT u.id as user_id, u.name, u.email, u.avatar,
