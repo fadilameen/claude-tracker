@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+This file provides guidance to Claude Code when working with this repository.
 
 ## Commands
 
@@ -9,90 +9,128 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 npm start          # production
 npm run dev        # node --watch (auto-restart on file change)
 
-# Verify scanner output against ccusage reference
-node -e "const s=require('./lib/scanner');const d=s.scanFull();console.log(JSON.stringify({models:d.all_models,days:d.daily_by_model.length,sessions:d.sessions_all.length},null,2))"
-
-# Inspect SQLite DB directly
-sqlite3 claude-tracker-server/data.db "SELECT date, model, total_tokens FROM usage_reports ORDER BY date DESC LIMIT 20;"
-
-# Manual sync (client)
+# Client sync (run on a team member's machine)
 node bin/claude-tracker.js sync
+node bin/claude-tracker.js status
+
+# Inspect live DB (inside Docker on assista)
+docker exec claude-tracker node -e "
+const {getDb}=require('/app/claude-tracker-server/db/database');
+const db=getDb();
+// example: db.prepare('SELECT DISTINCT model FROM hourly_reports').all()
+"
+
+# Deploy (code is baked into Docker image — restart alone is NOT enough)
+cd /home/ubuntu/deploy/claude-tracker
+docker compose build --no-cache && docker compose up -d
 ```
 
 ## Architecture
 
 Two separate packages in one repo:
 
-**`/` — npm client** (`claude-tracker` CLI)
-- `lib/scanner.js` — reads `~/.claude/projects/**/*.jsonl`, deduplicates, aggregates
-- `lib/reporter.js` — POSTs aggregated data to server
-- `lib/setup.js` — interactive wizard that writes config + installs cron/launchd
-- `bin/claude-tracker.js` — CLI entry point (`setup`, `sync`, `status`, `uninstall`)
+**`/` — npm client** (`claude-team-tracker`, v1.2.0+)
+- `lib/scanner.js` — reads `~/.claude/projects/**/*.jsonl`, deduplicates, aggregates per-minute/hourly/daily/session/window data
+- `lib/reporter.js` — POSTs aggregated payload to server
+- `lib/poller.js` — handles server-pushed `rescan` commands
+- `lib/setup.js` — interactive setup wizard (config + cron/launchd install)
+- `bin/claude-tracker.js` — CLI entry: `setup`, `sync`, `status`, `uninstall`
+- Default sync interval: `sync_interval_minutes: 10`
 
-**`claude-tracker-server/` — Express server**
-- `server.js` — Express setup, route mounting, static files from `public/`
-- `routes/data.js` → `GET /api/usage/data`, `POST /api/usage/rescan` — serves scanner output directly (reads local JSONL, no DB involved)
-- `routes/api.js` → `GET /api/stats/*` — reads from SQLite (admin-only)
-- `routes/report.js` → `POST /api/report` — device clients write usage to SQLite
-- `routes/auth.js` → Google OAuth via Passport.js, sets JWT cookie
-- `routes/devices.js` → device CRUD (register, list, revoke)
-- `db/database.js` — better-sqlite3 singleton, initialises schema on first run
-- `public/dashboard.html` — user dashboard (all JS inline, no bundler)
-- `public/admin.html` — admin console (all JS inline)
-- `public/index.html` — login page
+**`claude-tracker-server/` — Express server (port 3050)**
+- `routes/report.js` → `POST /api/report` — ingests client payload into SQLite
+- `routes/teams.js` → `GET /api/teams/*` — team leaderboards, session windows, device list
+- `routes/api.js` → `GET /api/stats/*` — global leaderboard, rolling windows (requireAuth)
+- `routes/auth.js` → Google OAuth, JWT cookie (`SESSION_SECRET`)
+- `routes/devices.js` → device CRUD
+- `routes/admin.js` → admin-only user/device management (`ADMIN_EMAILS` env var)
+- `db/database.js` — better-sqlite3 singleton, WAL mode, auto-migrations on startup
+- `public/dashboard.html` — team dashboard (inline JS, no bundler)
+- `public/leaderboard.html` — personal leaderboard
+- `public/teams.html` — team limits/usage view
 
-## Two data paths — do not confuse them
+## SQLite Tables
 
-**Path A — local JSONL → dashboard** (single-user, no DB):
-`/api/usage/data` calls `lib/scanner.scanFull()` on the server machine's own `~/.claude/projects/`. The dashboard at `dashboard.html` reads only this endpoint. Cost, sessions, hourly charts all come from here. 30s cache in `routes/data.js`.
+| Table | Grain | Primary use |
+|-------|-------|-------------|
+| `minute_reports` | per-(device, minute_slot, model) | **primary** — exact window queries, intra-hour charts |
+| `hourly_reports` | per-(device, hour_slot, model) | fallback when minute_reports empty (pre-v1.2.0 clients) |
+| `usage_reports` | per-(device, date, model) | all-time/multi-day leaderboard |
+| `usage_periods` | per-(device, window_start, model) | inactivity-window detection (renamed from session_windows) |
+| `sessions` | per-(device, session_id) | chat session list, Active Model (15m) |
+| `rate_limit_snapshots` | per-device (UPSERT) | 5h + weekly rate-limit windows per account |
+| `devices` | per-device | device registry, `is_active` flag |
+| `users` | per-user | Google OAuth profile, `claude_account_uuid` |
+| `teams` / `team_members` | per-team | membership, token limits |
 
-**Path B — multi-device → SQLite → admin** (team view):
-`claude-tracker sync` on each engineer's machine POSTs aggregated daily rows to `POST /api/report`. The admin dashboard at `admin.html` reads `/api/stats/*` which queries SQLite. These are token counts only — no session/hourly/project detail.
+## Data Accuracy — minute_reports is Primary
+
+Every endpoint that serves session/weekly/rolling-window usage uses **`minute_reports` as primary, `hourly_reports` as fallback**:
+
+- `/:id/limits-usage` — 5h session window + weekly window, exact minute boundaries
+- `/:id/window?hours=N` — rolling N-hour window
+- `/:id/hourly` — usage-over-time chart (minute resolution when available, hourly otherwise)
+- `/api/stats/leaderboard-windows` — global session + weekly leaderboard
+- `/api/stats/window?hours=N` — global rolling window
+
+**`minute_reports` is empty until clients update to v1.2.0.** Fallback to `hourly_reports` is automatic — no manual intervention needed.
+
+## Three Concepts Called "Session" — Do Not Confuse
+
+| Name | Table | Meaning |
+|------|-------|---------|
+| Chat session | `sessions` | One VS Code / Claude Code chat (lifetime totals) |
+| Usage period | `usage_periods` | Inactivity-bounded window detected by scanner |
+| Rate limit period | `rate_limit_snapshots` | Anthropic's 5h rolling window (`session_resets_at`) |
+
+API responses use `period_users` / `period_start` (not `session_users` / `session_start`) for rate-limit windows.
 
 ## Scanner (`lib/scanner.js`)
 
-Direct JavaScript port of ccusage's Rust logic (`adapter/claude/mod.rs`, `paths.rs`). **Do not rewrite from scratch — verify changes against ccusage output.**
+Port of ccusage's Rust logic. Key invariants:
+- Line filter: only lines containing `"usage":{` are parsed
+- Dedup: `exactMap` keyed on `(messageId, requestId)`; `sidechainMap` on `messageId`. Non-sidechain beats sidechain; more tokens wins ties.
+- Cache split: `ephemeral_5m_input_tokens` → `cache_creation` (priced at cache_write rate); `ephemeral_1h_input_tokens` → `cache_creation_1h` (priced at cache_write × 1.6). Falls back to `cache_creation_input_tokens` when `usage.cache_creation` absent.
+- `getModel(entry)`: appends `-fast` suffix if `usage.speed === 'fast'`
 
-Key invariants:
-- Only lines containing the literal substring `"usage":{` are parsed (line filter)
-- Dedup is two-level: `exactMap` keyed on `(messageId, requestId)`, `sidechainMap` keyed on `messageId`. Non-sidechain beats sidechain; more tokens wins ties.
-- Cache creation is split: `ephemeral_5m_input_tokens` (c5m) priced at `cache_write` rate; `ephemeral_1h_input_tokens` (c1h) priced at `input × 2`. Fall back to `cache_creation_input_tokens` when `usage.cache_creation` object absent.
-- `<synthetic>` model entries are filtered out of `all_models`
-
-`scanFull()` returns: `{ all_models, daily_by_model, hourly_by_model, sessions_all, generated_at }`
-
-`daily_by_model` row shape: `{ day, model, input, output, cache_read, cache_creation, cache_creation_1h, turns }`
-
-`sessions_all` row shape: `{ session_id, project, branch, model, first, last, last_date, duration_min, turns, input, output, cache_read, cache_creation, cache_creation_1h }`
-
-## Cost calculation
-
-Cost is computed **only in the browser** (dashboard.html / admin.html), never server-side. Formula:
-
+`scanFull()` returns:
 ```js
-(inp * p.input + out * p.output + cr * p.cache_read + cc * p.cache_write + (cc1h||0) * p.input * 2) / 1e6
+{ all_models, daily_by_model, hourly_by_model, sessions_all, usage_periods, minute_reports, generated_at }
 ```
 
-`PRICING` table in dashboard.html is the single source of truth — update there if model prices change. `isBillable(model)` returns false for non-Claude models; those rows show `—` cost. Pricing is duplicated in admin.html — keep both in sync.
+`minute_reports` row shape: `{ minute_slot, model, turns, input, output, cache_read, cache_creation, cache_creation_1h }`
+
+## Cost Calculation — Server-Side
+
+Costs computed server-side in `aggregateCosts()` in `routes/teams.js`. Uses `getModelPrices(model)` which:
+1. Exact match in `MODEL_PRICES`
+2. Strips `-fast` suffix, tries again
+3. Family-prefix fallback: `includes('opus')` → opus, `includes('sonnet')` → sonnet, etc.
+4. `DEFAULT_MODEL_PRICES` (sonnet rates) as last resort
+
+This means future models (`claude-opus-4-9`, `claude-haiku-4-6-20260101`, etc.) automatically resolve to correct family pricing without code changes.
+
+## Per-Team Rate-Limit Windows
+
+Each team's session/weekly window comes from `rate_limit_snapshots ORDER BY fetched_at DESC LIMIT 1` filtered to that team's devices. Teams with members on different Claude accounts may have split windows — `LIMIT 1` picks the most-recently-reported device's window.
 
 ## Auth
 
-JWT cookie (`token`) — signed with `SESSION_SECRET`. `requireAuth` middleware in `middleware/auth.js`. Admin routes use `requireAdmin` (checks `is_admin` from JWT payload). Google OAuth callback in `routes/auth.js` upserts user into `users` table and sets cookie. `ADMIN_EMAILS` env var controls who gets `is_admin=1`.
+JWT cookie (`token`) signed with `SESSION_SECRET`. `requireAuth` in `middleware/auth.js`. `requireAdmin` checks `is_admin` from JWT. `ADMIN_EMAILS` env var controls admin access.
 
-## Frontend conventions
+## Frontend Conventions
 
-All three HTML files are self-contained (no bundler, no external JS except Chart.js 4.4 CDN and Google Fonts). Design system uses OKLCH colors throughout — do not convert to hex/rgb. `glass-card` CSS class is the base for all section cards. Sidebar layout: 240px sticky sidebar + flex-1 main (hidden below `768px`, replaced by `.mobile-nav`). User avatar always prefers `me.avatar` (Google photo URL) over initials fallback.
+HTML files are self-contained (inline JS, no bundler). Chart.js 4.4 from CDN. OKLCH colors throughout — do not convert to hex/rgb. `glass-card` CSS class for section cards. `tlParseUTC(s)` parses `'YYYY-MM-DD HH:MM'` as UTC → local Date.
 
 ## Environment
 
-Server `.env` (never commit):
 ```
 GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
 SESSION_SECRET=
 ADMIN_EMAILS=
 PORT=3050
-BASE_URL=http://localhost:3050
+BASE_URL=https://tracker.clawodoo.com
 ```
 
-Data file: `claude-tracker-server/data.db` (SQLite, gitignored). Created automatically on first start.
+DB lives in Docker named volume `ct-data` — persists across rebuilds. Never in the image itself.

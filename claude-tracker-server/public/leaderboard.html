@@ -433,9 +433,9 @@ async function loadWindowBoards(){
     const me=d.me;
     // Session
     document.getElementById('session-board-sub').textContent=
-      d.session.start ? 'Since '+fmtTime(d.session.start) : 'No rate limit data yet';
-    document.getElementById('session-resets-in').textContent=timeUntil(d.session.resets_at);
-    renderWindowStandings(d.session.users, me, 'session-standings');
+      d.period.start ? 'Since '+fmtTime(d.period.start) : 'No rate limit data yet';
+    document.getElementById('session-resets-in').textContent=timeUntil(d.period.resets_at);
+    renderWindowStandings(d.period.users, me, 'session-standings');
     // Weekly
     document.getElementById('weekly-board-sub').textContent=
       d.weekly.start ? 'Since '+fmtTime(d.weekly.start) : 'No rate limit data yet';

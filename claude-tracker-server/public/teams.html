@@ -806,7 +806,7 @@ async function loadLimitsUsage(){
       document.getElementById('weekly-reset-label').textContent=fmtResetDay(rl.weekly_resets_at);
       document.getElementById('weekly-countdown').textContent=fmtCountdown(rl.weekly_resets_at);
 
-      const sUsers=limitsData.session_users||[];
+      const sUsers=limitsData.period_users||[];
       const sessionStart=rl.session_resets_at?new Date(new Date(rl.session_resets_at).getTime()-5*3600000).toISOString():null;
       document.getElementById('session-since').textContent=fmtSince(sessionStart);
       const sTotal=sUsers.reduce((s,u)=>s+(u.total_tokens||0),0);

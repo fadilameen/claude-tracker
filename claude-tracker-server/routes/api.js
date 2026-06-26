@@ -154,23 +154,38 @@ router.get('/leaderboard', requireAuth, (req, res) => {
 router.get('/window', requireAuth, (req, res) => {
   const db = getDb();
   const hours = Math.min(Math.max(parseInt(req.query.hours, 10) || 5, 1), 720);
-  const rows = db.prepare(`
-    SELECT
-      u.id as user_id, u.name, u.email, u.avatar,
-      SUM(hr.total_tokens) as total_tokens,
-      SUM(hr.input_tokens) as input_tokens,
-      SUM(hr.output_tokens) as output_tokens,
-      SUM(hr.cache_creation_tokens) as cache_creation_tokens,
-      SUM(hr.cache_creation_1h_tokens) as cache_creation_1h_tokens,
-      SUM(hr.cache_read_tokens) as cache_read_tokens,
-      SUM(hr.api_calls) as api_calls
-    FROM hourly_reports hr
-    JOIN devices d ON hr.device_id = d.id
+  // minute_reports primary (v1.2.0+), hourly fallback
+  const cutoff = new Date(Date.now() - hours * 3600000).toISOString().replace('T', ' ').slice(0, 16);
+  let rows = db.prepare(`
+    SELECT u.id as user_id, u.name, u.email, u.avatar,
+      SUM(mr.total_tokens) as total_tokens, SUM(mr.input_tokens) as input_tokens,
+      SUM(mr.output_tokens) as output_tokens,
+      SUM(mr.cache_creation_tokens) as cache_creation_tokens,
+      SUM(mr.cache_creation_1h_tokens) as cache_creation_1h_tokens,
+      SUM(mr.cache_read_tokens) as cache_read_tokens,
+      SUM(mr.api_calls) as api_calls
+    FROM minute_reports mr
+    JOIN devices d ON mr.device_id = d.id
     JOIN users u ON d.user_id = u.id
-    WHERE d.is_active = 1 AND hr.hour_slot >= datetime('now', '-' || ? || ' hours')
-    GROUP BY u.id
-    ORDER BY total_tokens DESC
-  `).all(hours);
+    WHERE d.is_active = 1 AND mr.minute_slot >= ?
+    GROUP BY u.id ORDER BY total_tokens DESC
+  `).all(cutoff);
+  if (!rows.length) {
+    rows = db.prepare(`
+      SELECT u.id as user_id, u.name, u.email, u.avatar,
+        SUM(hr.total_tokens) as total_tokens, SUM(hr.input_tokens) as input_tokens,
+        SUM(hr.output_tokens) as output_tokens,
+        SUM(hr.cache_creation_tokens) as cache_creation_tokens,
+        SUM(hr.cache_creation_1h_tokens) as cache_creation_1h_tokens,
+        SUM(hr.cache_read_tokens) as cache_read_tokens,
+        SUM(hr.api_calls) as api_calls
+      FROM hourly_reports hr
+      JOIN devices d ON hr.device_id = d.id
+      JOIN users u ON d.user_id = u.id
+      WHERE d.is_active = 1 AND hr.hour_slot >= ?
+      GROUP BY u.id ORDER BY total_tokens DESC
+    `).all(cutoff);
+  }
   const windowTotal = rows.reduce((s, r) => s + (r.total_tokens || 0), 0);
   res.json({ hours, window_total: windowTotal, users: rows });
 });
@@ -186,8 +201,25 @@ router.get('/leaderboard-windows', requireAuth, (req, res) => {
 
   const userQuery = `
     SELECT u.id as user_id, u.name, u.email, u.avatar,
-      SUM(hr.total_tokens) as total_tokens,
-      SUM(hr.input_tokens) as input_tokens,
+      SUM(mr.total_tokens) as total_tokens,
+      SUM(mr.input_tokens) as input_tokens,
+      SUM(mr.output_tokens) as output_tokens,
+      SUM(mr.cache_creation_tokens) as cache_creation_tokens,
+      SUM(mr.cache_creation_1h_tokens) as cache_creation_1h_tokens,
+      SUM(mr.cache_read_tokens) as cache_read_tokens,
+      SUM(mr.api_calls) as api_calls
+    FROM minute_reports mr
+    JOIN devices d ON mr.device_id = d.id
+    JOIN users u ON d.user_id = u.id
+    WHERE d.is_active = 1 AND mr.minute_slot >= ?
+    GROUP BY u.id ORDER BY total_tokens DESC
+  `;
+
+  let sessionUsers = [], weeklyUsers = [], sessionStart = null, weeklyStart = null;
+
+  const hourlyUserQuery = `
+    SELECT u.id as user_id, u.name, u.email, u.avatar,
+      SUM(hr.total_tokens) as total_tokens, SUM(hr.input_tokens) as input_tokens,
       SUM(hr.output_tokens) as output_tokens,
       SUM(hr.cache_creation_tokens) as cache_creation_tokens,
       SUM(hr.cache_creation_1h_tokens) as cache_creation_1h_tokens,
@@ -199,22 +231,21 @@ router.get('/leaderboard-windows', requireAuth, (req, res) => {
     WHERE d.is_active = 1 AND hr.hour_slot >= ?
     GROUP BY u.id ORDER BY total_tokens DESC
   `;
-
-  let sessionUsers = [], weeklyUsers = [], sessionStart = null, weeklyStart = null;
-
   if (latestRL && latestRL.session_resets_at) {
     sessionStart = new Date(new Date(latestRL.session_resets_at).getTime() - 5 * 60 * 60 * 1000).toISOString();
     sessionUsers = db.prepare(userQuery).all(sessionStart.replace('T', ' ').slice(0, 16));
+    if (!sessionUsers.length) sessionUsers = db.prepare(hourlyUserQuery).all(sessionStart.replace('T', ' ').slice(0, 16));
   }
 
   if (latestRL && latestRL.weekly_resets_at) {
     weeklyStart = new Date(new Date(latestRL.weekly_resets_at).getTime() - 7 * 24 * 60 * 60 * 1000).toISOString();
     weeklyUsers = db.prepare(userQuery).all(weeklyStart.replace('T', ' ').slice(0, 16));
+    if (!weeklyUsers.length) weeklyUsers = db.prepare(hourlyUserQuery).all(weeklyStart.replace('T', ' ').slice(0, 16));
   }
 
   res.json({
     me: req.user.id,
-    session: { start: sessionStart, resets_at: latestRL ? latestRL.session_resets_at : null, users: sessionUsers },
+    period: { start: sessionStart, resets_at: latestRL ? latestRL.session_resets_at : null, users: sessionUsers },
     weekly: { start: weeklyStart, resets_at: latestRL ? latestRL.weekly_resets_at : null, users: weeklyUsers },
     fetched_at: latestRL ? latestRL.fetched_at : null,
   });
