@@ -186,17 +186,17 @@ router.get('/leaderboard-windows', requireAuth, (req, res) => {
 
   const userQuery = `
     SELECT u.id as user_id, u.name, u.email, u.avatar,
-      SUM(hr.total_tokens) as total_tokens,
-      SUM(hr.input_tokens) as input_tokens,
-      SUM(hr.output_tokens) as output_tokens,
-      SUM(hr.cache_creation_tokens) as cache_creation_tokens,
-      SUM(hr.cache_creation_1h_tokens) as cache_creation_1h_tokens,
-      SUM(hr.cache_read_tokens) as cache_read_tokens,
-      SUM(hr.api_calls) as api_calls
-    FROM hourly_reports hr
-    JOIN devices d ON hr.device_id = d.id
+      SUM(mr.total_tokens) as total_tokens,
+      SUM(mr.input_tokens) as input_tokens,
+      SUM(mr.output_tokens) as output_tokens,
+      SUM(mr.cache_creation_tokens) as cache_creation_tokens,
+      SUM(mr.cache_creation_1h_tokens) as cache_creation_1h_tokens,
+      SUM(mr.cache_read_tokens) as cache_read_tokens,
+      SUM(mr.api_calls) as api_calls
+    FROM minute_reports mr
+    JOIN devices d ON mr.device_id = d.id
     JOIN users u ON d.user_id = u.id
-    WHERE d.is_active = 1 AND hr.hour_slot >= ?
+    WHERE d.is_active = 1 AND mr.minute_slot >= ?
     GROUP BY u.id ORDER BY total_tokens DESC
   `;
 

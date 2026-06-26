@@ -310,55 +310,52 @@ router.get('/:id/limits-usage', requireTeamMember, (req, res) => {
   if (rateLimits && rateLimits.session_resets_at) {
     const sessionEnd = rateLimits.session_resets_at;
     sessionStart = new Date(new Date(sessionEnd).getTime() - 5 * 60 * 60 * 1000).toISOString();
-    // Use sessions table (minute-precision first/last) instead of hourly_reports.
-    // hourly_reports lags up to 1h — current partial hour slot never emitted by scanner.
-    // sessions.last >= sessionStartFmt: chat active during window.
-    // sessions.first < sessionEndFmt: excludes chats starting after window closed.
+    // minute_reports: exact per-minute token attribution — no session boundary bleed.
     const sessionStartFmt = sessionStart.replace('T', ' ').slice(0, 16);
     const sessionEndFmt = new Date(sessionEnd).toISOString().replace('T', ' ').slice(0, 16);
     sessionUsers = aggregateCosts(db.prepare(`
       SELECT u.id as user_id, u.name, u.email, u.avatar,
-        s.model,
-        SUM(s.input_tokens) as input_tokens,
-        SUM(s.output_tokens) as output_tokens,
-        SUM(s.cache_creation_tokens) as cache_creation_tokens,
-        SUM(s.cache_creation_1h_tokens) as cache_creation_1h_tokens,
-        SUM(s.cache_read_tokens) as cache_read_tokens,
-        SUM(s.input_tokens + s.output_tokens + s.cache_creation_tokens + s.cache_creation_1h_tokens + s.cache_read_tokens) as total_tokens,
-        SUM(s.turns) as api_calls
-      FROM sessions s
-      JOIN devices d ON s.device_id = d.id
+        mr.model,
+        SUM(mr.input_tokens) as input_tokens,
+        SUM(mr.output_tokens) as output_tokens,
+        SUM(mr.cache_creation_tokens) as cache_creation_tokens,
+        SUM(mr.cache_creation_1h_tokens) as cache_creation_1h_tokens,
+        SUM(mr.cache_read_tokens) as cache_read_tokens,
+        SUM(mr.total_tokens) as total_tokens,
+        SUM(mr.api_calls) as api_calls
+      FROM minute_reports mr
+      JOIN devices d ON mr.device_id = d.id
       JOIN users u ON d.user_id = u.id
       JOIN team_members tm ON tm.user_id = u.id AND tm.team_id = ?
       WHERE d.is_active = 1
-        AND s.last >= ?
-        AND s.first < ?
-      GROUP BY u.id, s.model
+        AND mr.minute_slot >= ?
+        AND mr.minute_slot < ?
+      GROUP BY u.id, mr.model
       ORDER BY total_tokens DESC
     `).all(req.params.id, sessionStartFmt, sessionEndFmt));
   }
 
   if (rateLimits && rateLimits.weekly_resets_at) {
     weeklyStart = new Date(new Date(rateLimits.weekly_resets_at).getTime() - 7 * 24 * 60 * 60 * 1000).toISOString();
-    // hourly_reports for weekly: 168h window, ≤1h boundary error is negligible
+    const weeklyStartFmt = weeklyStart.replace('T', ' ').slice(0, 16);
     weeklyUsers = aggregateCosts(db.prepare(`
       SELECT u.id as user_id, u.name, u.email, u.avatar,
-        hr.model,
-        SUM(hr.total_tokens) as total_tokens,
-        SUM(hr.input_tokens) as input_tokens,
-        SUM(hr.output_tokens) as output_tokens,
-        SUM(hr.cache_creation_tokens) as cache_creation_tokens,
-        SUM(hr.cache_creation_1h_tokens) as cache_creation_1h_tokens,
-        SUM(hr.cache_read_tokens) as cache_read_tokens,
-        SUM(hr.api_calls) as api_calls
-      FROM hourly_reports hr
-      JOIN devices d ON hr.device_id = d.id
+        mr.model,
+        SUM(mr.input_tokens) as input_tokens,
+        SUM(mr.output_tokens) as output_tokens,
+        SUM(mr.cache_creation_tokens) as cache_creation_tokens,
+        SUM(mr.cache_creation_1h_tokens) as cache_creation_1h_tokens,
+        SUM(mr.cache_read_tokens) as cache_read_tokens,
+        SUM(mr.total_tokens) as total_tokens,
+        SUM(mr.api_calls) as api_calls
+      FROM minute_reports mr
+      JOIN devices d ON mr.device_id = d.id
       JOIN users u ON d.user_id = u.id
       JOIN team_members tm ON tm.user_id = u.id AND tm.team_id = ?
-      WHERE d.is_active = 1 AND hr.hour_slot >= ?
-      GROUP BY u.id, hr.model
+      WHERE d.is_active = 1 AND mr.minute_slot >= ?
+      GROUP BY u.id, mr.model
       ORDER BY total_tokens DESC
-    `).all(req.params.id, weeklyStart.replace('T', ' ').slice(0, 13) + ':00'));
+    `).all(req.params.id, weeklyStartFmt));
   }
 
   res.json({ team, rate_limits: rateLimits || null, period_users: sessionUsers, weekly_users: weeklyUsers, period_start: sessionStart, weekly_start: weeklyStart });
