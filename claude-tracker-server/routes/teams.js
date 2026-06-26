@@ -310,33 +310,32 @@ router.get('/:id/limits-usage', requireTeamMember, (req, res) => {
   if (rateLimits && rateLimits.session_resets_at) {
     const sessionEnd = rateLimits.session_resets_at;
     sessionStart = new Date(new Date(sessionEnd).getTime() - 5 * 60 * 60 * 1000).toISOString();
-    // hourly_reports: sum actual token counts per hour slot within the session window.
-    // hour_slot strings (e.g. "2026-06-22 09:00") compare correctly against sessionStart/End.
-    // Boundary slot is floored to the hour at start (so the slot containing sessionStart is
-    // INCLUDED, not dropped) and included at end (slot < sessionEnd), giving ≤1h boundary error
-    // — far better than dropping the session's first hour or bleeding previous-session windows.
-    const slotStart = sessionStart.replace('T', ' ').slice(0, 13) + ':00'; // floor to hour: include boundary slot containing session start
-    const slotEnd = sessionEnd.replace('T', ' ').slice(0, 16);
+    // Use sessions table (minute-precision first/last) instead of hourly_reports.
+    // hourly_reports lags up to 1h — current partial hour slot never emitted by scanner.
+    // sessions.last >= sessionStartFmt: chat active during window.
+    // sessions.first < sessionEndFmt: excludes chats starting after window closed.
+    const sessionStartFmt = sessionStart.replace('T', ' ').slice(0, 16);
+    const sessionEndFmt = new Date(sessionEnd).toISOString().replace('T', ' ').slice(0, 16);
     sessionUsers = aggregateCosts(db.prepare(`
       SELECT u.id as user_id, u.name, u.email, u.avatar,
-        hr.model,
-        SUM(hr.total_tokens) as total_tokens,
-        SUM(hr.input_tokens) as input_tokens,
-        SUM(hr.output_tokens) as output_tokens,
-        SUM(hr.cache_creation_tokens) as cache_creation_tokens,
-        SUM(hr.cache_creation_1h_tokens) as cache_creation_1h_tokens,
-        SUM(hr.cache_read_tokens) as cache_read_tokens,
-        SUM(hr.api_calls) as api_calls
-      FROM hourly_reports hr
-      JOIN devices d ON hr.device_id = d.id
+        s.model,
+        SUM(s.input_tokens) as input_tokens,
+        SUM(s.output_tokens) as output_tokens,
+        SUM(s.cache_creation_tokens) as cache_creation_tokens,
+        SUM(s.cache_creation_1h_tokens) as cache_creation_1h_tokens,
+        SUM(s.cache_read_tokens) as cache_read_tokens,
+        SUM(s.input_tokens + s.output_tokens + s.cache_creation_tokens + s.cache_creation_1h_tokens + s.cache_read_tokens) as total_tokens,
+        SUM(s.turns) as api_calls
+      FROM sessions s
+      JOIN devices d ON s.device_id = d.id
       JOIN users u ON d.user_id = u.id
       JOIN team_members tm ON tm.user_id = u.id AND tm.team_id = ?
       WHERE d.is_active = 1
-        AND hr.hour_slot >= ?
-        AND hr.hour_slot < ?
-      GROUP BY u.id, hr.model
+        AND s.last >= ?
+        AND s.first < ?
+      GROUP BY u.id, s.model
       ORDER BY total_tokens DESC
-    `).all(req.params.id, slotStart, slotEnd));
+    `).all(req.params.id, sessionStartFmt, sessionEndFmt));
   }
 
   if (rateLimits && rateLimits.weekly_resets_at) {
