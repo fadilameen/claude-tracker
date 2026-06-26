@@ -73,7 +73,7 @@ CREATE TABLE IF NOT EXISTS hourly_reports (
 CREATE INDEX IF NOT EXISTS idx_hourly_reports_slot ON hourly_reports(hour_slot);
 CREATE INDEX IF NOT EXISTS idx_hourly_reports_device ON hourly_reports(device_id);
 
-CREATE TABLE IF NOT EXISTS session_windows (
+CREATE TABLE IF NOT EXISTS usage_periods (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   device_id INTEGER NOT NULL REFERENCES devices(id) ON DELETE CASCADE,
   window_start TEXT NOT NULL,
@@ -90,8 +90,8 @@ CREATE TABLE IF NOT EXISTS session_windows (
   UNIQUE(device_id, window_start, model)
 );
 
-CREATE INDEX IF NOT EXISTS idx_session_windows_start ON session_windows(window_start);
-CREATE INDEX IF NOT EXISTS idx_session_windows_device ON session_windows(device_id);
+CREATE INDEX IF NOT EXISTS idx_usage_periods_start ON usage_periods(window_start);
+CREATE INDEX IF NOT EXISTS idx_usage_periods_device ON usage_periods(device_id);
 
 CREATE TABLE IF NOT EXISTS sessions (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -163,3 +163,21 @@ CREATE TABLE IF NOT EXISTS setup_requests (
 );
 
 CREATE INDEX IF NOT EXISTS idx_setup_requests_code ON setup_requests(code);
+
+CREATE TABLE IF NOT EXISTS minute_reports (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  device_id INTEGER NOT NULL REFERENCES devices(id) ON DELETE CASCADE,
+  minute_slot TEXT NOT NULL,
+  model TEXT NOT NULL,
+  input_tokens INTEGER DEFAULT 0,
+  output_tokens INTEGER DEFAULT 0,
+  cache_creation_tokens INTEGER DEFAULT 0,
+  cache_creation_1h_tokens INTEGER DEFAULT 0,
+  cache_read_tokens INTEGER DEFAULT 0,
+  total_tokens INTEGER DEFAULT 0,
+  api_calls INTEGER DEFAULT 0,
+  UNIQUE(device_id, minute_slot, model)
+);
+
+CREATE INDEX IF NOT EXISTS idx_minute_reports_slot ON minute_reports(minute_slot);
+CREATE INDEX IF NOT EXISTS idx_minute_reports_device ON minute_reports(device_id);

@@ -214,7 +214,7 @@ router.get('/leaderboard-windows', requireAuth, (req, res) => {
 
   res.json({
     me: req.user.id,
-    session: { start: sessionStart, resets_at: latestRL ? latestRL.session_resets_at : null, users: sessionUsers },
+    period: { start: sessionStart, resets_at: latestRL ? latestRL.session_resets_at : null, users: sessionUsers },
     weekly: { start: weeklyStart, resets_at: latestRL ? latestRL.weekly_resets_at : null, users: weeklyUsers },
     fetched_at: latestRL ? latestRL.fetched_at : null,
   });

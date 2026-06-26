@@ -13,7 +13,7 @@ function getStmts(db) {
   stmts = {
     deleteDaily:    db.prepare('DELETE FROM usage_reports WHERE device_id = ?'),
     deleteHourly:   db.prepare('DELETE FROM hourly_reports WHERE device_id = ?'),
-    deleteWindows:  db.prepare('DELETE FROM session_windows WHERE device_id = ?'),
+    deleteWindows:  db.prepare('DELETE FROM usage_periods WHERE device_id = ?'),
     deleteSessions: db.prepare('DELETE FROM sessions WHERE device_id = ?'),
     upsertRateLimits: db.prepare(`
       INSERT OR REPLACE INTO rate_limit_snapshots
@@ -33,7 +33,7 @@ function getStmts(db) {
         (@device_id, @hour_slot, @model, @input_tokens, @output_tokens, @cache_creation_tokens, @cache_creation_1h_tokens, @cache_read_tokens, @total_tokens, @api_calls)
     `),
     insertWindow: db.prepare(`
-      INSERT OR REPLACE INTO session_windows
+      INSERT OR REPLACE INTO usage_periods
         (device_id, window_start, window_end, model, project, input_tokens, output_tokens, cache_creation_tokens, cache_creation_1h_tokens, cache_read_tokens, total_tokens, api_calls)
       VALUES
         (@device_id, @window_start, @window_end, @model, @project, @input_tokens, @output_tokens, @cache_creation_tokens, @cache_creation_1h_tokens, @cache_read_tokens, @total_tokens, @api_calls)
@@ -54,7 +54,8 @@ function getStmts(db) {
 router.post('/', requireDeviceAuth, (req, res) => {
   const db = getDb();
   const device = req.device;
-  const { daily_usage, hourly_usage, session_windows, sessions, rate_limits, hostname, platform, profile, client_version } = req.body;
+  const { daily_usage, hourly_usage, usage_periods, session_windows: _legacy_sw, sessions, rate_limits, hostname, platform, profile, client_version } = req.body;
+  const windowsData = usage_periods || _legacy_sw; // accept both old and new clients
 
   if (!Array.isArray(daily_usage)) {
     return res.status(400).json({ error: 'daily_usage must be an array' });
@@ -151,7 +152,7 @@ router.post('/', requireDeviceAuth, (req, res) => {
     }
   });
 
-  runAll(daily_usage, hourly_usage, session_windows, sessions, rate_limits);
+  runAll(daily_usage, hourly_usage, windowsData, sessions, rate_limits);
 
   // Auto-link Claude account/org and auto-join the matching team.
   if (profile && device.user_id) {
@@ -198,7 +199,7 @@ router.post('/', requireDeviceAuth, (req, res) => {
   }
 
   broadcast('data_updated', { device_id: device.id });
-  res.json({ ok: true, rows: daily_usage.length, hourly_rows: Array.isArray(hourly_usage) ? hourly_usage.length : 0, window_rows: Array.isArray(session_windows) ? session_windows.length : 0 });
+  res.json({ ok: true, rows: daily_usage.length, hourly_rows: Array.isArray(hourly_usage) ? hourly_usage.length : 0, window_rows: Array.isArray(windowsData) ? windowsData.length : 0 });
 });
 
 module.exports = router;

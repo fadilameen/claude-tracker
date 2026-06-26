@@ -361,11 +361,11 @@ router.get('/:id/limits-usage', requireTeamMember, (req, res) => {
     `).all(req.params.id, weeklyStart.replace('T', ' ').slice(0, 13) + ':00'));
   }
 
-  res.json({ team, rate_limits: rateLimits || null, session_users: sessionUsers, weekly_users: weeklyUsers, session_start: sessionStart, weekly_start: weeklyStart });
+  res.json({ team, rate_limits: rateLimits || null, period_users: sessionUsers, weekly_users: weeklyUsers, period_start: sessionStart, weekly_start: weeklyStart });
 });
 
 // GET /api/teams/:id/sessions — list detected 5-hour session windows for this team
-// Merges all members' session_windows, detects shared account windows by finding
+// Merges all members' usage_periods, detects shared account windows by finding
 // overlapping/consecutive windows and re-detecting boundaries server-side
 router.get('/:id/sessions', requireTeamMember, (req, res) => {
   const db = getDb();
@@ -385,7 +385,7 @@ router.get('/:id/sessions', requireTeamMember, (req, res) => {
       SUM(sw.cache_creation_1h_tokens) as cache_creation_1h_tokens,
       SUM(sw.cache_read_tokens) as cache_read_tokens,
       SUM(sw.api_calls) as api_calls
-    FROM session_windows sw
+    FROM usage_periods sw
     JOIN devices d ON sw.device_id = d.id
     JOIN users u ON d.user_id = u.id
     JOIN team_members tm ON tm.user_id = u.id AND tm.team_id = ?
@@ -398,48 +398,48 @@ router.get('/:id/sessions', requireTeamMember, (req, res) => {
   // Two windows overlap (are in the same shared session) when one window_start
   // falls before another's window_end. We group by window_start proximity.
   const WINDOW_MS = 5 * 60 * 60 * 1000;
-  const sharedSessions = [];
+  const sharedPeriods = [];
   const sorted = rawWindows.slice().sort((a, b) => a.window_start.localeCompare(b.window_start));
 
-  let sessionStart = null, sessionEndMs = 0, currentSession = null;
+  let periodStart = null, periodEndMs = 0, currentPeriod = null;
   for (const row of sorted) {
     const startMs = new Date(row.window_start).getTime();
-    if (!currentSession || startMs >= sessionEndMs) {
-      // New shared session
-      sessionStart = row.window_start;
-      sessionEndMs = startMs + WINDOW_MS;
-      currentSession = {
-        session_start: sessionStart,
-        session_end: new Date(sessionEndMs).toISOString(),
+    if (!currentPeriod || startMs >= periodEndMs) {
+      // New shared usage period
+      periodStart = row.window_start;
+      periodEndMs = startMs + WINDOW_MS;
+      currentPeriod = {
+        period_start: periodStart,
+        period_end: new Date(periodEndMs).toISOString(),
         total_tokens: 0, api_calls: 0,
         users: {},
       };
-      sharedSessions.push(currentSession);
+      sharedPeriods.push(currentPeriod);
     } else {
-      // Extend session end if this user's window reaches further
+      // Extend period end if this user's window reaches further
       const rowEndMs = new Date(row.window_end).getTime();
-      if (rowEndMs > sessionEndMs) {
-        sessionEndMs = rowEndMs;
-        currentSession.session_end = row.window_end;
+      if (rowEndMs > periodEndMs) {
+        periodEndMs = rowEndMs;
+        currentPeriod.period_end = row.window_end;
       }
     }
-    currentSession.total_tokens += row.total_tokens || 0;
-    currentSession.api_calls += row.api_calls || 0;
+    currentPeriod.total_tokens += row.total_tokens || 0;
+    currentPeriod.api_calls += row.api_calls || 0;
     const uid = row.user_id;
-    if (!currentSession.users[uid]) {
-      currentSession.users[uid] = { user_id: uid, name: row.name, email: row.email, avatar: row.avatar, total_tokens: 0, api_calls: 0 };
+    if (!currentPeriod.users[uid]) {
+      currentPeriod.users[uid] = { user_id: uid, name: row.name, email: row.email, avatar: row.avatar, total_tokens: 0, api_calls: 0 };
     }
-    currentSession.users[uid].total_tokens += row.total_tokens || 0;
-    currentSession.users[uid].api_calls += row.api_calls || 0;
+    currentPeriod.users[uid].total_tokens += row.total_tokens || 0;
+    currentPeriod.users[uid].api_calls += row.api_calls || 0;
   }
 
   // Format and slice
-  const sessions = sharedSessions.reverse().slice(0, limit).map(s => ({
+  const periods = sharedPeriods.reverse().slice(0, limit).map(s => ({
     ...s,
     users: Object.values(s.users).sort((a, b) => b.total_tokens - a.total_tokens),
   }));
 
-  res.json({ team, sessions });
+  res.json({ team, periods });
 });
 
 // POST /api/teams/:id/sync — trigger rescan on all active team member devices

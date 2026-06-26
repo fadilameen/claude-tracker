@@ -14,7 +14,7 @@ const MIGRATIONS = [
   `ALTER TABLE teams ADD COLUMN weekly_limit_tokens INTEGER DEFAULT 0`,
   `ALTER TABLE teams ADD COLUMN weekly_reset_weekday INTEGER DEFAULT 2`,
   `ALTER TABLE teams ADD COLUMN weekly_reset_time TEXT DEFAULT '00:00'`,
-  `ALTER TABLE session_windows ADD COLUMN project TEXT DEFAULT ''`,
+  `ALTER TABLE usage_periods ADD COLUMN project TEXT DEFAULT ''`,
   // Client version tracking
   `ALTER TABLE devices ADD COLUMN client_version TEXT`,
   // Claude account/org linking for auto-team-join
@@ -53,6 +53,14 @@ function getDb() {
       db.exec('DROP TABLE IF EXISTS hourly_reports');
     }
     db.pragma('foreign_keys = ON');
+    const _swExists = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='session_windows'").get();
+    const _upExists = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='usage_periods'").get();
+    if (_swExists && !_upExists) {
+      db.exec('ALTER TABLE session_windows RENAME TO usage_periods');
+    } else if (_swExists && _upExists) {
+      db.exec('INSERT OR IGNORE INTO usage_periods SELECT * FROM session_windows');
+      db.exec('DROP TABLE session_windows');
+    }
     const schema = fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8');
     db.exec(schema);
 
