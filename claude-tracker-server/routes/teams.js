@@ -149,7 +149,9 @@ router.get('/:id/devices', requireTeamMember, (req, res) => {
     d.recent_model_tokens = rm ? rm.tokens : 0;
   }
 
-  res.json({ team, devices: rows });
+  let latestClientVersion = null;
+  try { latestClientVersion = require('../../package.json').version; } catch (_) {}
+  res.json({ team, devices: rows, latest_client_version: latestClientVersion });
 });
 
 // GET /api/teams/:id/hourly — today's per-user token usage, minute resolution when available
@@ -616,6 +618,31 @@ router.post('/:id/notify', requireAdmin, (req, res) => {
   })(devices);
 
   res.json({ ok: true, sent: devices.length });
+});
+
+// POST /api/teams/:id/update-clients — queue client update for all team devices not on target version
+router.post('/:id/update-clients', requireTeamAdmin, (req, res) => {
+  const { notifyDevice } = require('./commands');
+  const db = getDb();
+  const { version } = req.body;
+  const devices = version
+    ? db.prepare(`
+        SELECT d.id FROM devices d
+        JOIN users u ON d.user_id = u.id
+        JOIN team_members tm ON tm.user_id = u.id AND tm.team_id = ?
+        WHERE d.is_active = 1 AND (d.client_version IS NULL OR d.client_version != ?)
+      `).all(req.params.id, version)
+    : db.prepare(`
+        SELECT d.id FROM devices d
+        JOIN users u ON d.user_id = u.id
+        JOIN team_members tm ON tm.user_id = u.id AND tm.team_id = ?
+        WHERE d.is_active = 1
+      `).all(req.params.id);
+  const payload = version ? JSON.stringify({ version }) : null;
+  const insert = db.prepare('INSERT INTO commands (device_id, type, payload) VALUES (?, ?, ?)');
+  db.transaction((devs) => { for (const d of devs) insert.run(d.id, 'update_client', payload); })(devices);
+  for (const d of devices) notifyDevice(d.id);
+  res.json({ ok: true, queued: devices.length });
 });
 
 module.exports = router;

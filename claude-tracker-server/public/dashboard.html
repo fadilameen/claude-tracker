@@ -608,6 +608,7 @@ tbody tr:hover td{background:oklch(0.72 0.22 295/0.04)}
           <span style="display:inline-flex;align-items:center;gap:5px"><span class="dv-dot dv-idle"></span>Idle</span>
           <span style="display:inline-flex;align-items:center;gap:5px"><span class="dv-dot dv-offline"></span>Offline</span>
         </div>
+        <button id="tl-update-all-btn" style="display:none;font-size:11px;padding:4px 12px;border-radius:20px;border:1px solid oklch(0.78 0.17 210/0.5);background:oklch(0.78 0.17 210/0.1);color:oklch(0.78 0.17 210);cursor:pointer;font-family:inherit">&#8593; Update All Outdated</button>
       </header>
       <div style="overflow-x:auto">
         <table style="width:100%;border-collapse:collapse;min-width:1000px">
@@ -1770,6 +1771,23 @@ async function renderTLUsageTime(){
   }catch(_){sec.style.display='none';}
 }
 
+async function tlUpdateDevice(deviceId,version){
+  if(!confirm('Send update command to this device?'))return;
+  try{
+    const r=await fetch('/api/commands/update-client/'+deviceId,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({version})});
+    if(!r.ok)throw new Error();
+    alert('Update command queued. Device will update on next sync (~10 min).');
+  }catch(_){alert('Failed to send update command.');}
+}
+async function tlUpdateAllDevices(version){
+  if(!confirm('Queue update for all outdated devices in this team?'))return;
+  try{
+    const r=await fetch('/api/teams/'+tlCurrentTeamId+'/update-clients',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({version})});
+    if(!r.ok)throw new Error();
+    const d=await r.json();
+    alert('Update queued for '+d.queued+' device(s).');
+  }catch(_){alert('Failed to queue updates.');}
+}
 async function renderTLDevices(){
   if(!tlCurrentTeamId)return;
   const sec=document.getElementById('tl-devices-section');
@@ -1778,12 +1796,15 @@ async function renderTLDevices(){
     if(!r.ok){sec.style.display='none';return;}
     const data=await r.json();
     const devs=data.devices||[];
+    const latestVer=data.latest_client_version||null;
     const currentTeam=tlTeams.find(t=>t.id===tlCurrentTeamId);
     const isTeamAdmin=currentTeam&&currentTeam.role==='admin';
     if(!window._meIsAdmin&&!isTeamAdmin){sec.style.display='none';return;}
     sec.style.display='';
     const online=devs.filter(d=>tlDevStatus(d.last_seen).label==='Online').length;
     document.getElementById('tl-devices-sub').textContent=devs.length+' device'+(devs.length===1?'':'s')+' · '+online+' online now';
+    const updateAllBtn=document.getElementById('tl-update-all-btn');
+    if(updateAllBtn){const hasOut=latestVer&&devs.some(d=>d.client_version&&d.client_version!==latestVer);updateAllBtn.style.display=hasOut&&(window._meIsAdmin||isTeamAdmin)?'':'none';if(hasOut)updateAllBtn.onclick=()=>tlUpdateAllDevices(latestVer);}
     const body=document.getElementById('tl-devices-body');
     if(!devs.length){body.innerHTML='<tr><td colspan="8" style="text-align:center;color:var(--muted-foreground);padding:24px">No member devices have synced yet.</td></tr>';return;}
     // Team rate limit comes from the most-recently-fetched snapshot among members — mark & float it to top.
@@ -1795,7 +1816,8 @@ async function renderTLDevices(){
     body.innerHTML=ordered.map(d=>{
       const st=tlDevStatus(d.last_seen);
       const isSource=d.id===sourceId;
-      const devLine=[d.hostname||d.device_name,tlPlatform(d.platform),d.client_version?('v'+d.client_version):''].filter(Boolean).join(' · ');
+      const isOutdated=!!(latestVer&&d.client_version&&d.client_version!==latestVer);
+      const devLine=[d.hostname||d.device_name,tlPlatform(d.platform),d.client_version?('v'+d.client_version+(isOutdated?' → v'+latestVer:'')):''].filter(Boolean).join(' · ');
       let rl='—';
       if(d.rl_fetched_at){
         const sp=d.session_utilization!=null?Math.round(d.session_utilization)+'%':'—';
@@ -1811,6 +1833,7 @@ async function renderTLDevices(){
             <div style="min-width:0">
               <div style="font-weight:500">${esc(d.name||d.email)}${sourceHint}</div>
               <div style="font-size:11px;color:var(--muted-foreground)">${esc(devLine||d.email)}</div>
+              ${isOutdated&&(window._meIsAdmin||isTeamAdmin)?`<button onclick="tlUpdateDevice(${d.id},${JSON.stringify(latestVer)})" style="margin-top:3px;font-size:10px;padding:2px 7px;border-radius:10px;border:1px solid oklch(0.78 0.17 210/0.4);background:oklch(0.78 0.17 210/0.1);color:oklch(0.78 0.17 210);cursor:pointer;font-family:inherit">↑ update</button>`:''}
             </div>
           </div>
         </td>

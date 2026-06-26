@@ -112,5 +112,25 @@ router.post('/broadcast', requireAdmin, (req, res) => {
   res.json({ ok: true, sent: devices.length });
 });
 
+// POST /api/commands/update-client/:deviceId — queue update for one device (team admin or super admin)
+router.post('/update-client/:deviceId', requireAuth, (req, res) => {
+  const db = getDb();
+  const deviceId = parseInt(req.params.deviceId, 10);
+  if (!req.user.is_admin) {
+    const allowed = db.prepare(`
+      SELECT 1 FROM devices d
+      JOIN team_members tm ON tm.user_id = d.user_id
+      JOIN team_members tma ON tma.team_id = tm.team_id AND tma.user_id = ? AND tma.role = 'admin'
+      WHERE d.id = ? AND d.is_active = 1 LIMIT 1
+    `).get(req.user.id, deviceId);
+    if (!allowed) return res.status(403).json({ error: 'Forbidden' });
+  }
+  const { version } = req.body;
+  const payload = version ? JSON.stringify({ version }) : null;
+  db.prepare('INSERT INTO commands (device_id, type, payload) VALUES (?, ?, ?)').run(deviceId, 'update_client', payload);
+  notifyDevice(deviceId);
+  res.json({ ok: true });
+});
+
 module.exports = router;
 module.exports.notifyDevice = notifyDevice;
