@@ -161,13 +161,18 @@ router.get('/:id/hourly', requireTeamMember, (req, res) => {
   if (!team) return res.status(404).json({ error: 'Not found' });
 
   // Use minute_reports when available (client v1.2.0+) for intra-hour accuracy
-  const todayUtc = new Date().toISOString().slice(0, 10);
+  const dateParam = req.query.date;
+  const targetDate = (dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam)) ? dateParam : new Date().toISOString().slice(0, 10);
+  const rangeStart = targetDate + ' 00:00';
+  // 30-hour window covers any timezone offset (UTC-12 to UTC+14)
+  const rangeEnd = new Date(new Date(targetDate + 'T00:00:00Z').getTime() + 30 * 3600000).toISOString().replace('T', ' ').slice(0, 16);
+
   const minCheck = db.prepare(`
     SELECT COUNT(*) as n FROM minute_reports mr
     JOIN devices d ON mr.device_id = d.id
     JOIN team_members tm ON tm.user_id = d.user_id AND tm.team_id = ?
-    WHERE d.is_active = 1 AND mr.minute_slot >= ?
-  `).get(req.params.id, todayUtc + ' 00:00');
+    WHERE d.is_active = 1 AND mr.minute_slot >= ? AND mr.minute_slot < ?
+  `).get(req.params.id, rangeStart, rangeEnd);
 
   if (minCheck && minCheck.n > 0) {
     const rows = db.prepare(`
@@ -177,11 +182,11 @@ router.get('/:id/hourly', requireTeamMember, (req, res) => {
       JOIN devices d ON mr.device_id = d.id
       JOIN users u ON d.user_id = u.id
       JOIN team_members tm ON tm.user_id = u.id AND tm.team_id = ?
-      WHERE d.is_active = 1 AND mr.minute_slot >= datetime('now', '-30 hours')
+      WHERE d.is_active = 1 AND mr.minute_slot >= ? AND mr.minute_slot < ?
       GROUP BY d.user_id, mr.minute_slot
       ORDER BY mr.minute_slot
-    `).all(req.params.id);
-    return res.json({ team, rows, resolution: 'minute' });
+    `).all(req.params.id, rangeStart, rangeEnd);
+    return res.json({ team, rows, resolution: 'minute', date: targetDate });
   }
 
   // Fallback: hourly_reports (pre-v1.2.0 clients)
@@ -192,11 +197,11 @@ router.get('/:id/hourly', requireTeamMember, (req, res) => {
     JOIN devices d ON hr.device_id = d.id
     JOIN users u ON d.user_id = u.id
     JOIN team_members tm ON tm.user_id = u.id AND tm.team_id = ?
-    WHERE d.is_active = 1 AND hr.hour_slot >= datetime('now', '-30 hours')
+    WHERE d.is_active = 1 AND hr.hour_slot >= ? AND hr.hour_slot < ?
     GROUP BY d.user_id, hr.hour_slot
     ORDER BY hr.hour_slot
-  `).all(req.params.id);
-  res.json({ team, rows, resolution: 'hour' });
+  `).all(req.params.id, rangeStart, rangeEnd);
+  res.json({ team, rows, resolution: 'hour', date: targetDate });
 });
 
 // PUT /api/teams/:id — rename team
@@ -472,32 +477,38 @@ router.get('/:id/limits-usage', requireTeamMember, (req, res) => {
     LIMIT 1
   `).get(req.params.id);
 
-  let sessionUsers = [], weeklyUsers = [], sessionStart = null, weeklyStart = null;
+  const sessionOffset = Math.max(0, parseInt(req.query.session_offset, 10) || 0);
+  const weeklyOffset  = Math.max(0, parseInt(req.query.weekly_offset,  10) || 0);
+  let sessionUsers = [], weeklyUsers = [], sessionStart = null, weeklyStart = null, periodEnd = null, weeklyEnd = null;
 
   if (rateLimits && rateLimits.session_resets_at) {
-    const sessionEnd = rateLimits.session_resets_at;
-    sessionStart = new Date(new Date(sessionEnd).getTime() - 5 * 60 * 60 * 1000).toISOString();
-    // minute_reports: exact per-minute token attribution — no session boundary bleed.
+    const baseReset    = new Date(rateLimits.session_resets_at);
+    const sessionEndDt = new Date(baseReset.getTime() - 5 * 60 * 60 * 1000 * sessionOffset);
+    periodEnd    = sessionEndDt.toISOString();
+    sessionStart = new Date(sessionEndDt.getTime() - 5 * 60 * 60 * 1000).toISOString();
     const sessionStartFmt = sessionStart.replace('T', ' ').slice(0, 16);
-    const sessionEndFmt = new Date(sessionEnd).toISOString().replace('T', ' ').slice(0, 16);
+    const sessionEndFmt   = periodEnd.replace('T', ' ').slice(0, 16);
     const slotStart = sessionStart.slice(0, 13).replace('T', ' ') + ':00';
-    // Per-device coalesce: minute for updated devices, hourly (boundary-floored) for legacy
     sessionUsers = aggregateCosts(
       coalesceUsageRows(db, req.params.id, sessionStartFmt, sessionEndFmt, slotStart, sessionEndFmt)
     );
   }
 
   if (rateLimits && rateLimits.weekly_resets_at) {
-    weeklyStart = new Date(new Date(rateLimits.weekly_resets_at).getTime() - 7 * 24 * 60 * 60 * 1000).toISOString();
+    const baseWeekly  = new Date(rateLimits.weekly_resets_at);
+    const weeklyEndDt = weeklyOffset > 0 ? new Date(baseWeekly.getTime() - 7 * 24 * 60 * 60 * 1000 * weeklyOffset) : null;
+    weeklyEnd    = weeklyEndDt ? weeklyEndDt.toISOString() : null;
+    weeklyStart  = new Date(baseWeekly.getTime() - 7 * 24 * 60 * 60 * 1000 * (weeklyOffset + 1)).toISOString();
     const weeklyStartFmt = weeklyStart.replace('T', ' ').slice(0, 16);
-    // Per-device coalesce: minute for updated devices, hourly for legacy (open-ended to now)
+    const weeklyEndFmt   = weeklyEnd ? weeklyEnd.replace('T', ' ').slice(0, 16) : null;
     const weeklySlotStart = weeklyStartFmt.slice(0, 13) + ':00';
+    const weeklySlotEnd   = weeklyEndFmt ? weeklyEndFmt.slice(0, 13) + ':00' : null;
     weeklyUsers = aggregateCosts(
-      coalesceUsageRows(db, req.params.id, weeklyStartFmt, null, weeklySlotStart, null)
+      coalesceUsageRows(db, req.params.id, weeklyStartFmt, weeklyEndFmt, weeklySlotStart, weeklySlotEnd)
     );
   }
 
-  res.json({ team, rate_limits: rateLimits || null, period_users: sessionUsers, weekly_users: weeklyUsers, period_start: sessionStart, weekly_start: weeklyStart });
+  res.json({ team, rate_limits: rateLimits || null, period_users: sessionUsers, weekly_users: weeklyUsers, period_start: sessionStart, weekly_start: weeklyStart, period_end: periodEnd, weekly_end: weeklyEnd });
 });
 
 // GET /api/teams/:id/sessions — list detected 5-hour session windows for this team
