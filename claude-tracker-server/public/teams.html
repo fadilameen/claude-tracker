@@ -844,7 +844,8 @@ async function loadWindowData(){
     windowsTeam=d.team;
     const wLabel=currentWindowHours===5?'Last 5h':currentWindowHours===24?'Last 24h':'Last 7 days';
     if(!limitsData)document.getElementById('windows-title').textContent=esc(d.team.name)+' — '+wLabel;
-    const limit=currentWindowHours<=5?d.team.session_limit_tokens:d.team.weekly_limit_tokens;
+    // Show session limit for 5h window, weekly limit for 168h (7d) window; hide for 24h (no clean boundary)
+    const limit=currentWindowHours===5?d.team.session_limit_tokens:currentWindowHours===168?d.team.weekly_limit_tokens:0;
     const limitBar=document.getElementById('window-limit-bar');
     if(limit>0){
       const pct=Math.min((d.window_total/limit)*100,100);

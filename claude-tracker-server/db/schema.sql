@@ -181,3 +181,4 @@ CREATE TABLE IF NOT EXISTS minute_reports (
 
 CREATE INDEX IF NOT EXISTS idx_minute_reports_slot ON minute_reports(minute_slot);
 CREATE INDEX IF NOT EXISTS idx_minute_reports_device ON minute_reports(device_id);
+CREATE INDEX IF NOT EXISTS idx_minute_reports_device_slot ON minute_reports(device_id, minute_slot);

@@ -9,6 +9,7 @@ const DB_PATH = process.env.DB_PATH || path.join(__dirname, '..', 'data.db');
 let db;
 
 const MIGRATIONS = [
+  "CREATE INDEX IF NOT EXISTS idx_minute_reports_device_slot ON minute_reports(device_id, minute_slot)",
   // Add limit columns to teams (idempotent via try-catch)
   `ALTER TABLE teams ADD COLUMN session_limit_tokens INTEGER DEFAULT 0`,
   `ALTER TABLE teams ADD COLUMN weekly_limit_tokens INTEGER DEFAULT 0`,

@@ -420,7 +420,7 @@ function renderWindowStandings(users, meId, elId){
       </div>
       <div class="st-bar"><div class="st-bar-fill" style="width:${pct}%"></div></div>
       <span class="st-tokens">${fmt(u.total_tokens)}</span>
-      <span class="st-cost">${fmt(u.api_calls||0)} calls</span>
+      <span class="st-cost">${fmtCost(u.total_cost||0)}</span>
     </div>`;
   }).join('');
 }

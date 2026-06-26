@@ -588,7 +588,7 @@ tbody tr:hover td{background:oklch(0.72 0.22 295/0.04)}
       <header>
         <div>
           <h3>Usage Over Time — Today</h3>
-          <p id="tl-usage-time-sub">Per-member token usage by hour (UTC)</p>
+          <p id="tl-usage-time-sub">Per-member token usage over time</p>
         </div>
       </header>
       <div id="tl-usage-time-empty" style="display:none;color:var(--muted-foreground);font-size:13px;text-align:center;padding:32px">No usage recorded yet today.</div>
@@ -1647,7 +1647,7 @@ function tlDevAvatar(u){
   return`<div style="${base};background:${bg}">${initial}</div>`;
 }
 
-let tlUsageTimeChart=null,tlHoverDatasetIndex=null;
+let tlUsageTimeChart=null;
 const TL_SERIES_COLORS=['#a78bfa','#34d399','#60a5fa','#fbbf24','#f87171','#38bdf8','#e879f9','#a3e635','#fb923c','#22d3ee','#c084fc','#4ade80'];
 async function renderTLUsageTime(){
   if(!tlCurrentTeamId)return;
@@ -1667,51 +1667,104 @@ async function renderTLUsageTime(){
     }
     empty.style.display='none';
     document.getElementById('chart-tl-usage-time').style.display='';
-    // x-axis: local hours 00:00..23:00 of today; convert UTC hour_slot to local
-    const hours=Array.from({length:24},(_,h)=>String(h).padStart(2,'0')+':00');
-    const localTodayStr=new Date().toLocaleDateString('en-CA'); // 'YYYY-MM-DD' in local tz
+    const resolution=data.resolution||'hour';
+    const localTodayStr=new Date().toLocaleDateString('en-CA');
+    // Bucket size: 30-min for minute data (48 bars), 60-min for hourly data (24 bars)
+    // 48 bars is clean and readable; 1440 individual bars would be unreadable
+    const SLOT_MIN=resolution==='minute'?30:60;
+    const buckets=1440/SLOT_MIN;
+    const labels=Array.from({length:buckets},(_,i)=>{
+      const totalMin=i*SLOT_MIN;
+      return String(Math.floor(totalMin/60)).padStart(2,'0')+':'+(totalMin%60===0?'00':String(totalMin%60).padStart(2,'0'));
+    });
+    // Map rows into buckets per user
     const usersById={};
     for(const row of rows){
-      const d=tlParseUTC(String(row.hour_slot)); // parse 'YYYY-MM-DD HH:00' as UTC
+      const d=tlParseUTC(String(row.slot||row.hour_slot));
       if(!d)continue;
-      if(d.toLocaleDateString('en-CA')!==localTodayStr)continue; // skip other local dates
-      const idx=d.getHours(); // local hour
-      if(!usersById[row.user_id])usersById[row.user_id]={id:row.user_id,name:row.name||row.email||('User '+row.user_id),data:new Array(24).fill(0)};
-      usersById[row.user_id].data[idx]+=row.tokens||0;
+      if(d.toLocaleDateString('en-CA')!==localTodayStr)continue;
+      const totalMin=d.getHours()*60+(resolution==='minute'?d.getMinutes():0);
+      const idx=Math.floor(totalMin/SLOT_MIN);
+      if(idx<0||idx>=buckets)continue;
+      if(!usersById[row.user_id])usersById[row.user_id]={id:row.user_id,name:row.name||row.email||('User '+row.user_id),data:new Array(buckets).fill(0)};
+      usersById[row.user_id].data[idx]+=(row.tokens||0);
     }
-    const users=Object.values(usersById).sort((a,b)=>b.data.reduce((s,x)=>s+x,0)-a.data.reduce((s,x)=>s+x,0));
+    const users=Object.values(usersById).sort((a,b)=>b.data.reduce((s,x)=>s+(x||0),0)-a.data.reduce((s,x)=>s+(x||0),0));
+    const totalToday=users.reduce((s,u)=>s+u.data.reduce((ss,x)=>ss+(x||0),0),0);
+    // "now" bucket index for vertical marker
+    const nowMin=new Date().getHours()*60+new Date().getMinutes();
+    const nowIdx=Math.min(Math.floor(nowMin/SLOT_MIN),buckets-1);
+    document.getElementById('tl-usage-time-sub').textContent=
+      (resolution==='minute'?'30-min slots · ':'Hourly · ')+'Today total: '+fmt(totalToday)+' tokens';
     const datasets=users.map((u,i)=>{
       const c=TL_SERIES_COLORS[i%TL_SERIES_COLORS.length];
-      return{label:u.name,data:u.data,borderColor:c,backgroundColor:c+'22',borderWidth:2,pointRadius:0,pointHoverRadius:4,tension:0.3,fill:false,spanGaps:true};
+      // null out zero slots so they're invisible (no tooltip entry, no bar height)
+      const barData=u.data.map(v=>v>0?v:null);
+      return{label:u.name,data:barData,backgroundColor:c+'cc',borderColor:c,borderWidth:1,borderRadius:2,borderSkipped:false};
+    });
+    // "now" indicator dataset — a thin transparent bar just to draw the line via borderColor
+    datasets.push({
+      label:'▸ Now',
+      data:labels.map((_,i)=>i===nowIdx?1:null),
+      backgroundColor:'rgba(255,255,255,0)',
+      borderColor:'rgba(255,255,255,0.35)',
+      borderWidth:2,
+      borderDash:[4,3],
+      borderSkipped:false,
+      borderRadius:0,
+      order:-1,
     });
     const canvas=document.getElementById('chart-tl-usage-time');
     const ctx=canvas.getContext('2d');
-    // tooltip follows the cursor
-    if(Chart.Tooltip&&Chart.Tooltip.positioners&&!Chart.Tooltip.positioners.cursor){
-      Chart.Tooltip.positioners.cursor=(items,evtPos)=>({x:evtPos.x,y:evtPos.y});
-    }
     if(tlUsageTimeChart)tlUsageTimeChart.destroy();
-    tlHoverDatasetIndex=null;
     tlUsageTimeChart=new Chart(ctx,{
-      type:'line',
-      data:{labels:hours,datasets},
-      options:{responsive:true,maintainAspectRatio:false,resizeDelay:100,interaction:{mode:'index',intersect:false},
-        onHover:(evt,els,chart)=>{
-          // nearest line under cursor → emphasize that member in the tooltip
-          const hit=chart.getElementsAtEventForMode(evt,'nearest',{intersect:false},false);
-          tlHoverDatasetIndex=hit.length?hit[0].datasetIndex:null;
-        },
+      type:'bar',
+      data:{labels,datasets},
+      options:{
+        responsive:true,maintainAspectRatio:false,resizeDelay:100,
+        interaction:{mode:'index',intersect:false},
         plugins:{
-          legend:{labels:{color:CH.muted,usePointStyle:true,boxWidth:8,boxHeight:8,font:{size:11}},iconType:'circle'},
-          tooltip:{...tooltipCfg,position:'cursor',
+          legend:{
+            labels:{
+              color:CH.muted,usePointStyle:true,boxWidth:8,boxHeight:8,font:{size:11},
+              filter:item=>item.text!=='▸ Now'
+            }
+          },
+          tooltip:{
+            ...tooltipCfg,
             callbacks:{
-              label:c=>(c.datasetIndex===tlHoverDatasetIndex?'▶ ':'  ')+c.dataset.label+': '+fmt(c.parsed.y)+' tokens',
-              labelTextColor:c=>c.datasetIndex===tlHoverDatasetIndex?'#fff':CH.muted
+              title:([c])=>{
+                const slotLabel=labels[c.dataIndex];
+                const nextMin=(c.dataIndex+1)*SLOT_MIN;
+                const nextLabel=String(Math.floor(nextMin/60)).padStart(2,'0')+':'+(nextMin%60===0?'00':String(nextMin%60).padStart(2,'0'));
+                return slotLabel+' – '+(c.dataIndex+1<buckets?nextLabel:'24:00');
+              },
+              label:c=>{
+                if(c.dataset.label==='▸ Now')return null;
+                if(!c.parsed.y)return null;
+                return ' '+c.dataset.label+': '+fmt(c.parsed.y);
+              },
+              footer:items=>{
+                const total=items.filter(c=>c.dataset.label!=='▸ Now').reduce((s,c)=>s+(c.parsed.y||0),0);
+                return total?'  Total: '+fmt(total)+' tokens':'';
+              }
             }
           }
         },
-        scales:{x:{ticks:{color:CH.muted,font:{size:10},maxRotation:0,autoSkip:true,maxTicksLimit:12},grid:{color:CH.border}},
-          y:{ticks:{color:CH.muted,callback:v=>fmt(v)},grid:{color:CH.border}}}
+        scales:{
+          x:{
+            stacked:true,
+            ticks:{color:CH.muted,font:{size:10},maxRotation:0,autoSkip:true,maxTicksLimit:12,
+              callback:(v,i)=>labels[i]&&labels[i].endsWith(':00')?labels[i]:''
+            },
+            grid:{color:CH.border}
+          },
+          y:{
+            stacked:true,beginAtZero:true,
+            ticks:{color:CH.muted,callback:v=>fmt(v)},
+            grid:{color:CH.border}
+          }
+        }
       }
     });
   }catch(_){sec.style.display='none';}
