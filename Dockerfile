@@ -6,6 +6,7 @@ RUN apk add --no-cache python3 make g++
 WORKDIR /app
 
 # Copy shared lib (scanner, rate-limits — imported by server as ../../lib)
+COPY package.json ./
 COPY lib/ ./lib/
 
 # Copy server
