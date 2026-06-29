@@ -167,25 +167,39 @@ router.get('/:id/hourly', requireTeamMember, (req, res) => {
   // 30-hour window covers any timezone offset (UTC-12 to UTC+14)
   const rangeEnd = new Date(new Date(targetDate + 'T00:00:00Z').getTime() + 30 * 3600000).toISOString().replace('T', ' ').slice(0, 16);
 
-  const minCheck = db.prepare(`
-    SELECT COUNT(*) as n FROM minute_reports mr
+  // Per-user resolution: minute_reports (v1.2.0+) where available, hourly for the rest
+  const minRows = db.prepare(`
+    SELECT d.user_id, u.name, u.email, u.avatar, mr.minute_slot AS slot,
+      SUM(mr.total_tokens) AS tokens
+    FROM minute_reports mr
     JOIN devices d ON mr.device_id = d.id
-    JOIN team_members tm ON tm.user_id = d.user_id AND tm.team_id = ?
+    JOIN users u ON d.user_id = u.id
+    JOIN team_members tm ON tm.user_id = u.id AND tm.team_id = ?
     WHERE d.is_active = 1 AND mr.minute_slot >= ? AND mr.minute_slot < ?
-  `).get(req.params.id, rangeStart, rangeEnd);
+    GROUP BY d.user_id, mr.minute_slot
+    ORDER BY mr.minute_slot
+  `).all(req.params.id, rangeStart, rangeEnd);
 
-  if (minCheck && minCheck.n > 0) {
-    const rows = db.prepare(`
-      SELECT d.user_id, u.name, u.email, u.avatar, mr.minute_slot AS slot,
-        SUM(mr.total_tokens) AS tokens
-      FROM minute_reports mr
-      JOIN devices d ON mr.device_id = d.id
+  if (minRows.length > 0) {
+    // Fetch hourly data for users that have NO minute_reports (legacy clients on same team)
+    const hrRows = db.prepare(`
+      SELECT d.user_id, u.name, u.email, u.avatar, hr.hour_slot AS slot,
+        SUM(hr.total_tokens) AS tokens
+      FROM hourly_reports hr
+      JOIN devices d ON hr.device_id = d.id
       JOIN users u ON d.user_id = u.id
       JOIN team_members tm ON tm.user_id = u.id AND tm.team_id = ?
-      WHERE d.is_active = 1 AND mr.minute_slot >= ? AND mr.minute_slot < ?
-      GROUP BY d.user_id, mr.minute_slot
-      ORDER BY mr.minute_slot
-    `).all(req.params.id, rangeStart, rangeEnd);
+      WHERE d.is_active = 1 AND hr.hour_slot >= ? AND hr.hour_slot < ?
+        AND d.user_id NOT IN (
+          SELECT DISTINCT d2.user_id FROM minute_reports mr2
+          JOIN devices d2 ON mr2.device_id = d2.id
+          JOIN team_members tm2 ON tm2.user_id = d2.user_id AND tm2.team_id = ?
+          WHERE d2.is_active = 1 AND mr2.minute_slot >= ? AND mr2.minute_slot < ?
+        )
+      GROUP BY d.user_id, hr.hour_slot
+      ORDER BY hr.hour_slot
+    `).all(req.params.id, rangeStart, rangeEnd, req.params.id, rangeStart, rangeEnd);
+    const rows = [...minRows, ...hrRows].sort((a, b) => a.slot < b.slot ? -1 : 1);
     return res.json({ team, rows, resolution: 'minute', date: targetDate });
   }
 
