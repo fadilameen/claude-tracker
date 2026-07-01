@@ -1875,7 +1875,9 @@ async function fetchAndRenderTL(bypass){
     // Overlay live rate limits over stale DB snapshot when available
     if(rlRes.ok){
       const rlJson=await rlRes.json();
-      if(rlJson.rate_limits){
+      const _curTeam=tlTeams.find(t=>t.id===tlCurrentTeamId);
+      const _acctMatch=!!(rlJson.account_uuid&&_curTeam&&_curTeam.claude_account_uuid&&rlJson.account_uuid===_curTeam.claude_account_uuid);
+      if(rlJson.rate_limits&&_acctMatch){
         tlData.rate_limits=rlJson.rate_limits;
         tlData._live=true;
         const rl=rlJson.rate_limits;

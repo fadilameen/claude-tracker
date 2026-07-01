@@ -23,6 +23,7 @@ const CACHE_TTL = 30 * 1000;
 // Live rate limits cache — 30s to avoid hammering Anthropic's API
 let rlCached = undefined; // undefined = never fetched
 let rlCacheTime = 0;
+let rlAccountUuid = null; // server account identity for live rate-limits
 const RL_CACHE_TTL = 30 * 1000;
 
 router.get('/data', requireAuth, (req, res) => {
@@ -107,12 +108,15 @@ router.get('/rate-limits', requireAuth, async (req, res) => {
   const now = Date.now();
   // bypass=1 forces a fresh fetch (used by Refresh button)
   if (req.query.bypass !== '1' && rlCached !== undefined && now - rlCacheTime < RL_CACHE_TTL) {
-    return res.json({ ok: true, rate_limits: rlCached, cached: true });
+    return res.json({ ok: true, rate_limits: rlCached, account_uuid: rlAccountUuid, cached: true });
   }
   try {
     rlCached = await getRateLimitsLib().fetchRateLimits();
     rlCacheTime = now;
-    res.json({ ok: true, rate_limits: rlCached, cached: false });
+    if (rlAccountUuid === null) {
+      try { const p = await getRateLimitsLib().fetchProfile(); rlAccountUuid = (p && p.account_uuid) || null; } catch (_) {}
+    }
+    res.json({ ok: true, rate_limits: rlCached, account_uuid: rlAccountUuid, cached: false });
   } catch (err) {
     res.status(500).json({ ok: false, error: err.message });
   }

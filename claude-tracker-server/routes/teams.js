@@ -12,7 +12,7 @@ router.get('/', requireAuth, (req, res) => {
   let rows;
   if (req.user.is_admin) {
     rows = db.prepare(`
-      SELECT t.id, t.name, t.created_at,
+      SELECT t.id, t.name, t.created_at, t.claude_account_uuid,
         (SELECT COUNT(*) FROM team_members tm WHERE tm.team_id = t.id) AS member_count,
         u.name AS created_by_name, u.email AS created_by_email,
         CASE WHEN EXISTS(SELECT 1 FROM team_members tm2 WHERE tm2.team_id = t.id AND tm2.user_id = ?) THEN 0 ELSE 1 END AS _sort
@@ -22,7 +22,7 @@ router.get('/', requireAuth, (req, res) => {
     `).all(req.user.id);
   } else {
     rows = db.prepare(`
-      SELECT t.id, t.name, t.created_at, tm.role,
+      SELECT t.id, t.name, t.created_at, t.claude_account_uuid, tm.role,
         (SELECT COUNT(*) FROM team_members tm2 WHERE tm2.team_id = t.id) AS member_count,
         u.name AS created_by_name, u.email AS created_by_email
       FROM teams t
