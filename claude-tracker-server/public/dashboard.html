@@ -1906,9 +1906,8 @@ async function refreshTL(){
 function renderTL(){
   if(!tlData)return;
   document.getElementById('team-limits-section').style.display='';
-  const rl=tlData.rate_limits;
-  if(!rl){document.getElementById('tl-fetched-ago').textContent='No data — click Refresh.';return;}
-  document.getElementById('tl-fetched-ago').textContent='';
+  const rl=tlData.rate_limits||{};
+  document.getElementById('tl-fetched-ago').textContent=tlData.rate_limits?'':'No data — click Refresh.';
   // Nav state: session
   const _sNL=document.getElementById('tl-s-nav-label'),_sNxt=document.getElementById('tl-s-next-btn');
   if(_sNL){if(tlSessionOffset===0){_sNL.textContent='Current';}else{const _ss=tlData.period_start?new Date(tlData.period_start):null,_se=tlData.period_end?new Date(tlData.period_end):null;_sNL.textContent=(_ss?_ss.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'')+'–'+(_se?_se.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'')+((_ss&&_se&&_ss.toDateString()!==new Date().toDateString())?' '+_ss.toLocaleDateString([],{month:'short',day:'numeric'}):'');}}
