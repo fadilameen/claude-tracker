@@ -1345,17 +1345,23 @@ function exportSessionsCSV(){dlCSV('sessions',['Session','Last Active','Duration
 // ── Fetch from devices ──
 async function triggerFetchDevices(){
   const btn=document.getElementById('fetch-btn');const lbl=document.getElementById('fetch-label');
+  const isTeam=currentView==='team'&&tlCurrentTeamId;
+  const url=isTeam?'/api/teams/'+tlCurrentTeamId+'/sync':'/api/commands/sync-mine';
   btn.disabled=true;lbl.textContent='Syncing…';
   try{
-    const r=await fetch('/api/commands/sync-mine',{method:'POST'});
+    const r=await fetch(url,{method:'POST'});
     const d=await r.json();
+    if(!r.ok){lbl.textContent=d.error||'Failed';btn.disabled=false;return;}
     if(!d.queued){lbl.textContent='No devices';btn.disabled=false;return;}
-    lbl.textContent='Waiting…';
-    // SSE data_updated fires when device reports — that already calls loadData()
-    // fallback: reset button after 30s if SSE never fires
+    lbl.textContent='Waiting… (0/'+d.queued+')';
+    let reported=0;
+    const done=()=>{reported++;const all=reported>=d.queued;lbl.textContent=all?'Synced':'Waiting… ('+reported+'/'+d.queued+')';return all;};
+    // SSE data_updated fires per device report — refreshes both personal + team data live
     if(window._fetchTimer)clearTimeout(window._fetchTimer);
-    window._fetchTimer=setTimeout(()=>{loadData();lbl.textContent='Sync';btn.disabled=false;},30000);
-    window._fetchCleanup=()=>{clearTimeout(window._fetchTimer);lbl.textContent='Sync';btn.disabled=false;};
+    window._fetchProgress=done;
+    window._fetchCleanup=()=>{clearTimeout(window._fetchTimer);lbl.textContent='Sync';btn.disabled=false;window._fetchProgress=null;};
+    // fallback: reset button after 30s if not all devices report back (offline devices, etc.)
+    window._fetchTimer=setTimeout(()=>{loadData();fetchAndRenderTL();lbl.textContent='Sync';btn.disabled=false;window._fetchProgress=null;},30000);
   }catch(e){lbl.textContent='Failed';btn.disabled=false;}
 }
 
@@ -1527,7 +1533,13 @@ function scheduleAutoRefresh(){
 (function initSSE(){
   function connect(){
     const es=new EventSource('/api/events');
-    es.addEventListener('data_updated',()=>{loadData();fetchAndRenderTL();if(window._fetchCleanup){window._fetchCleanup();window._fetchCleanup=null;}});
+    es.addEventListener('data_updated',()=>{
+      loadData();fetchAndRenderTL();
+      if(window._fetchProgress){
+        const done=window._fetchProgress();
+        if(done&&window._fetchCleanup){const c=window._fetchCleanup;window._fetchCleanup=null;setTimeout(c,1200);}
+      }
+    });
     es.onerror=()=>{es.close();setTimeout(connect,5000);};
   }
   connect();
