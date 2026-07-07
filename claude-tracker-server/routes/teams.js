@@ -107,43 +107,41 @@ router.get('/:id/devices', requireTeamMember, (req, res) => {
     d.models = (byDevice[d.id] || []).sort((a, b) => b.tokens - a.tokens);
   }
 
-  // Model most used in the last 15 minutes (by tokens), per device — "what they're on now".
-  // minute_reports gives EXACT last-15-min usage per model (v1.2.0+); sessions fallback
-  // sums chat-lifetime tokens for any chat touched in the window (over-counts long chats).
-  const RECENT_MIN = 15;
+  // Latest model per device (by most-recent minute_slot) — "what they were last on".
+  // No fixed now-window: the frontend grades freshness from recent_model_at so a brief
+  // pause between prompts doesn't blink the chip out. Bounded to a few hours (older = idle).
+  // minute_reports = exact per-minute usage (v1.2.0+); sessions = pre-v1.2.0 fallback.
+  const RECENT_LOOKBACK_HOURS = 6;
   let recentRows = db.prepare(`
-    SELECT mr.device_id, mr.model,
-      SUM(mr.total_tokens) AS tokens,
-      MAX(mr.minute_slot) AS last_at
+    SELECT mr.device_id, mr.model, mr.minute_slot AS last_at, mr.total_tokens AS tokens
     FROM minute_reports mr
     JOIN devices d ON mr.device_id = d.id
     JOIN team_members tm ON tm.user_id = d.user_id AND tm.team_id = ?
     WHERE d.is_active = 1 AND mr.model NOT LIKE '%synthetic%'
-      AND mr.minute_slot >= strftime('%Y-%m-%d %H:%M', 'now', '-${RECENT_MIN} minutes')
-    GROUP BY mr.device_id, mr.model
+      AND mr.minute_slot >= strftime('%Y-%m-%d %H:%M', 'now', '-${RECENT_LOOKBACK_HOURS} hours')
   `).all(req.params.id);
   if (!recentRows.length) {
-    // Fallback: sessions (pre-v1.2.0 clients) — chat-lifetime totals, last-activity in window
+    // Fallback: sessions (pre-v1.2.0 clients) — chat-lifetime totals, latest activity.
     recentRows = db.prepare(`
-      SELECT s.device_id, s.model,
-        SUM(s.input_tokens + s.output_tokens + s.cache_read_tokens + s.cache_creation_tokens + s.cache_creation_1h_tokens) AS tokens,
-        MAX(s.last) AS last_at
+      SELECT s.device_id, s.model, s.last AS last_at,
+        (s.input_tokens + s.output_tokens + s.cache_read_tokens + s.cache_creation_tokens + s.cache_creation_1h_tokens) AS tokens
       FROM sessions s
       JOIN devices d ON s.device_id = d.id
       JOIN team_members tm ON tm.user_id = d.user_id AND tm.team_id = ?
       WHERE d.is_active = 1 AND s.model NOT LIKE '%synthetic%'
-        AND s.last >= strftime('%Y-%m-%d %H:%M', 'now', '-${RECENT_MIN} minutes')
-      GROUP BY s.device_id, s.model
+        AND s.last >= strftime('%Y-%m-%d %H:%M', 'now', '-${RECENT_LOOKBACK_HOURS} hours')
     `).all(req.params.id);
   }
   const recentByDevice = {};
   for (const r of recentRows) {
     const cur = recentByDevice[r.device_id];
-    if (!cur || (r.tokens || 0) > (cur.tokens || 0)) recentByDevice[r.device_id] = { model: r.model, tokens: r.tokens || 0, last_at: r.last_at };
+    // Keep the row at the most-recent slot; tie-break on tokens.
+    if (!cur || String(r.last_at) > String(cur.last_at) ||
+        (String(r.last_at) === String(cur.last_at) && (r.tokens || 0) > (cur.tokens || 0)))
+      recentByDevice[r.device_id] = { model: r.model, tokens: r.tokens || 0, last_at: r.last_at };
   }
   for (const d of rows) {
     const rm = recentByDevice[d.id];
-    d.recent_window_min = RECENT_MIN;
     d.recent_model = rm ? rm.model : null;
     d.recent_model_at = rm ? rm.last_at : null;
     d.recent_model_tokens = rm ? rm.tokens : 0;
