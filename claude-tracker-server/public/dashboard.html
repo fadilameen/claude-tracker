@@ -846,6 +846,8 @@ function tzName(tz){if(tz==='utc')return'UTC';try{return Intl.DateTimeFormat().r
 
 // ── Pricing ──
 const PRICING={
+  'claude-opus-5':{input:5,output:25,cache_write:6.25,cache_read:.5},
+  'claude-sonnet-5':{input:3,output:15,cache_write:3.75,cache_read:.3},
   'claude-opus-4-8':{input:5,output:25,cache_write:6.25,cache_read:.5},
   'claude-opus-4-7':{input:5,output:25,cache_write:6.25,cache_read:.5},
   'claude-opus-4-6':{input:5,output:25,cache_write:6.25,cache_read:.5},
@@ -874,8 +876,8 @@ function getPricing(m){
   if(PRICING[m])return PRICING[m];
   for(const k of _PK){if(m.startsWith(k))return PRICING[k];}
   const ml=m.toLowerCase();
-  if(ml.includes('opus'))  return PRICING['claude-opus-4-8'];
-  if(ml.includes('sonnet'))return PRICING['claude-sonnet-4-6'];
+  if(ml.includes('opus'))  return PRICING['claude-opus-5'];
+  if(ml.includes('sonnet'))return PRICING['claude-sonnet-5'];
   if(ml.includes('haiku')) return PRICING['claude-haiku-4-5'];
   if(ml.includes('fable')) return PRICING['claude-fable-5'];
   return null;
@@ -929,7 +931,7 @@ function legendToggle(key){
 }
 
 // ── Model names ──
-const FNAME={'claude-opus-4-8':'Opus 4.8','claude-opus-4-7':'Opus 4.7','claude-opus-4':'Opus 4','claude-sonnet-4-6':'Sonnet 4.6','claude-sonnet-4-5':'Sonnet 4.5','claude-sonnet-4':'Sonnet 4','claude-haiku-4-5-20251001':'Haiku 4.5','claude-haiku-4-5':'Haiku 4.5','claude-haiku-4':'Haiku 4','claude-fable-5':'Fable 5','claude-fable-4':'Fable 4','claude-3-5-sonnet-20241022':'Sonnet 3.5','claude-3-5-sonnet-20240620':'Sonnet 3.5','claude-3-5-haiku-20241022':'Haiku 3.5','claude-3-opus-20240229':'Opus 3','claude-3-haiku-20240307':'Haiku 3'};
+const FNAME={'claude-opus-5':'Opus 5','claude-sonnet-5':'Sonnet 5','claude-opus-4-8':'Opus 4.8','claude-opus-4-7':'Opus 4.7','claude-opus-4':'Opus 4','claude-sonnet-4-6':'Sonnet 4.6','claude-sonnet-4-5':'Sonnet 4.5','claude-sonnet-4':'Sonnet 4','claude-haiku-4-5-20251001':'Haiku 4.5','claude-haiku-4-5':'Haiku 4.5','claude-haiku-4':'Haiku 4','claude-fable-5':'Fable 5','claude-fable-4':'Fable 4','claude-3-5-sonnet-20241022':'Sonnet 3.5','claude-3-5-sonnet-20240620':'Sonnet 3.5','claude-3-5-haiku-20241022':'Haiku 3.5','claude-3-opus-20240229':'Opus 3','claude-3-haiku-20240307':'Haiku 3'};
 function fName(m){const base=m.replace(/-fast$/,'');const s=m.endsWith('-fast')?' (fast)':'';return(FNAME[base]||base.replace(/^claude-/,'').replace(/-(\d)/g,' $1'))+s;}
 function mFamily(m){const ml=m.toLowerCase();if(ml.includes('opus'))return'opus';if(ml.includes('sonnet'))return'sonnet';if(ml.includes('haiku'))return'haiku';if(ml.includes('fable'))return'fable';return'other';}
 const FCOL={opus:'oklch(0.75 0.18 50)',sonnet:'oklch(0.78 0.16 200)',haiku:'oklch(0.78 0.17 155)',fable:'oklch(0.72 0.22 295)',other:'oklch(0.50 0.03 270)'};
