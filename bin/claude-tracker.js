@@ -32,7 +32,7 @@ async function runSync() {
   }
 
   console.log('Scanning Claude usage logs...');
-  const { dailyUsage, hourlyUsage, sessionWindows, sessions } = buildReportData();
+  const { dailyUsage, hourlyUsage, sessionWindows, sessions, minuteReports } = buildReportData();
   console.log('Found ' + dailyUsage.length + ' daily rows, ' + hourlyUsage.length + ' hourly rows, ' + sessions.length + ' sessions.');
 
   const [rateLimits, profile] = await Promise.all([fetchRateLimits(), fetchProfile()]);
@@ -48,7 +48,7 @@ async function runSync() {
   // Always send report — even with no usage data, profile and rate limits must reach server
   console.log('Sending report to server...');
   try {
-    await report(dailyUsage, hourlyUsage, sessionWindows, rateLimits, sessions, profile);
+    await report(dailyUsage, hourlyUsage, sessionWindows, rateLimits, sessions, profile, minuteReports);
     console.log('Report sent successfully.');
   } catch (err) {
     console.error('Report failed: ' + err.message);
