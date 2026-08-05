@@ -209,10 +209,16 @@ h1,h2,h3{font-family:'Space Grotesk',sans-serif;letter-spacing:-0.02em}
         </h1>
         <p style="font-size:13px;color:var(--muted-foreground);margin-top:4px">Friendly competition based on Claude Code spend · <span id="period-label">last 7 days</span></p>
       </div>
-      <div class="range-group">
-        <button class="range-btn active" data-days="7"   onclick="setDays('7')">This Week</button>
-        <button class="range-btn" data-days="30"  onclick="setDays('30')">This Month</button>
-        <button class="range-btn" data-days="all" onclick="setDays('all')">All Time</button>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px">
+        <div class="range-group" id="metric-group">
+          <button class="range-btn active" data-metric="cost"   onclick="setMetric('cost')">By Cost</button>
+          <button class="range-btn" data-metric="tokens" onclick="setMetric('tokens')">By Tokens</button>
+        </div>
+        <div class="range-group">
+          <button class="range-btn active" data-days="7"   onclick="setDays('7')">This Week</button>
+          <button class="range-btn" data-days="30"  onclick="setDays('30')">This Month</button>
+          <button class="range-btn" data-days="all" onclick="setDays('all')">All Time</button>
+        </div>
       </div>
     </div>
 
@@ -262,18 +268,24 @@ function esc(s){const d=document.createElement('div');d.textContent=String(s??''
 function fmt(n){n=n||0;if(n>=1e9)return(n/1e9).toFixed(2)+'B';if(n>=1e6)return(n/1e6).toFixed(2)+'M';if(n>=1e3)return(n/1e3).toFixed(1)+'K';return n.toLocaleString()}
 function fmtCost(c){return'$'+c.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}
 
-const PRICING={'claude-opus-4-8':{input:5,output:25,cache_write:6.25,cache_read:.5},'claude-opus-4-7':{input:5,output:25,cache_write:6.25,cache_read:.5},'claude-opus-4':{input:15,output:75,cache_write:18.75,cache_read:1.5},'claude-sonnet-4-6':{input:3,output:15,cache_write:3.75,cache_read:.3},'claude-sonnet-4-5':{input:3,output:15,cache_write:3.75,cache_read:.3},'claude-sonnet-4':{input:3,output:15,cache_write:3.75,cache_read:.3},'claude-3-7-sonnet':{input:3,output:15,cache_write:3.75,cache_read:.3},'claude-3-5-sonnet':{input:3,output:15,cache_write:3.75,cache_read:.3},'claude-haiku-4-5':{input:1,output:5,cache_write:1.25,cache_read:.1},'claude-haiku-4':{input:1,output:5,cache_write:1.25,cache_read:.1},'claude-3-5-haiku':{input:.8,output:4,cache_write:1,cache_read:.08},'claude-3-haiku':{input:.25,output:1.25,cache_write:.3,cache_read:.03},'claude-fable-5':{input:10,output:50,cache_write:12.5,cache_read:1},'claude-fable-4':{input:3,output:15,cache_write:3.75,cache_read:.3}};
+const PRICING={'claude-opus-5':{input:5,output:25,cache_write:6.25,cache_read:.5},'claude-sonnet-5':{input:3,output:15,cache_write:3.75,cache_read:.3},'claude-opus-4-8':{input:5,output:25,cache_write:6.25,cache_read:.5},'claude-opus-4-7':{input:5,output:25,cache_write:6.25,cache_read:.5},'claude-opus-4-6':{input:5,output:25,cache_write:6.25,cache_read:.5},'claude-opus-4-5':{input:5,output:25,cache_write:6.25,cache_read:.5},'claude-opus-4-1':{input:15,output:75,cache_write:18.75,cache_read:1.5},'claude-opus-4':{input:15,output:75,cache_write:18.75,cache_read:1.5},'claude-3-opus':{input:15,output:75,cache_write:18.75,cache_read:1.5},'claude-sonnet-4-7':{input:3,output:15,cache_write:3.75,cache_read:.3},'claude-sonnet-4-6':{input:3,output:15,cache_write:3.75,cache_read:.3},'claude-sonnet-4-5':{input:3,output:15,cache_write:3.75,cache_read:.3},'claude-sonnet-4':{input:3,output:15,cache_write:3.75,cache_read:.3},'claude-3-7-sonnet':{input:3,output:15,cache_write:3.75,cache_read:.3},'claude-3-5-sonnet':{input:3,output:15,cache_write:3.75,cache_read:.3},'claude-haiku-4-6':{input:1,output:5,cache_write:1.25,cache_read:.1},'claude-haiku-4-5':{input:1,output:5,cache_write:1.25,cache_read:.1},'claude-haiku-4':{input:1,output:5,cache_write:1.25,cache_read:.1},'claude-3-5-haiku':{input:.8,output:4,cache_write:1,cache_read:.08},'claude-3-haiku':{input:.25,output:1.25,cache_write:.3,cache_read:.03},'claude-fable-5':{input:10,output:50,cache_write:12.5,cache_read:1},'claude-fable-4':{input:3,output:15,cache_write:3.75,cache_read:.3}};
 const _PK=Object.keys(PRICING).sort((a,b)=>b.length-a.length);
-function getPricing(m){if(!m)return null;if(PRICING[m])return PRICING[m];for(const k of _PK){if(m.startsWith(k))return PRICING[k];}const ml=m.toLowerCase();if(ml.includes('opus'))return PRICING['claude-opus-4-8'];if(ml.includes('sonnet'))return PRICING['claude-sonnet-4-6'];if(ml.includes('haiku'))return PRICING['claude-haiku-4-5'];if(ml.includes('fable'))return PRICING['claude-fable-5'];return null;}
+function getPricing(m){if(!m)return null;if(PRICING[m])return PRICING[m];for(const k of _PK){if(m.startsWith(k))return PRICING[k];}const ml=m.toLowerCase();if(ml.includes('opus'))return PRICING['claude-opus-5'];if(ml.includes('sonnet'))return PRICING['claude-sonnet-5'];if(ml.includes('haiku'))return PRICING['claude-haiku-4-5'];if(ml.includes('fable'))return PRICING['claude-fable-5'];return null;}
 function rowCost(r){const p=getPricing(r.model);if(!p)return 0;return((r.input_tokens||0)*p.input+(r.output_tokens||0)*p.output+(r.cache_read_tokens||0)*p.cache_read+(r.cache_creation_tokens||0)*p.cache_write+(r.cache_creation_1h_tokens||0)*p.input*2)/1e6;}
 
-let selectedDays='7',meId=null;
+let selectedDays='7',meId=null,sortMetric='cost';
 
 function setDays(d){
   selectedDays=d;
-  document.querySelectorAll('.range-btn').forEach(b=>b.classList.toggle('active',b.dataset.days===d));
+  document.querySelectorAll('.range-group:not(#metric-group) .range-btn').forEach(b=>b.classList.toggle('active',b.dataset.days===d));
   const lbl={7:'last 7 days',30:'last 30 days',all:'all time'};
   document.getElementById('period-label').textContent=lbl[d]||'last '+d+' days';
+  loadBoard();
+}
+
+function setMetric(m){
+  sortMetric=m;
+  document.querySelectorAll('#metric-group .range-btn').forEach(b=>b.classList.toggle('active',b.dataset.metric===m));
   loadBoard();
 }
 
@@ -308,7 +320,9 @@ async function loadBoard(){
       u.cost+=rowCost(row);
     }
 
-    const board=Object.values(byUser).sort((a,b)=>b.cost-a.cost||b.tokens-a.tokens);
+    const board=sortMetric==='tokens'
+      ?Object.values(byUser).sort((a,b)=>b.tokens-a.tokens||b.cost-a.cost)
+      :Object.values(byUser).sort((a,b)=>b.cost-a.cost||b.tokens-a.tokens);
     renderPodium(board.slice(0,3));
     renderStandings(board);
   }catch(e){console.error(e);}
@@ -327,8 +341,8 @@ function renderPodium(top3){
       <div class="podium-avatar" style="box-shadow:0 0 0 3px var(--background),0 0 0 5px ${m.color}">${avatarHTML(u)}</div>
       <div class="podium-name">${esc(u.name||u.email)}${isMe?'<span class="you-tag">you</span>':''}</div>
       <div class="podium-email">${esc(u.email)}</div>
-      <div class="podium-cost">${fmtCost(u.cost)}</div>
-      <div class="podium-meta">${fmt(u.tokens)} tokens · ${fmt(u.calls)} sessions</div>
+      <div class="podium-cost">${sortMetric==='tokens'?fmt(u.tokens):fmtCost(u.cost)}</div>
+      <div class="podium-meta">${sortMetric==='tokens'?fmtCost(u.cost)+' spent':fmt(u.tokens)+' tokens'} · ${fmt(u.calls)} sessions</div>
     </div>`;
   }).join('');
 }
@@ -337,10 +351,11 @@ function renderStandings(board){
   document.getElementById('standings-count').textContent=board.length+' engineer'+(board.length===1?'':'s')+' tracked';
   const el=document.getElementById('standings');
   if(!board.length){el.innerHTML='<div class="empty-note">No data</div>';return;}
-  const maxCost=board[0].cost||1;
+  const maxVal=(sortMetric==='tokens'?board[0].tokens:board[0].cost)||1;
   el.innerHTML=board.map((u,i)=>{
     const isMe=u.user_id===meId;
-    const pct=maxCost>0?(u.cost/maxCost)*100:0;
+    const val=sortMetric==='tokens'?u.tokens:u.cost;
+    const pct=maxVal>0?(val/maxVal)*100:0;
     return`<div class="standing-row${isMe?' me':''}">
       <span class="st-rank">#${i+1}</span>
       <div class="st-user">
