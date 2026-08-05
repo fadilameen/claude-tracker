@@ -466,6 +466,12 @@ function filterUsers(q){
     const st=deviceStatus(u.last_seen);
     const plat=platformLabel(u.platform);
     const sub=[u.hostname||'',plat,u.client_version?('v'+u.client_version):''].filter(Boolean).join(' · ');
+    const upd=u.last_update;
+    const updBadge=upd?({
+      success:`<span title="${esc(upd.message||'')} (${esc(fmtFull(upd.at))})" style="color:var(--success)">update ok</span>`,
+      error:`<span title="${esc(upd.message||'')} (requested ${esc(fmtFull(upd.requested_at))})" style="color:var(--destructive)">update failed</span>`,
+      pending:`<span title="requested ${esc(fmtFull(upd.requested_at))}, no response yet" style="color:var(--warning)">update pending</span>`,
+    })[upd.result]||'':'';
     return`<tr>
       <td style="width:36px"><input type="checkbox" class="user-cb" data-id="${u.id}" ${selectedIds.has(u.id)?'checked':''} onchange="toggleUser(${u.id},this.checked)"></td>
       <td>
@@ -474,7 +480,7 @@ function filterUsers(q){
           <div style="min-width:0">
             <div style="font-weight:500;display:flex;align-items:center;gap:7px">${esc(u.name||u.email)}${u.is_admin?'<span class="badge badge-super">Super</span>':''}</div>
             <div style="font-size:11px;color:var(--muted-foreground)">${esc(u.email)}</div>
-            ${sub?`<div style="font-size:10px;color:var(--muted-foreground);margin-top:1px">${esc(sub)}</div>`:''}
+            ${sub?`<div style="font-size:10px;color:var(--muted-foreground);margin-top:1px">${esc(sub)}${updBadge?' · '+updBadge:''}</div>`:''}
           </div>
         </div>
       </td>

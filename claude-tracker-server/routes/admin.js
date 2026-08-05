@@ -36,7 +36,7 @@ router.get('/users', requireSuperAdmin, (req, res) => {
 
   // Platform / client version from each user's most-recently-seen device
   const devMeta = db.prepare(`
-    SELECT user_id, platform, client_version, hostname, last_seen
+    SELECT id, user_id, platform, client_version, hostname, last_seen
     FROM devices WHERE is_active = 1
   `).all();
   const platByUser = {};
@@ -45,12 +45,31 @@ router.get('/users', requireSuperAdmin, (req, res) => {
     if (!cur || (d.last_seen || '') > (cur.last_seen || '')) platByUser[d.user_id] = d;
   }
 
+  // Outcome of the most recent update_client command per device (last attempt only)
+  const updateRows = db.prepare(`
+    SELECT device_id, result, result_message, result_at, created_at
+    FROM commands
+    WHERE type = 'update_client'
+    ORDER BY created_at DESC
+  `).all();
+  const updateByDevice = {};
+  for (const r of updateRows) {
+    if (!updateByDevice[r.device_id]) updateByDevice[r.device_id] = r;
+  }
+
   for (const u of users) {
     u.teams = teamsByUser[u.id] || [];
     const pm = platByUser[u.id];
     u.platform = pm ? pm.platform : null;
     u.client_version = pm ? pm.client_version : null;
     u.hostname = pm ? pm.hostname : null;
+    const upd = pm ? updateByDevice[pm.id] : null;
+    u.last_update = upd ? {
+      result: upd.result || 'pending', // pending = command delivered but no ack yet (still running, or process died mid-update)
+      message: upd.result_message,
+      at: upd.result_at,
+      requested_at: upd.created_at,
+    } : null;
   }
   res.json(users);
 });

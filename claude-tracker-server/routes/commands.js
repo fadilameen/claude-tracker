@@ -73,7 +73,20 @@ router.get('/', requireDeviceAuth, async (req, res) => {
   }
 
   markDelivered(db, pending);
-  res.json(pending.map(c => ({ type: c.type, payload: c.payload ? JSON.parse(c.payload) : null })));
+  res.json(pending.map(c => ({ id: c.id, type: c.type, payload: c.payload ? JSON.parse(c.payload) : null })));
+});
+
+// POST /api/commands/:id/result — client reports back whether a command actually succeeded
+router.post('/:id/result', requireDeviceAuth, (req, res) => {
+  const db = getDb();
+  const commandId = parseInt(req.params.id, 10);
+  const { result, message } = req.body;
+  if (!['success', 'error'].includes(result)) return res.status(400).json({ error: 'result must be success or error' });
+  const info = db.prepare(
+    'UPDATE commands SET result = ?, result_message = ?, result_at = CURRENT_TIMESTAMP WHERE id = ? AND device_id = ?'
+  ).run(result, (message || '').slice(0, 2000), commandId, req.device.id);
+  if (!info.changes) return res.status(404).json({ error: 'Not found' });
+  res.json({ ok: true });
 });
 
 // POST /api/commands/sync-mine — enqueue rescan for current user's devices + wake long-poll

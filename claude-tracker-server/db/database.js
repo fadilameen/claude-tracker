@@ -41,6 +41,10 @@ const MIGRATIONS = [
   `ALTER TABLE teams ADD COLUMN claude_account_email TEXT`,
   // One team per shared Claude account — guards auto-create against races
   `CREATE UNIQUE INDEX IF NOT EXISTS idx_teams_account_uuid ON teams(claude_account_uuid) WHERE claude_account_uuid IS NOT NULL`,
+  // Client-reported command execution result (e.g. did update_client actually succeed)
+  `ALTER TABLE commands ADD COLUMN result TEXT`,
+  `ALTER TABLE commands ADD COLUMN result_message TEXT`,
+  `ALTER TABLE commands ADD COLUMN result_at DATETIME`,
 ];
 
 function getDb() {
