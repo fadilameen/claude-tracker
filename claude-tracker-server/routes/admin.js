@@ -96,6 +96,73 @@ router.get('/devices', requireSuperAdmin, (req, res) => {
     WHERE d.is_active = 1
     ORDER BY d.last_seen IS NULL, d.last_seen DESC
   `).all();
+
+  let latestClientVersion = null;
+  try { latestClientVersion = require('../../package.json').version; } catch (_) {}
+
+  const updateRows = db.prepare(`
+    SELECT device_id, result, result_message, result_at, created_at
+    FROM commands WHERE type = 'update_client'
+    ORDER BY created_at DESC
+  `).all();
+  const updateByDevice = {};
+  for (const r of updateRows) {
+    if (!updateByDevice[r.device_id]) updateByDevice[r.device_id] = r;
+  }
+  for (const d of rows) {
+    const upd = updateByDevice[d.id];
+    d.last_update = upd ? {
+      result: upd.result || 'pending',
+      message: upd.result_message,
+      at: upd.result_at,
+      requested_at: upd.created_at,
+    } : null;
+  }
+
+  res.json({ devices: rows, latest_client_version: latestClientVersion });
+});
+
+// POST /api/admin/update-clients — queue update_client for every active device not
+// already on the latest published version (super admin only). Body: {} for all
+// outdated devices, or { device_ids: [...] } to target specific ones regardless
+// of their current version (re-push after a failure).
+router.post('/update-clients', requireSuperAdmin, (req, res) => {
+  const db = getDb();
+  let latestClientVersion = null;
+  try { latestClientVersion = require('../../package.json').version; } catch (_) {}
+
+  const { device_ids } = req.body || {};
+  let targets;
+  if (Array.isArray(device_ids) && device_ids.length) {
+    const placeholders = device_ids.map(() => '?').join(',');
+    targets = db.prepare(`SELECT id FROM devices WHERE id IN (${placeholders}) AND is_active = 1`).all(...device_ids);
+  } else {
+    targets = db.prepare(
+      `SELECT id FROM devices WHERE is_active = 1 AND (client_version IS NULL OR client_version != ?)`
+    ).all(latestClientVersion);
+  }
+
+  const insert = db.prepare(`INSERT INTO commands (device_id, type) VALUES (?, 'update_client')`);
+  db.transaction(devs => { for (const d of devs) insert.run(d.id); })(targets);
+  for (const d of targets) notifyDevice(d.id);
+  res.json({ ok: true, queued: targets.length, target_version: latestClientVersion });
+});
+
+// GET /api/admin/update-history — full log of update_client commands with device/user context
+router.get('/update-history', requireSuperAdmin, (req, res) => {
+  const db = getDb();
+  const limit = Math.min(parseInt(req.query.limit, 10) || 200, 1000);
+  const rows = db.prepare(`
+    SELECT c.id, c.device_id, c.result, c.result_message, c.result_at, c.created_at, c.delivered_at,
+      d.hostname, d.platform, d.client_version,
+      u.email, u.name
+    FROM commands c
+    JOIN devices d ON d.id = c.device_id
+    JOIN users u ON u.id = d.user_id
+    WHERE c.type = 'update_client'
+    ORDER BY c.created_at DESC
+    LIMIT ?
+  `).all(limit);
   res.json(rows);
 });
 

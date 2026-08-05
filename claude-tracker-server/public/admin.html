@@ -274,6 +274,53 @@ input[type=checkbox]{accent-color:var(--primary);width:15px;height:15px;cursor:p
       </div>
     </section>
 
+    <!-- Client updates -->
+    <section class="glass-card section-card" style="margin-top:20px">
+      <header>
+        <div>
+          <h3>Client Updates</h3>
+          <p id="update-count-sub">Loading…</p>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <span style="font-size:12px;color:var(--muted-foreground)">Latest: <b id="latest-version-label" style="color:var(--foreground)">—</b></span>
+          <button class="btn btn-primary" id="update-all-btn" onclick="updateAllOutdated()">Update all outdated</button>
+        </div>
+      </header>
+      <div style="overflow-x:auto">
+        <table style="min-width:900px">
+          <thead><tr>
+            <th>Device</th>
+            <th>Version</th>
+            <th class="tr">Last seen</th>
+            <th>Last update attempt</th>
+            <th class="tr"></th>
+          </tr></thead>
+          <tbody id="update-devices-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Update command history -->
+    <section class="glass-card section-card" style="margin-top:20px">
+      <header>
+        <div>
+          <h3>Update Command Log</h3>
+          <p id="update-history-sub">Loading…</p>
+        </div>
+      </header>
+      <div style="overflow-x:auto">
+        <table style="min-width:900px">
+          <thead><tr>
+            <th>Device</th>
+            <th>Requested</th>
+            <th>Result</th>
+            <th>Output / error</th>
+          </tr></thead>
+          <tbody id="update-history-body"></tbody>
+        </table>
+      </div>
+    </section>
+
   </div>
 </main>
 </div>
@@ -495,8 +542,95 @@ function filterUsers(q){
   updateActionBar();
 }
 
-loadUser();loadUsers();
+let latestClientVersion=null;
+
+function resultPill(result){
+  const map={
+    success:{cls:'status-online',label:'ok'},
+    error:{cls:'status-offline',label:'failed'},
+    pending:{cls:'status-idle',label:'pending'},
+  };
+  const m=map[result]||{cls:'status-offline',label:result||'—'};
+  return`<span style="display:inline-flex;align-items:center;gap:5px;font-size:11px"><span class="status-dot ${m.cls}"></span>${esc(m.label)}</span>`;
+}
+
+async function loadUpdates(){
+  try{
+    const r=await fetch('/api/admin/devices');
+    if(r.status===401||r.status===403)return;
+    const data=await r.json();
+    latestClientVersion=data.latest_client_version;
+    document.getElementById('latest-version-label').textContent='v'+(latestClientVersion||'?');
+    const devices=data.devices||[];
+    const outdated=devices.filter(d=>latestClientVersion&&(!d.client_version||d.client_version!==latestClientVersion));
+    document.getElementById('update-count-sub').textContent=
+      devices.length+' active device'+(devices.length===1?'':'s')+' · '+outdated.length+' outdated';
+    document.getElementById('update-all-btn').disabled=!outdated.length;
+    document.getElementById('update-all-btn').textContent=outdated.length?`Update all outdated (${outdated.length})`:'All devices up to date';
+
+    document.getElementById('update-devices-body').innerHTML=devices.map(d=>{
+      const isOutdated=latestClientVersion&&(!d.client_version||d.client_version!==latestClientVersion);
+      const upd=d.last_update;
+      const attemptTxt=upd
+        ?`${resultPill(upd.result)} <span style="color:var(--muted-foreground);font-size:11px">requested ${esc(fmtFull(upd.requested_at))}${upd.at?' · resolved '+esc(fmtFull(upd.at)):''}</span>`
+        :'<span style="color:var(--muted-foreground);font-size:11px">never</span>';
+      return`<tr>
+        <td>
+          <div style="font-weight:500">${esc(d.name||d.email)}</div>
+          <div style="font-size:11px;color:var(--muted-foreground)">${esc(d.hostname||'')}${d.hostname?' · ':''}${esc(platformLabel(d.platform))} · ${esc(d.email)}</div>
+        </td>
+        <td>${d.client_version?'v'+esc(d.client_version):'<span style="color:var(--muted-foreground)">unknown</span>'}${isOutdated?` <span style="font-size:10px;color:var(--warning)">→ v${esc(latestClientVersion)}</span>`:''}</td>
+        <td class="tr" title="${esc(fmtFull(d.last_seen))}" style="font-size:12px">${d.last_seen?fmtAgo(d.last_seen):'—'}</td>
+        <td>${attemptTxt}</td>
+        <td class="tr"><button class="btn btn-ghost" style="font-size:11px;padding:4px 10px" onclick="updateOneDevice(${d.id},this)" ${isOutdated?'':'disabled'}>Update</button></td>
+      </tr>`;
+    }).join('')||'<tr><td colspan="5" style="text-align:center;color:var(--muted-foreground);padding:20px">No active devices.</td></tr>';
+  }catch(e){console.error(e);}
+}
+
+async function loadUpdateHistory(){
+  try{
+    const r=await fetch('/api/admin/update-history?limit=200');
+    if(r.status===401||r.status===403)return;
+    const rows=await r.json();
+    document.getElementById('update-history-sub').textContent=rows.length+' update command'+(rows.length===1?'':'s')+' (most recent 200)';
+    document.getElementById('update-history-body').innerHTML=rows.map(c=>{
+      const out=c.result_message?esc(c.result_message).slice(0,4000):(c.delivered_at?'<span style="color:var(--muted-foreground)">delivered, awaiting result…</span>':'<span style="color:var(--muted-foreground)">not yet delivered</span>');
+      return`<tr>
+        <td>
+          <div style="font-weight:500;font-size:12px">${esc(c.name||c.email)}</div>
+          <div style="font-size:11px;color:var(--muted-foreground)">${esc(c.hostname||'')} · currently v${esc(c.client_version||'?')}</div>
+        </td>
+        <td style="font-size:12px" title="${esc(fmtFull(c.created_at))}">${fmtAgo(c.created_at)}</td>
+        <td>${resultPill(c.result||'pending')}</td>
+        <td style="font-size:11px;font-family:monospace;white-space:pre-wrap;max-width:420px;word-break:break-word">${out}</td>
+      </tr>`;
+    }).join('')||'<tr><td colspan="4" style="text-align:center;color:var(--muted-foreground);padding:20px">No update commands issued yet.</td></tr>';
+  }catch(e){console.error(e);}
+}
+
+async function updateOneDevice(deviceId,btn){
+  if(btn){btn.disabled=true;btn.textContent='Queuing…';}
+  try{
+    await fetch('/api/admin/update-clients',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({device_ids:[deviceId]})});
+  }catch(e){console.error(e);}
+  loadUpdates();loadUpdateHistory();
+}
+
+async function updateAllOutdated(){
+  const btn=document.getElementById('update-all-btn');
+  btn.disabled=true;const prev=btn.textContent;btn.textContent='Queuing…';
+  try{
+    const r=await fetch('/api/admin/update-clients',{method:'POST'});
+    const d=await r.json();
+    btn.textContent=`Queued ${d.queued||0}`;
+  }catch(e){console.error(e);btn.textContent=prev;}
+  setTimeout(()=>{loadUpdates();loadUpdateHistory();},600);
+}
+
+loadUser();loadUsers();loadUpdates();loadUpdateHistory();
 setInterval(loadUsers,60000);
+setInterval(()=>{loadUpdates();loadUpdateHistory();},30000);
 </script>
 </body>
 </html>
