@@ -107,12 +107,14 @@ router.post('/:code', (req, res) => {
     try {
       db.prepare('INSERT INTO devices (user_id, device_name, hostname, machine_id, api_key) VALUES (?,?,?,?,?)').run(user.id, row.device_name, row.hostname || '', row.machine_id || null, apiKey);
     } catch (e) {
-      // Unique index violation — another active device with same hostname was created
-      // in a race. Reuse it instead.
+      // Unique index violation — another active device with the same hostname or
+      // machine_id was created in a race. Reuse it instead. Try both keys: the
+      // conflicting row may not match on machine_id (e.g. a reinstalled CLI can get
+      // a fresh machine_id on the same hostname) even though machine_id was provided.
       if (e.code === 'SQLITE_CONSTRAINT_UNIQUE') {
-        const raced = row.machine_id
-          ? db.prepare('SELECT id, api_key FROM devices WHERE user_id=? AND machine_id=? AND is_active=1 LIMIT 1').get(user.id, row.machine_id)
-          : db.prepare('SELECT id, api_key FROM devices WHERE user_id=? AND hostname=? AND is_active=1 LIMIT 1').get(user.id, row.hostname);
+        const raced =
+          (row.machine_id && db.prepare('SELECT id, api_key FROM devices WHERE user_id=? AND machine_id=? AND is_active=1 LIMIT 1').get(user.id, row.machine_id)) ||
+          (row.hostname && db.prepare('SELECT id, api_key FROM devices WHERE user_id=? AND hostname=? AND is_active=1 LIMIT 1').get(user.id, row.hostname));
         if (!raced) throw e;
         apiKey = raced.api_key;
         db.prepare('UPDATE devices SET device_name=?, last_seen=CURRENT_TIMESTAMP WHERE id=?').run(row.device_name, raced.id);
