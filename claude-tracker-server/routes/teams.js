@@ -293,8 +293,11 @@ router.get('/:id/window', requireTeamMember, (req, res) => {
 
 const MODEL_PRICES = {
   'claude-opus-5':            { inp: 5,  out: 25,  cw: 6.25,  cw1h: 10.00, cr: 0.50 },
-  'claude-sonnet-5':          { inp: 3,  out: 15,  cw: 3.75,  cw1h: 6.00,  cr: 0.30 },
+  'claude-sonnet-5':          { inp: 2,  out: 10,  cw: 2.50,  cw1h: 4.00,  cr: 0.20 },
+  'claude-fable-5-1':         { inp: 10, out: 50,  cw: 12.50, cw1h: 20.00, cr: 0.25 }, // cache read 0.025x on Fable 5.1
+  'claude-mythos-5-1':        { inp: 10, out: 50,  cw: 12.50, cw1h: 20.00, cr: 0.25 },
   'claude-fable-5':           { inp: 10, out: 50,  cw: 12.50, cw1h: 20.00, cr: 1.00 },
+  'claude-mythos-5':          { inp: 10, out: 50,  cw: 12.50, cw1h: 20.00, cr: 1.00 },
   'claude-opus-4-8':          { inp: 5,  out: 25,  cw: 6.25,  cw1h: 10.00, cr: 0.50 },
   'claude-opus-4-7':          { inp: 5,  out: 25,  cw: 6.25,  cw1h: 10.00, cr: 0.50 },
   'claude-opus-4-6':          { inp: 5,  out: 25,  cw: 6.25,  cw1h: 10.00, cr: 0.50 },
@@ -315,7 +318,8 @@ const MODEL_PRICES = {
 };
 // Family-tier fallbacks — covers future model IDs (opus-6, sonnet-5-1, haiku-4-7...); points at latest known gen
 const FAMILY_PRICES = [
-  ['fable',  MODEL_PRICES['claude-fable-5']],
+  ['fable',  MODEL_PRICES['claude-fable-5-1']],
+  ['mythos', MODEL_PRICES['claude-mythos-5-1']],
   ['opus',   MODEL_PRICES['claude-opus-5']],
   ['haiku',  MODEL_PRICES['claude-haiku-4-5']],
   ['sonnet', MODEL_PRICES['claude-sonnet-5']],
