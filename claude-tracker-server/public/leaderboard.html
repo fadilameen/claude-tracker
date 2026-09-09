@@ -225,8 +225,8 @@ h1,h2,h3{font-family:'Space Grotesk',sans-serif;letter-spacing:-0.02em}
       </div>
       <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px">
         <div class="range-group" id="metric-group">
-          <button class="range-btn active" data-metric="cost"   onclick="setMetric('cost')">By Cost</button>
-          <button class="range-btn" data-metric="tokens" onclick="setMetric('tokens')">By Tokens</button>
+          <button class="range-btn" data-metric="cost"   onclick="setMetric('cost')">By Cost</button>
+          <button class="range-btn active" data-metric="tokens" onclick="setMetric('tokens')">By Tokens</button>
         </div>
         <div class="range-group">
           <button class="range-btn active" data-days="7"   onclick="setDays('7')">This Week</button>
@@ -287,7 +287,7 @@ const _PK=Object.keys(PRICING).sort((a,b)=>b.length-a.length);
 function getPricing(m){if(!m)return null;if(PRICING[m])return PRICING[m];for(const k of _PK){if(m.startsWith(k))return PRICING[k];}const ml=m.toLowerCase();if(ml.includes('opus'))return PRICING['claude-opus-5'];if(ml.includes('sonnet'))return PRICING['claude-sonnet-5'];if(ml.includes('haiku'))return PRICING['claude-haiku-4-5'];if(ml.includes('fable'))return PRICING['claude-fable-5-1'];if(ml.includes('mythos'))return PRICING['claude-mythos-5-1'];return null;}
 function rowCost(r){const p=getPricing(r.model);if(!p)return 0;return((r.input_tokens||0)*p.input+(r.output_tokens||0)*p.output+(r.cache_read_tokens||0)*p.cache_read+(r.cache_creation_tokens||0)*p.cache_write+(r.cache_creation_1h_tokens||0)*p.input*2)/1e6;}
 
-let selectedDays='7',meId=null,sortMetric='cost';
+let selectedDays='7',meId=null,sortMetric='tokens';
 
 function setDays(d){
   selectedDays=d;
@@ -380,9 +380,11 @@ function renderStandings(board){
           <div class="st-email">${esc(u.email)}</div>
         </div>
       </div>
-      <div class="st-bars">
-        <div class="st-bar-row"><span class="st-bar-label">$</span><div class="st-bar-track"><div class="st-bar-fill cost" style="width:${costPct}%"></div></div></div>
+      <div class="st-bars">${sortMetric==='tokens'?`
         <div class="st-bar-row"><span class="st-bar-label">tok</span><div class="st-bar-track"><div class="st-bar-fill tokens" style="width:${tokPct}%"></div></div></div>
+        <div class="st-bar-row"><span class="st-bar-label">$</span><div class="st-bar-track"><div class="st-bar-fill cost" style="width:${costPct}%"></div></div></div>`:`
+        <div class="st-bar-row"><span class="st-bar-label">$</span><div class="st-bar-track"><div class="st-bar-fill cost" style="width:${costPct}%"></div></div></div>
+        <div class="st-bar-row"><span class="st-bar-label">tok</span><div class="st-bar-track"><div class="st-bar-fill tokens" style="width:${tokPct}%"></div></div></div>`}
       </div>
       <span class="st-tokens">${fmt(u.tokens)}</span>
       <span class="st-cost">${fmtCost(u.cost)}</span>
