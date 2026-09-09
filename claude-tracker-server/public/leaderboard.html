@@ -21,6 +21,8 @@
   --warning:oklch(0.82 0.16 80);
   --destructive:oklch(0.68 0.22 25);
   --border:oklch(0.30 0.03 270);
+  --money:oklch(0.78 0.13 75);
+  --data:oklch(0.62 0.05 240);
   --gradient-primary:linear-gradient(135deg,oklch(0.72 0.22 295),oklch(0.78 0.16 200));
   --gradient-surface:linear-gradient(180deg,oklch(0.22 0.03 270),oklch(0.18 0.025 270));
   --shadow-card:0 1px 0 0 oklch(1 0 0/0.05) inset,0 8px 24px -12px oklch(0 0 0/0.6);
@@ -104,32 +106,38 @@ h1,h2,h3{font-family:'Space Grotesk',sans-serif;letter-spacing:-0.02em}
 
 /* Standings list */
 .standing-row{
-  display:grid;grid-template-columns:36px 1fr auto;gap:12px;align-items:center;
-  padding:10px 12px;border-radius:10px;transition:background .15s;
+  position:relative;
+  display:grid;grid-template-columns:32px 1fr auto;gap:12px 14px;align-items:center;
+  grid-template-areas:"rank user cost" "bars bars bars";
+  padding:16px;border-radius:12px;transition:background .15s;
 }
-@media(min-width:640px){.standing-row{grid-template-columns:36px minmax(180px,1.2fr) 2fr auto auto}}
+@media(min-width:640px){
+  .standing-row{
+    grid-template-columns:40px minmax(190px,1.3fr) 2fr auto auto;
+    grid-template-areas:"rank user bars tokens cost";
+    padding:18px 16px;
+  }
+}
 .standing-row:hover{background:oklch(0.235 0.03 270/0.5)}
-.standing-row.me{background:oklch(0.72 0.22 295/0.10);box-shadow:inset 0 0 0 1px oklch(0.72 0.22 295/0.3)}
-.standing-row+.standing-row{margin-top:2px}
-.st-rank{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--muted-foreground);text-align:center}
-.st-user{display:flex;align-items:center;gap:10px;min-width:0}
-.st-avatar{width:32px;height:32px;border-radius:50%;flex-shrink:0;background:var(--surface-2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;overflow:hidden}
-.st-name{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.st-email{font-size:11px;color:var(--muted-foreground);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.st-bar{display:none}
-@media(min-width:640px){.st-bar{display:block;height:6px;border-radius:3px;background:var(--surface-2);overflow:hidden}}
-.st-bar-fill{height:100%;border-radius:3px;background:var(--gradient-primary)}
-.st-bars{display:none}
-@media(min-width:640px){.st-bars{display:flex;flex-direction:column;gap:4px;justify-content:center}}
-.st-bars .st-bar-row{display:flex;align-items:center;gap:6px}
+.standing-row.me{background:oklch(0.72 0.22 295/0.10)}
+.standing-row+.standing-row{margin-top:4px}
+.st-rank{grid-area:rank;font-family:'JetBrains Mono',monospace;font-size:14px;color:var(--muted-foreground);text-align:center}
+.st-user{grid-area:user;display:flex;align-items:center;gap:12px;min-width:0}
+.st-avatar{width:40px;height:40px;border-radius:50%;flex-shrink:0;background:var(--surface-2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;overflow:hidden}
+.st-name{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st-email{font-size:11px;color:var(--muted-foreground);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.st-bar{grid-area:bars;height:6px;border-radius:3px;background:var(--surface-2);overflow:hidden}
+.st-bar-fill{height:100%;border-radius:3px;background:var(--data)}
+.st-bars{grid-area:bars;display:flex;flex-direction:column;gap:6px;justify-content:center}
+.st-bars .st-bar-row{display:flex;align-items:center;gap:8px}
 .st-bars .st-bar-label{font-size:9px;font-weight:700;letter-spacing:.04em;color:var(--muted-foreground);width:24px;flex-shrink:0;text-transform:uppercase}
-.st-bars .st-bar-track{flex:1;height:5px;border-radius:3px;background:var(--surface-2);overflow:hidden}
+.st-bars .st-bar-track{flex:1;height:6px;border-radius:3px;background:var(--surface-2);overflow:hidden}
 .st-bars .st-bar-fill{height:100%;border-radius:3px}
-.st-bars .st-bar-fill.cost{background:var(--gradient-primary)}
-.st-bars .st-bar-fill.tokens{background:oklch(0.72 0.17 195)}
-.st-tokens{display:none}
+.st-bars .st-bar-fill.cost{background:var(--money)}
+.st-bars .st-bar-fill.tokens{background:var(--data)}
+.st-tokens{grid-area:tokens;display:none}
 @media(min-width:640px){.st-tokens{display:block;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--muted-foreground);text-align:right;min-width:70px}}
-.st-cost{font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:600;text-align:right;min-width:80px}
+.st-cost{grid-area:cost;font-family:'JetBrains Mono',monospace;font-size:14px;font-weight:600;text-align:right;min-width:80px}
 
 .empty-note{color:var(--muted-foreground);font-size:13px;text-align:center;padding:32px 0}
 .space-y-6>*+*{margin-top:24px}
@@ -365,8 +373,14 @@ function renderStandings(board){
     const isMe=u.user_id===meId;
     const costPct=maxCost>0?(u.cost/maxCost)*100:0;
     const tokPct=maxTokens>0?(u.tokens/maxTokens)*100:0;
-    return`<div class="standing-row${isMe?' me':''}">
-      <span class="st-rank">#${i+1}</span>
+    const medal=MEDAL[i];
+    const shadows=[];
+    if(medal)shadows.push('inset 3px 0 0 0 '+medal.color);
+    if(isMe)shadows.push('inset 0 0 0 1px oklch(0.72 0.22 295/0.3)');
+    const rowStyle=shadows.length?` style="box-shadow:${shadows.join(',')}"`:'';
+    const rankStyle=medal?` style="color:${medal.color};font-weight:700"`:'';
+    return`<div class="standing-row${isMe?' me':''}"${rowStyle}>
+      <span class="st-rank"${rankStyle}>#${i+1}</span>
       <div class="st-user">
         <div class="st-avatar">${avatarHTML(u)}</div>
         <div style="min-width:0">
