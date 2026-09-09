@@ -294,6 +294,7 @@ function setMetric(m){
   sortMetric=m;
   document.querySelectorAll('#metric-group .range-btn').forEach(b=>b.classList.toggle('active',b.dataset.metric===m));
   loadBoard();
+  if(lastWindowData)renderWindowBoards(lastWindowData);
 }
 
 function avatarHTML(u,size,fontSize){
@@ -427,10 +428,12 @@ function timeUntil(iso){
 function renderWindowStandings(users, meId, elId){
   const el=document.getElementById(elId);
   if(!users||!users.length){el.innerHTML='<div class="empty-note">No data for this window</div>';return;}
-  const maxT=users[0].total_tokens||1;
-  el.innerHTML=users.map((u,i)=>{
+  const key=sortMetric==='tokens'?'total_tokens':'total_cost';
+  const sorted=[...users].sort((a,b)=>(b[key]||0)-(a[key]||0));
+  const maxV=sorted[0][key]||1;
+  el.innerHTML=sorted.map((u,i)=>{
     const isMe=u.user_id===meId;
-    const pct=maxT>0?(u.total_tokens/maxT)*100:0;
+    const pct=maxV>0?((u[key]||0)/maxV)*100:0;
     return`<div class="standing-row${isMe?' me':''}">
       <span class="st-rank">#${i+1}</span>
       <div class="st-user">
@@ -447,21 +450,28 @@ function renderWindowStandings(users, meId, elId){
   }).join('');
 }
 
+let lastWindowData=null;
+
+function renderWindowBoards(d){
+  const me=d.me;
+  // Rolling 5h window — no reset event, so show the moving start time instead of a countdown
+  document.getElementById('session-board-sub').textContent='Since '+fmtTime(d.period.start)+' · rolling';
+  document.getElementById('session-resets-in').textContent='● live';
+  renderWindowStandings(d.period.users, me, 'session-standings');
+  // Weekly
+  document.getElementById('weekly-board-sub').textContent=
+    d.weekly.start ? 'Since '+fmtTime(d.weekly.start) : 'No rate limit data yet';
+  document.getElementById('weekly-resets-in').textContent=timeUntil(d.weekly.resets_at);
+  renderWindowStandings(d.weekly.users, me, 'weekly-standings');
+}
+
 async function loadWindowBoards(){
   try{
     const r=await fetch('/api/stats/leaderboard-windows');
     if(r.status===401)return;
     const d=await r.json();
-    const me=d.me;
-    // Rolling 5h window — no reset event, so show the moving start time instead of a countdown
-    document.getElementById('session-board-sub').textContent='Since '+fmtTime(d.period.start)+' · rolling';
-    document.getElementById('session-resets-in').textContent='● live';
-    renderWindowStandings(d.period.users, me, 'session-standings');
-    // Weekly
-    document.getElementById('weekly-board-sub').textContent=
-      d.weekly.start ? 'Since '+fmtTime(d.weekly.start) : 'No rate limit data yet';
-    document.getElementById('weekly-resets-in').textContent=timeUntil(d.weekly.resets_at);
-    renderWindowStandings(d.weekly.users, me, 'weekly-standings');
+    lastWindowData=d;
+    renderWindowBoards(d);
   }catch(e){console.error(e);}
 }
 
