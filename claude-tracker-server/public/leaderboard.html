@@ -21,8 +21,6 @@
   --warning:oklch(0.82 0.16 80);
   --destructive:oklch(0.68 0.22 25);
   --border:oklch(0.30 0.03 270);
-  --money:oklch(0.78 0.13 75);
-  --data:oklch(0.62 0.07 340);
   --gradient-primary:linear-gradient(135deg,oklch(0.72 0.22 295),oklch(0.78 0.16 200));
   --gradient-surface:linear-gradient(180deg,oklch(0.22 0.03 270),oklch(0.18 0.025 270));
   --shadow-card:0 1px 0 0 oklch(1 0 0/0.05) inset,0 8px 24px -12px oklch(0 0 0/0.6);
@@ -127,14 +125,14 @@ h1,h2,h3{font-family:'Space Grotesk',sans-serif;letter-spacing:-0.02em}
 .st-name{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .st-email{font-size:11px;color:var(--muted-foreground);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
 .st-bar{grid-area:bars;height:6px;border-radius:3px;background:var(--surface-2);overflow:hidden}
-.st-bar-fill{height:100%;border-radius:3px;background:var(--data)}
+.st-bar-fill{height:100%;border-radius:3px;background:var(--gradient-primary)}
 .st-bars{grid-area:bars;display:flex;flex-direction:column;gap:6px;justify-content:center}
 .st-bars .st-bar-row{display:flex;align-items:center;gap:8px}
 .st-bars .st-bar-label{font-size:9px;font-weight:700;letter-spacing:.04em;color:var(--muted-foreground);width:24px;flex-shrink:0;text-transform:uppercase}
 .st-bars .st-bar-track{flex:1;height:6px;border-radius:3px;background:var(--surface-2);overflow:hidden}
 .st-bars .st-bar-fill{height:100%;border-radius:3px}
-.st-bars .st-bar-fill.cost{background:var(--money)}
-.st-bars .st-bar-fill.tokens{background:var(--data)}
+.st-bars .st-bar-fill.cost{background:var(--gradient-primary)}
+.st-bars .st-bar-fill.tokens{background:oklch(0.72 0.17 195)}
 .st-tokens{grid-area:tokens;display:none}
 @media(min-width:640px){.st-tokens{display:block;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--muted-foreground);text-align:right;min-width:70px}}
 .st-cost{grid-area:cost;font-family:'JetBrains Mono',monospace;font-size:14px;font-weight:600;text-align:right;min-width:80px}
@@ -271,7 +269,7 @@ h1,h2,h3{font-family:'Space Grotesk',sans-serif;letter-spacing:-0.02em}
     </div>
 
     <div class="glass-card" style="display:flex;align-items:center;gap:12px;padding:16px 20px">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--money)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
       <p style="font-size:13px;color:var(--muted-foreground)"><span style="color:var(--foreground);font-weight:500">Tip:</span> The leaderboard celebrates usage, not waste. Pair it with the cost view in Admin to spot truly high-leverage developers.</p>
     </div>
 
