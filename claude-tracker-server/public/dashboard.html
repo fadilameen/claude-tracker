@@ -1082,11 +1082,11 @@ function applyFilter(){
 // ── Stat cards ──
 function renderStatCards(t,trend){
   const rl=RLABELS[selectedRange]||selectedRange;
-  const totalIO=t.input+t.output;
+  const totalAll=t.input+t.output+t.cache_read+t.cache_creation;
   const trendHtml=trend!==0?`<div class="stat-trend ${trend>0?'up':'down'}"><span>${trend>0?'▲':'▼'}</span><span style="font-weight:600">${Math.abs(trend).toFixed(1)}%</span><span class="trend-vs">vs prev 7d</span></div>`:'';
   const cards=[
     {label:'Estimated Cost',value:fmtCostBig(t.cost),sub:'API pricing',icon:IC.cost,accent:'primary',extra:trendHtml},
-    {label:'Total Tokens',value:fmt(totalIO),sub:`${fmt(t.input)} in · ${fmt(t.output)} out`,icon:IC.tokens,accent:'accent'},
+    {label:'Total Tokens',value:fmt(totalAll),sub:`${fmt(t.input+t.output)} io · ${fmt(t.cache_read+t.cache_creation)} cache`,icon:IC.tokens,accent:'accent'},
     {label:'Sessions',value:t.sessions.toLocaleString(),sub:`${fmt(t.turns)} turns`,icon:IC.sessions,accent:'success'},
     {label:'Team Rank',value:_myRank?`#${_myRank}`:'—',sub:_totalEngineers?`of ${_totalEngineers} engineers`:'sync to see rank',icon:IC.turns,accent:'warning'},
   ];
