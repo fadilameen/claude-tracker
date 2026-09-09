@@ -400,9 +400,11 @@ function renderStandings(board){
           <div class="st-email">${esc(u.email)}</div>
         </div>
       </div>
-      <div class="st-metrics">
+      <div class="st-metrics">${sortMetric==='tokens'?`
         <div class="st-metric-row"><span class="st-metric-label">Tokens</span><div class="st-metric-track"><div class="st-metric-fill tokens" style="width:${tokPct}%"></div></div><span class="st-metric-value">${fmt(u.tokens)}</span></div>
+        <div class="st-metric-row"><span class="st-metric-label">Cost</span><div class="st-metric-track"><div class="st-metric-fill cost" style="width:${costPct}%"></div></div><span class="st-metric-value">${fmtCost(u.cost)}</span></div>`:`
         <div class="st-metric-row"><span class="st-metric-label">Cost</span><div class="st-metric-track"><div class="st-metric-fill cost" style="width:${costPct}%"></div></div><span class="st-metric-value">${fmtCost(u.cost)}</span></div>
+        <div class="st-metric-row"><span class="st-metric-label">Tokens</span><div class="st-metric-track"><div class="st-metric-fill tokens" style="width:${tokPct}%"></div></div><span class="st-metric-value">${fmt(u.tokens)}</span></div>`}
       </div>
     </div>`;
   }).join('');
