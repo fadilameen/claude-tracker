@@ -119,6 +119,14 @@ h1,h2,h3{font-family:'Space Grotesk',sans-serif;letter-spacing:-0.02em}
 .st-bar{display:none}
 @media(min-width:640px){.st-bar{display:block;height:6px;border-radius:3px;background:var(--surface-2);overflow:hidden}}
 .st-bar-fill{height:100%;border-radius:3px;background:var(--gradient-primary)}
+.st-bars{display:none}
+@media(min-width:640px){.st-bars{display:flex;flex-direction:column;gap:4px;justify-content:center}}
+.st-bars .st-bar-row{display:flex;align-items:center;gap:6px}
+.st-bars .st-bar-label{font-size:9px;font-weight:700;letter-spacing:.04em;color:var(--muted-foreground);width:24px;flex-shrink:0;text-transform:uppercase}
+.st-bars .st-bar-track{flex:1;height:5px;border-radius:3px;background:var(--surface-2);overflow:hidden}
+.st-bars .st-bar-fill{height:100%;border-radius:3px}
+.st-bars .st-bar-fill.cost{background:var(--gradient-primary)}
+.st-bars .st-bar-fill.tokens{background:oklch(0.72 0.17 195)}
 .st-tokens{display:none}
 @media(min-width:640px){.st-tokens{display:block;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--muted-foreground);text-align:right;min-width:70px}}
 .st-cost{font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:600;text-align:right;min-width:80px}
@@ -351,11 +359,12 @@ function renderStandings(board){
   document.getElementById('standings-count').textContent=board.length+' engineer'+(board.length===1?'':'s')+' tracked';
   const el=document.getElementById('standings');
   if(!board.length){el.innerHTML='<div class="empty-note">No data</div>';return;}
-  const maxVal=(sortMetric==='tokens'?board[0].tokens:board[0].cost)||1;
+  const maxCost=Math.max(...board.map(u=>u.cost))||1;
+  const maxTokens=Math.max(...board.map(u=>u.tokens))||1;
   el.innerHTML=board.map((u,i)=>{
     const isMe=u.user_id===meId;
-    const val=sortMetric==='tokens'?u.tokens:u.cost;
-    const pct=maxVal>0?(val/maxVal)*100:0;
+    const costPct=maxCost>0?(u.cost/maxCost)*100:0;
+    const tokPct=maxTokens>0?(u.tokens/maxTokens)*100:0;
     return`<div class="standing-row${isMe?' me':''}">
       <span class="st-rank">#${i+1}</span>
       <div class="st-user">
@@ -365,7 +374,10 @@ function renderStandings(board){
           <div class="st-email">${esc(u.email)}</div>
         </div>
       </div>
-      <div class="st-bar"><div class="st-bar-fill" style="width:${pct}%"></div></div>
+      <div class="st-bars">
+        <div class="st-bar-row"><span class="st-bar-label">$</span><div class="st-bar-track"><div class="st-bar-fill cost" style="width:${costPct}%"></div></div></div>
+        <div class="st-bar-row"><span class="st-bar-label">tok</span><div class="st-bar-track"><div class="st-bar-fill tokens" style="width:${tokPct}%"></div></div></div>
+      </div>
       <span class="st-tokens">${fmt(u.tokens)}</span>
       <span class="st-cost">${fmtCost(u.cost)}</span>
     </div>`;
