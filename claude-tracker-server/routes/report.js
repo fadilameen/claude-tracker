@@ -11,45 +11,82 @@ let stmts = null;
 function getStmts(db) {
   if (stmts) return stmts;
   stmts = {
-    deleteDaily:    db.prepare('DELETE FROM usage_reports WHERE device_id = ?'),
-    deleteHourly:   db.prepare('DELETE FROM hourly_reports WHERE device_id = ?'),
-    deleteWindows:  db.prepare('DELETE FROM usage_periods WHERE device_id = ?'),
-    deleteSessions: db.prepare('DELETE FROM sessions WHERE device_id = ?'),
     upsertRateLimits: db.prepare(`
       INSERT OR REPLACE INTO rate_limit_snapshots
         (device_id, session_resets_at, session_utilization, weekly_resets_at, weekly_utilization, fetched_at)
       VALUES (?, ?, ?, ?, ?, ?)
     `),
+    // Upserts below MERGE with whatever's already stored instead of replacing it, because a
+    // sync's payload only reflects the JSONL files still on disk (Claude Code prunes old
+    // session files after cleanupPeriodDays). A prior sync may have captured a fuller day
+    // before pruning cut it down — MAX() keeps that history instead of regressing to the
+    // now-smaller rescan. See CLAUDE.md / conversation history for the FIFO-erasure bug this fixes.
     insertDaily: db.prepare(`
       INSERT INTO usage_reports
         (device_id, date, model, input_tokens, output_tokens, cache_creation_tokens, cache_creation_1h_tokens, cache_read_tokens, total_tokens, api_calls)
       VALUES
         (@device_id, @date, @model, @input_tokens, @output_tokens, @cache_creation_tokens, @cache_creation_1h_tokens, @cache_read_tokens, @total_tokens, @api_calls)
+      ON CONFLICT(device_id, date, model) DO UPDATE SET
+        input_tokens = MAX(input_tokens, excluded.input_tokens),
+        output_tokens = MAX(output_tokens, excluded.output_tokens),
+        cache_creation_tokens = MAX(cache_creation_tokens, excluded.cache_creation_tokens),
+        cache_creation_1h_tokens = MAX(cache_creation_1h_tokens, excluded.cache_creation_1h_tokens),
+        cache_read_tokens = MAX(cache_read_tokens, excluded.cache_read_tokens),
+        total_tokens = MAX(total_tokens, excluded.total_tokens),
+        api_calls = MAX(api_calls, excluded.api_calls),
+        reported_at = CURRENT_TIMESTAMP
     `),
     insertHourly: db.prepare(`
-      INSERT OR REPLACE INTO hourly_reports
+      INSERT INTO hourly_reports
         (device_id, hour_slot, model, input_tokens, output_tokens, cache_creation_tokens, cache_creation_1h_tokens, cache_read_tokens, total_tokens, api_calls)
       VALUES
         (@device_id, @hour_slot, @model, @input_tokens, @output_tokens, @cache_creation_tokens, @cache_creation_1h_tokens, @cache_read_tokens, @total_tokens, @api_calls)
+      ON CONFLICT(device_id, hour_slot, model) DO UPDATE SET
+        input_tokens = MAX(input_tokens, excluded.input_tokens),
+        output_tokens = MAX(output_tokens, excluded.output_tokens),
+        cache_creation_tokens = MAX(cache_creation_tokens, excluded.cache_creation_tokens),
+        cache_creation_1h_tokens = MAX(cache_creation_1h_tokens, excluded.cache_creation_1h_tokens),
+        cache_read_tokens = MAX(cache_read_tokens, excluded.cache_read_tokens),
+        total_tokens = MAX(total_tokens, excluded.total_tokens),
+        api_calls = MAX(api_calls, excluded.api_calls)
     `),
     insertWindow: db.prepare(`
-      INSERT OR REPLACE INTO usage_periods
+      INSERT INTO usage_periods
         (device_id, window_start, window_end, model, project, input_tokens, output_tokens, cache_creation_tokens, cache_creation_1h_tokens, cache_read_tokens, total_tokens, api_calls)
       VALUES
         (@device_id, @window_start, @window_end, @model, @project, @input_tokens, @output_tokens, @cache_creation_tokens, @cache_creation_1h_tokens, @cache_read_tokens, @total_tokens, @api_calls)
+      ON CONFLICT(device_id, window_start, model) DO UPDATE SET
+        window_end = excluded.window_end,
+        project = excluded.project,
+        input_tokens = MAX(input_tokens, excluded.input_tokens),
+        output_tokens = MAX(output_tokens, excluded.output_tokens),
+        cache_creation_tokens = MAX(cache_creation_tokens, excluded.cache_creation_tokens),
+        cache_creation_1h_tokens = MAX(cache_creation_1h_tokens, excluded.cache_creation_1h_tokens),
+        cache_read_tokens = MAX(cache_read_tokens, excluded.cache_read_tokens),
+        total_tokens = MAX(total_tokens, excluded.total_tokens),
+        api_calls = MAX(api_calls, excluded.api_calls)
     `),
+    // Sessions are keyed whole (device_id, session_id): a pruned session vanishes from the
+    // payload entirely rather than shrinking, so plain REPLACE is safe here (no MAX needed).
     insertSession: db.prepare(`
       INSERT OR REPLACE INTO sessions
         (device_id, session_id, project, branch, model, first, last, duration_min, turns, input_tokens, output_tokens, cache_creation_tokens, cache_creation_1h_tokens, cache_read_tokens)
       VALUES
         (@device_id, @session_id, @project, @branch, @model, @first, @last, @duration_min, @turns, @input_tokens, @output_tokens, @cache_creation_tokens, @cache_creation_1h_tokens, @cache_read_tokens)
     `),
-    deleteMinutes: db.prepare('DELETE FROM minute_reports WHERE device_id = ?'),
     insertMinute: db.prepare(`
-      INSERT OR REPLACE INTO minute_reports
+      INSERT INTO minute_reports
         (device_id, minute_slot, model, input_tokens, output_tokens, cache_creation_tokens, cache_creation_1h_tokens, cache_read_tokens, total_tokens, api_calls)
       VALUES
         (@device_id, @minute_slot, @model, @input_tokens, @output_tokens, @cache_creation_tokens, @cache_creation_1h_tokens, @cache_read_tokens, @total_tokens, @api_calls)
+      ON CONFLICT(device_id, minute_slot, model) DO UPDATE SET
+        input_tokens = MAX(input_tokens, excluded.input_tokens),
+        output_tokens = MAX(output_tokens, excluded.output_tokens),
+        cache_creation_tokens = MAX(cache_creation_tokens, excluded.cache_creation_tokens),
+        cache_creation_1h_tokens = MAX(cache_creation_1h_tokens, excluded.cache_creation_1h_tokens),
+        cache_read_tokens = MAX(cache_read_tokens, excluded.cache_read_tokens),
+        total_tokens = MAX(total_tokens, excluded.total_tokens),
+        api_calls = MAX(api_calls, excluded.api_calls)
     `),
     updateDevice: db.prepare(
       'UPDATE devices SET last_seen=CURRENT_TIMESTAMP, hostname=?, platform=?, client_version=?, machine_id=IFNULL(?,machine_id) WHERE id=?'
@@ -68,13 +105,12 @@ router.post('/', requireDeviceAuth, (req, res) => {
     return res.status(400).json({ error: 'daily_usage must be an array' });
   }
 
-  const { deleteDaily, deleteHourly, deleteWindows, deleteSessions, deleteMinutes, upsertRateLimits, insertDaily, insertHourly, insertWindow, insertMinute, insertSession, updateDevice } = getStmts(db);
+  const { upsertRateLimits, insertDaily, insertHourly, insertWindow, insertMinute, insertSession, updateDevice } = getStmts(db);
 
   const runAll = db.transaction((daily, hourly, windows, sess, rl, minutes) => {
     const { machine_id } = req.body;
     updateDevice.run(hostname || device.hostname, platform || device.platform, client_version || null, machine_id || null, device.id);
     if (Array.isArray(daily) && daily.length) {
-      deleteDaily.run(device.id);
       for (const row of daily) {
         insertDaily.run({
           device_id: device.id,
@@ -91,7 +127,6 @@ router.post('/', requireDeviceAuth, (req, res) => {
       }
     }
     if (Array.isArray(hourly) && hourly.length) {
-      deleteHourly.run(device.id);
       for (const row of hourly) {
         insertHourly.run({
           device_id: device.id,
@@ -108,7 +143,6 @@ router.post('/', requireDeviceAuth, (req, res) => {
       }
     }
     if (Array.isArray(windows) && windows.length) {
-      deleteWindows.run(device.id);
       for (const row of windows) {
         insertWindow.run({
           device_id: device.id,
@@ -127,7 +161,6 @@ router.post('/', requireDeviceAuth, (req, res) => {
       }
     }
     if (Array.isArray(sess) && sess.length) {
-      deleteSessions.run(device.id);
       for (const row of sess) {
         insertSession.run({
           device_id: device.id,
@@ -148,7 +181,6 @@ router.post('/', requireDeviceAuth, (req, res) => {
       }
     }
     if (Array.isArray(minutes) && minutes.length) {
-      deleteMinutes.run(device.id);
       for (const row of minutes) {
         insertMinute.run({
           device_id: device.id,
