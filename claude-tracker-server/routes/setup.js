@@ -26,11 +26,6 @@ function getUserTeams(userId) {
   ).all(userId);
 }
 
-function getProfileOrgName(userId) {
-  const row = getDb().prepare('SELECT claude_org_name FROM users WHERE id=?').get(userId);
-  return (row && row.claude_org_name) || '';
-}
-
 const STYLE = `
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#0f0f13;color:#e8e8f0;display:flex;align-items:center;justify-content:center;min-height:100vh;padding:16px}
@@ -57,8 +52,6 @@ input[type=text]:focus{border-color:oklch(0.72 0.22 295/0.5)}
 input[type=text]::placeholder{color:#444}
 .btn{background:oklch(0.72 0.22 295/0.15);border:1px solid oklch(0.72 0.22 295/0.4);color:oklch(0.88 0.12 295);border-radius:10px;padding:13px;font-size:15px;font-weight:600;cursor:pointer;width:100%;font-family:inherit;transition:background .15s;margin-bottom:0}
 .btn:hover{background:oklch(0.72 0.22 295/0.28)}
-.skip{display:block;margin-top:10px;font-size:12px;color:#555;cursor:pointer;background:none;border:none;width:100%;font-family:inherit;padding:6px}
-.skip:hover{color:#aaa}
 .hint{font-size:12px;color:#444;text-align:left;line-height:1.5;margin-bottom:20px}
 .ok{color:oklch(0.78 0.17 155)}
 .msg{color:#666;font-size:14px}
@@ -76,8 +69,7 @@ router.get('/:code', (req, res) => {
   if (!user) return res.redirect(`/auth/google?returnTo=/setup/${req.params.code}`);
 
   const teams = getUserTeams(user.id);
-  const orgName = teams.length ? '' : getProfileOrgName(user.id);
-  res.send(approvalPage(row, user, teams, orgName));
+  res.send(approvalPage(row, user, teams));
 });
 
 // POST /setup/:code
@@ -125,17 +117,10 @@ router.post('/:code', (req, res) => {
   }
   db.prepare('UPDATE setup_requests SET approved_at=CURRENT_TIMESTAMP, api_key=?, user_id=? WHERE code=?').run(apiKey, user.id, req.params.code);
 
-  // Create team if user has none and provided a name
-  const teamName = (req.body.team_name || '').trim();
-  if (teamName && !getUserTeams(user.id).length) {
-    const t = db.prepare('INSERT INTO teams (name, created_by) VALUES (?,?)').run(teamName, user.id);
-    db.prepare('INSERT OR IGNORE INTO team_members (team_id, user_id, role) VALUES (?,?,?)').run(t.lastInsertRowid, user.id, 'admin');
-  }
-
   res.send(donePage(row.device_name, getUserTeams(user.id)));
 });
 
-function approvalPage(row, user, teams, orgName) {
+function approvalPage(row, user, teams) {
   const avatar = user.avatar
     ? `<img class="user-avatar" src="${esc(user.avatar)}" alt="">`
     : `<div class="user-avatar-init">${esc((user.name||user.email||'?')[0].toUpperCase())}</div>`;
@@ -143,13 +128,9 @@ function approvalPage(row, user, teams, orgName) {
   const teamSection = teams.length
     ? teams.map(t => `<div class="team-row"><div class="team-dot"></div><div><div class="team-name">${esc(t.name)}</div><div class="team-role">${esc(t.role)}</div></div></div>`).join('')
     + `<p class="hint">Usage will sync to ${teams.length===1?'this team':'these teams'} automatically.</p>`
-    : `<div style="text-align:left;margin-bottom:20px">
-        <label for="tname">Team name</label>
-        <input type="text" id="tname" name="team_name" placeholder="e.g. Engineering, Assista…" maxlength="64" value="${esc(orgName)}" autocomplete="off">
-        <p class="hint">Creates a team for your organisation. Leave blank to connect without a team.</p>
-       </div>`;
+    : `<p class="hint">You're not on a team yet — an admin will add you once your device is connected.</p>`;
 
-  const btnLabel = teams.length ? 'Connect Device' : 'Connect &amp; Create Team';
+  const btnLabel = 'Connect Device';
 
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Connect Device — Claude Tracker</title><style>${STYLE}</style></head><body>
 <div class="card">
@@ -164,7 +145,6 @@ function approvalPage(row, user, teams, orgName) {
   <form method="POST">
     ${teamSection}
     <button class="btn" type="submit">${btnLabel}</button>
-    ${!teams.length?`<button class="skip" type="submit" name="team_name" value="">Connect without a team</button>`:''}
   </form>
 </div></body></html>`;
 }
