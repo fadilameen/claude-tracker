@@ -78,6 +78,9 @@ h1,h2,h3{font-family:'Space Grotesk',sans-serif;letter-spacing:-0.02em}
 .range-btn{padding:5px 12px;border-radius:8px;font-size:12px;font-weight:500;border:1px solid var(--border);background:var(--surface);color:var(--muted-foreground);cursor:pointer;font-family:inherit;transition:all .15s}
 .range-btn:hover{color:var(--foreground);border-color:oklch(0.72 0.22 295/0.4)}
 .range-btn.active{background:oklch(0.72 0.22 295/0.15);border-color:oklch(0.72 0.22 295/0.4);color:var(--foreground)}
+#metric-group{background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:4px;gap:2px}
+#metric-group .range-btn{border:none;border-radius:999px;padding:6px 16px}
+#metric-group .range-btn.active{background:oklch(0.72 0.22 295/0.20);color:var(--primary);font-weight:600}
 
 /* Podium */
 .podium{display:grid;gap:16px;grid-template-columns:1fr}
@@ -103,32 +106,54 @@ h1,h2,h3{font-family:'Space Grotesk',sans-serif;letter-spacing:-0.02em}
 .you-tag{margin-left:6px;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--primary)}
 
 /* Standings list */
+.standings-head{display:none}
+@media(min-width:640px){
+  .standings-head{
+    display:grid;grid-template-columns:44px minmax(190px,1.3fr) 3fr;gap:14px;
+    padding:0 16px 10px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted-foreground);
+  }
+}
 .standing-row{
   position:relative;
-  display:grid;grid-template-columns:32px 1fr auto;gap:12px 14px;align-items:center;
-  grid-template-areas:"rank user cost" "bars bars bars";
+  display:grid;grid-template-columns:40px 1fr;gap:12px 14px;align-items:center;
+  grid-template-areas:"rank user" "metrics metrics";
   padding:16px;border-radius:12px;transition:background .15s;
 }
 @media(min-width:640px){
   .standing-row{
-    grid-template-columns:40px minmax(190px,1.3fr) 2fr auto auto;
-    grid-template-areas:"rank user bars tokens cost";
-    padding:18px 16px;
+    grid-template-columns:44px minmax(190px,1.3fr) 3fr;
+    grid-template-areas:"rank user metrics";
+    padding:14px 16px;
   }
 }
 .standing-row:hover{background:oklch(0.235 0.03 270/0.5)}
 .standing-row.me{background:oklch(0.72 0.22 295/0.10);box-shadow:inset 0 0 0 1px oklch(0.72 0.22 295/0.3)}
 .standing-row+.standing-row{margin-top:4px}
-.st-rank{grid-area:rank;font-family:'JetBrains Mono',monospace;font-size:14px;color:var(--muted-foreground);text-align:center}
+.st-rank{grid-area:rank;width:40px;height:40px;border-radius:10px;background:var(--surface-2);color:var(--muted-foreground);display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:14px;font-weight:700}
+.standing-row.me .st-rank{background:oklch(0.72 0.22 295/0.20);color:var(--primary)}
 .st-user{grid-area:user;display:flex;align-items:center;gap:12px;min-width:0}
 .st-avatar{width:40px;height:40px;border-radius:50%;flex-shrink:0;background:var(--surface-2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;overflow:hidden}
 .st-name{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .st-email{font-size:11px;color:var(--muted-foreground);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
-.st-bar{grid-area:bars;height:4px;border-radius:2px;background:var(--surface-2);overflow:hidden}
+.st-metrics{grid-area:metrics;display:flex;flex-direction:column;gap:8px;justify-content:center}
+.st-metric-row{display:flex;align-items:center;gap:10px}
+.st-metric-label{width:44px;flex-shrink:0;font-size:12px;color:var(--muted-foreground)}
+.st-metric-track{flex:1;height:8px;border-radius:4px;background:var(--surface-2);overflow:hidden}
+.st-metric-fill{height:100%;border-radius:4px}
+.st-metric-fill.tokens{background:var(--primary)}
+.st-metric-fill.cost{background:var(--success)}
+.st-metric-value{min-width:90px;text-align:right;font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:600;color:var(--foreground)}
+
+/* Window boards (session/weekly) keep the simpler single-bar row */
+.standing-row.simple{grid-template-columns:32px 1fr auto;grid-template-areas:"rank user cost" "bar bar bar"}
+@media(min-width:640px){.standing-row.simple{grid-template-columns:36px minmax(180px,1.2fr) 2fr auto auto;grid-template-areas:"rank user bar tokens cost"}}
+.standing-row.simple .st-rank{width:32px;height:32px;border-radius:8px;font-size:13px}
+@media(min-width:640px){.standing-row.simple .st-rank{width:36px;height:36px}}
+.st-bar{grid-area:bar;height:4px;border-radius:2px;background:var(--surface-2);overflow:hidden}
 .st-bar-fill{height:100%;border-radius:2px;background:var(--gradient-primary)}
 .st-tokens{grid-area:tokens;display:none}
 @media(min-width:640px){.st-tokens{display:block;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--muted-foreground);text-align:right;min-width:70px}}
-.st-cost{grid-area:cost;font-family:'JetBrains Mono',monospace;font-size:14px;font-weight:600;text-align:right;min-width:80px}
+.st-cost{grid-area:cost;font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:600;text-align:right;min-width:80px}
 
 .empty-note{color:var(--muted-foreground);font-size:13px;text-align:center;padding:32px 0}
 .space-y-6>*+*{margin-top:24px}
@@ -218,8 +243,8 @@ h1,h2,h3{font-family:'Space Grotesk',sans-serif;letter-spacing:-0.02em}
       </div>
       <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px">
         <div class="range-group" id="metric-group">
-          <button class="range-btn" data-metric="cost"   onclick="setMetric('cost')">By Cost</button>
-          <button class="range-btn active" data-metric="tokens" onclick="setMetric('tokens')">By Tokens</button>
+          <button class="range-btn active" data-metric="tokens" onclick="setMetric('tokens')">Tokens</button>
+          <button class="range-btn" data-metric="cost"   onclick="setMetric('cost')">Cost (USD)</button>
         </div>
         <div class="range-group">
           <button class="range-btn active" data-days="7"   onclick="setDays('7')">This Week</button>
@@ -233,6 +258,7 @@ h1,h2,h3{font-family:'Space Grotesk',sans-serif;letter-spacing:-0.02em}
 
     <section class="glass-card section-card">
       <header><div><h3>Full Standings</h3><p id="standings-count">Loading…</p></div></header>
+      <div class="standings-head"><span>#</span><span>Engineer</span><span>Usage</span></div>
       <div id="standings"></div>
     </section>
 
@@ -359,13 +385,14 @@ function renderStandings(board){
   document.getElementById('standings-count').textContent=board.length+' engineer'+(board.length===1?'':'s')+' tracked';
   const el=document.getElementById('standings');
   if(!board.length){el.innerHTML='<div class="empty-note">No data</div>';return;}
-  const maxVal=(sortMetric==='tokens'?board[0].tokens:board[0].cost)||1;
+  const maxTokens=Math.max(...board.map(u=>u.tokens))||1;
+  const maxCost=Math.max(...board.map(u=>u.cost))||1;
   el.innerHTML=board.map((u,i)=>{
     const isMe=u.user_id===meId;
-    const val=sortMetric==='tokens'?u.tokens:u.cost;
-    const pct=maxVal>0?(val/maxVal)*100:0;
+    const tokPct=maxTokens>0?(u.tokens/maxTokens)*100:0;
+    const costPct=maxCost>0?(u.cost/maxCost)*100:0;
     return`<div class="standing-row${isMe?' me':''}">
-      <span class="st-rank">#${i+1}</span>
+      <span class="st-rank">${i+1}</span>
       <div class="st-user">
         <div class="st-avatar">${avatarHTML(u)}</div>
         <div style="min-width:0">
@@ -373,9 +400,10 @@ function renderStandings(board){
           <div class="st-email">${esc(u.email)}</div>
         </div>
       </div>
-      <div class="st-bar"><div class="st-bar-fill" style="width:${pct}%"></div></div>
-      <span class="st-tokens">${fmt(u.tokens)}</span>
-      <span class="st-cost">${fmtCost(u.cost)}</span>
+      <div class="st-metrics">
+        <div class="st-metric-row"><span class="st-metric-label">Tokens</span><div class="st-metric-track"><div class="st-metric-fill tokens" style="width:${tokPct}%"></div></div><span class="st-metric-value">${fmt(u.tokens)}</span></div>
+        <div class="st-metric-row"><span class="st-metric-label">Cost</span><div class="st-metric-track"><div class="st-metric-fill cost" style="width:${costPct}%"></div></div><span class="st-metric-value">${fmtCost(u.cost)}</span></div>
+      </div>
     </div>`;
   }).join('');
 }
@@ -434,7 +462,7 @@ function renderWindowStandings(users, meId, elId){
   el.innerHTML=sorted.map((u,i)=>{
     const isMe=u.user_id===meId;
     const pct=maxV>0?((u[key]||0)/maxV)*100:0;
-    return`<div class="standing-row${isMe?' me':''}">
+    return`<div class="standing-row simple${isMe?' me':''}">
       <span class="st-rank">#${i+1}</span>
       <div class="st-user">
         <div class="st-avatar">${avatarHTML(u)}</div>
