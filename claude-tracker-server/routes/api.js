@@ -342,23 +342,25 @@ router.get('/window', requireAuth, (req, res) => {
 });
 
 
-// GET /api/stats/leaderboard-windows — session + weekly leaderboards from rate limit windows
+// GET /api/stats/leaderboard-windows — rolling 5h leaderboard + weekly leaderboard from rate limit windows
 router.get('/leaderboard-windows', requireAuth, (req, res) => {
   const db = getDb();
+
+  // Rolling last-5-hours window, same clock for every viewer — not tied to any one
+  // device's rate-limit session boundary (that was global across all users and only
+  // reflected whichever device happened to fetch rate limits most recently).
+  const now = new Date();
+  const sessionStart = new Date(now.getTime() - 5 * 60 * 60 * 1000).toISOString();
+  const sStart = sessionStart.replace('T', ' ').slice(0, 16);
+  const sSlot = sStart.slice(0, 13) + ':00';
+  const sessionUsers = _aggregateCosts(coalesceGlobalModelRows(db, sStart, null, sSlot));
+
   const latestRL = db.prepare(`
-    SELECT session_resets_at, weekly_resets_at, fetched_at
+    SELECT weekly_resets_at, fetched_at
     FROM rate_limit_snapshots ORDER BY fetched_at DESC LIMIT 1
   `).get();
 
-  let sessionUsers = [], weeklyUsers = [], sessionStart = null, weeklyStart = null;
-
-  if (latestRL && latestRL.session_resets_at) {
-    sessionStart = new Date(new Date(latestRL.session_resets_at).getTime() - 5 * 60 * 60 * 1000).toISOString();
-    const sStart = sessionStart.replace('T', ' ').slice(0, 16);
-    const sSlot = sStart.slice(0, 13) + ':00';
-    sessionUsers = _aggregateCosts(coalesceGlobalModelRows(db, sStart, null, sSlot));
-  }
-
+  let weeklyUsers = [], weeklyStart = null;
   if (latestRL && latestRL.weekly_resets_at) {
     weeklyStart = new Date(new Date(latestRL.weekly_resets_at).getTime() - 7 * 24 * 60 * 60 * 1000).toISOString();
     const wStart = weeklyStart.replace('T', ' ').slice(0, 16);
@@ -368,7 +370,7 @@ router.get('/leaderboard-windows', requireAuth, (req, res) => {
 
   res.json({
     me: req.user.id,
-    period: { start: sessionStart, resets_at: latestRL ? latestRL.session_resets_at : null, users: sessionUsers },
+    period: { start: sessionStart, end: now.toISOString(), hours: 5, users: sessionUsers },
     weekly: { start: weeklyStart, resets_at: latestRL ? latestRL.weekly_resets_at : null, users: weeklyUsers },
     fetched_at: latestRL ? latestRL.fetched_at : null,
   });

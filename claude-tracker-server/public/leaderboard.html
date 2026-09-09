@@ -235,7 +235,7 @@ h1,h2,h3{font-family:'Space Grotesk',sans-serif;letter-spacing:-0.02em}
       <section class="glass-card section-card" id="session-board">
         <header>
           <div>
-            <h3>Current Session</h3>
+            <h3>Last 5 Hours</h3>
             <p id="session-board-sub">Loading…</p>
           </div>
           <span id="session-resets-in" style="font-size:11px;color:var(--muted-foreground);text-align:right"></span>
@@ -397,7 +397,7 @@ async function loadUser(){
 (function initSSE(){
   function connect(){
     const es=new EventSource('/api/events');
-    es.addEventListener('data_updated',()=>loadBoard());
+    es.addEventListener('data_updated',()=>{loadBoard();loadWindowBoards();});
     es.onerror=()=>{es.close();setTimeout(connect,5000);};
   }
   connect();
@@ -446,10 +446,9 @@ async function loadWindowBoards(){
     if(r.status===401)return;
     const d=await r.json();
     const me=d.me;
-    // Session
-    document.getElementById('session-board-sub').textContent=
-      d.period.start ? 'Since '+fmtTime(d.period.start) : 'No rate limit data yet';
-    document.getElementById('session-resets-in').textContent=timeUntil(d.period.resets_at);
+    // Rolling 5h window — no reset event, so show the moving start time instead of a countdown
+    document.getElementById('session-board-sub').textContent='Since '+fmtTime(d.period.start)+' · rolling';
+    document.getElementById('session-resets-in').textContent='● live';
     renderWindowStandings(d.period.users, me, 'session-standings');
     // Weekly
     document.getElementById('weekly-board-sub').textContent=
@@ -460,6 +459,7 @@ async function loadWindowBoards(){
 }
 
 loadUser();loadBoard();loadWindowBoards();
+setInterval(loadWindowBoards,60000);
 </script>
 </body>
 </html>
