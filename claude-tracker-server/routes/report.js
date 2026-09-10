@@ -217,22 +217,45 @@ router.post('/', requireDeviceAuth, (req, res) => {
         'UPDATE users SET claude_account_uuid = ?, claude_org_uuid = ?, claude_org_name = ?, claude_account_name = ?, claude_account_email = ? WHERE id = ?'
       ).run(profile.account_uuid || null, profile.org_uuid || null, profile.org_name || null, profile.name || null, profile.email || null, device.user_id);
 
-      // Prefer ACCOUNT-scoped team (shared Claude login) over the broad org.
-      // An org can hold many accounts, so account match is the precise one.
-      // Sync only JOINS a team that a super admin already created — it never
-      // creates one, so a new user syncing for the first time can't spin up
-      // their own team.
+      // Teams are keyed per Claude ACCOUNT. An org holds many accounts, so the
+      // account match is the only precise one — the org match below can never be
+      // more than a guess and is deliberately kept unreachable in the normal case.
       let team = null;
       if (profile.account_uuid) {
         team = db.prepare('SELECT id, claude_account_name FROM teams WHERE claude_account_uuid = ? LIMIT 1').get(profile.account_uuid);
         if (team && profile.name && profile.name !== team.claude_account_name) {
           db.prepare('UPDATE teams SET claude_account_name = ?, claude_account_email = ? WHERE id = ?').run(profile.name || null, profile.email || null, team.id);
         }
+        // No team yet for this Claude account → create one, so the user lands in a
+        // team of their own rather than falling through to the org match and being
+        // dropped into an unrelated team that merely shares their organization.
+        // They join as 'member', never 'admin': syncing must not hand a regular
+        // user ownership of a team, which is what 8a15530 set out to prevent.
+        if (!team) {
+          const teamName = String(profile.name || profile.email || profile.org_name || 'Team').slice(0, 80);
+          try {
+            const info = db.prepare(
+              'INSERT INTO teams (name, created_by, claude_account_uuid, claude_account_name, claude_account_email, claude_org_uuid, claude_org_name) VALUES (?,?,?,?,?,?,?)'
+            ).run(teamName, device.user_id, profile.account_uuid, profile.name || null, profile.email || null, profile.org_uuid || null, profile.org_name || null);
+            team = { id: info.lastInsertRowid };
+          } catch (_) {
+            // Race: a concurrent sync created it first (idx_teams_account_uuid is
+            // UNIQUE) — adopt the existing one.
+            team = db.prepare('SELECT id FROM teams WHERE claude_account_uuid = ? LIMIT 1').get(profile.account_uuid);
+          }
+        }
       }
+      // Only reachable when the client sent a profile with no account_uuid at all.
+      // Join on org ONLY when that org holds exactly one team, so there is nothing
+      // to guess between: a bare `LIMIT 1` here returned whichever row the scan hit
+      // first and silently placed users in an arbitrary same-org team.
       if (!team && profile.org_uuid) {
-        team = db.prepare('SELECT id, claude_org_name FROM teams WHERE claude_org_uuid = ? LIMIT 1').get(profile.org_uuid);
-        if (team && !team.claude_org_name && profile.org_name) {
-          db.prepare('UPDATE teams SET claude_org_name = ? WHERE id = ?').run(profile.org_name, team.id);
+        const orgTeams = db.prepare('SELECT id, claude_org_name FROM teams WHERE claude_org_uuid = ? ORDER BY id LIMIT 2').all(profile.org_uuid);
+        if (orgTeams.length === 1) {
+          team = orgTeams[0];
+          if (!team.claude_org_name && profile.org_name) {
+            db.prepare('UPDATE teams SET claude_org_name = ? WHERE id = ?').run(profile.org_name, team.id);
+          }
         }
       }
       if (team) {
