@@ -254,6 +254,8 @@ router.put('/devices/:id/account-periods', requireSuperAdmin, (req, res) => {
   if (!db.prepare('SELECT 1 FROM devices WHERE id = ?').get(deviceId)) return res.status(404).json({ error: 'Device not found' });
   const periods = req.body && req.body.periods;
   if (!Array.isArray(periods)) return res.status(400).json({ error: 'periods must be an array' });
+  // No periods = membership-only counting, i.e. the over-counting this table exists to stop.
+  if (!periods.length) return res.status(400).json({ error: 'Keep at least one period' });
   const names = {};
   for (const a of db.prepare('SELECT claude_account_uuid, claude_account_name FROM teams WHERE claude_account_uuid IS NOT NULL').all()) {
     names[a.claude_account_uuid] = a.claude_account_name;
