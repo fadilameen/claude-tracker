@@ -1,7 +1,7 @@
 'use strict';
 
 const express = require('express');
-const { getDb } = require('../db/database');
+const { getDb, PERIOD_EPOCH } = require('../db/database');
 const { requireDeviceAuth } = require('../middleware/device-auth');
 const { broadcast } = require('../lib/sse');
 
@@ -93,6 +93,38 @@ function getStmts(db) {
     ),
   };
   return stmts;
+}
+
+// Track which Claude account this device is on (device_account_periods). Team usage
+// is attributed by these periods, so a switch must close the old period and open a
+// new one. The boundary is the device's previous last_seen — the last sync confirmed
+// on the old account — so the error is at most one sync interval (admins can adjust).
+// A missing account_uuid (failed profile fetch) never touches the periods.
+function recordAccountPeriod(db, device, profile) {
+  if (!profile.account_uuid) return;
+  const nowSlot = new Date().toISOString().replace('T', ' ').slice(0, 16);
+  db.transaction(() => {
+    const open = db.prepare('SELECT id, account_uuid, account_name FROM device_account_periods WHERE device_id = ? AND ended_at IS NULL ORDER BY started_at DESC LIMIT 1').get(device.id);
+    if (open && open.account_uuid === profile.account_uuid) {
+      if (profile.name && profile.name !== open.account_name) {
+        db.prepare('UPDATE device_account_periods SET account_name = ? WHERE id = ?').run(profile.name, open.id);
+      }
+      return;
+    }
+    const insert = db.prepare("INSERT INTO device_account_periods (device_id, account_uuid, account_name, started_at, ended_at, source) VALUES (?, ?, ?, ?, NULL, 'sync')");
+    const hasAny = db.prepare('SELECT 1 FROM device_account_periods WHERE device_id = ? LIMIT 1').get(device.id);
+    if (!hasAny) {
+      // First profile ever from this device: its history so far is assumed to be on this account.
+      insert.run(device.id, profile.account_uuid, profile.name || null, PERIOD_EPOCH);
+      return;
+    }
+    // Switch (or periods all closed by an admin): never start before the latest period ends.
+    let boundary = device.last_seen ? String(device.last_seen).replace('T', ' ').slice(0, 16) : nowSlot;
+    const latest = db.prepare('SELECT MAX(COALESCE(ended_at, started_at)) AS t FROM device_account_periods WHERE device_id = ?').get(device.id).t;
+    if (latest && boundary < latest) boundary = latest;
+    if (open) db.prepare('UPDATE device_account_periods SET ended_at = ? WHERE id = ?').run(boundary, open.id);
+    insert.run(device.id, profile.account_uuid, profile.name || null, boundary);
+  })();
 }
 
 router.post('/', requireDeviceAuth, (req, res) => {
@@ -212,6 +244,9 @@ router.post('/', requireDeviceAuth, (req, res) => {
 
   // Auto-link Claude account/org and auto-join the matching team.
   if (profile && device.user_id) {
+    try {
+      recordAccountPeriod(db, device, profile);
+    } catch (e) { console.error('[account-periods] record failed:', e.message); }
     try {
       db.prepare(
         'UPDATE users SET claude_account_uuid = ?, claude_org_uuid = ?, claude_org_name = ?, claude_account_name = ?, claude_account_email = ? WHERE id = ?'

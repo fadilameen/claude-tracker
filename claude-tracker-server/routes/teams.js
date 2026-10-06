@@ -6,6 +6,44 @@ const { requireAuth, requireTeamMember, requireTeamAdmin, requireAdmin } = requi
 
 const router = express.Router();
 
+// ── Account attribution ─────────────────────────────────────────────────────
+// Membership says who can SEE a team; device_account_periods says which usage
+// BELONGS to it. A usage row counts for a team only if, at the row's time, its
+// device was on the team's Claude account. Every query using these binds the
+// named param @acct = teams.claude_account_uuid (NULL → membership-only, legacy).
+// Devices with no period rows at all (old clients that never send a profile)
+// also fall back to membership-only so nothing regresses for them.
+//
+// devExpr: SQL for the device id. tsExpr: SQL yielding 'YYYY-MM-DD HH:MM' UTC.
+function inTeamAccount(devExpr, tsExpr) {
+  return `(@acct IS NULL
+    OR NOT EXISTS (SELECT 1 FROM device_account_periods p0 WHERE p0.device_id = ${devExpr})
+    OR EXISTS (SELECT 1 FROM device_account_periods p WHERE p.device_id = ${devExpr}
+      AND p.account_uuid = @acct AND p.started_at <= ${tsExpr}
+      AND (p.ended_at IS NULL OR ${tsExpr} < p.ended_at)))`;
+}
+// Device is on the team's account right now (open period) — for live-state data
+// like rate-limit snapshots that have no usage timestamp of their own.
+function currentlyOnTeamAccount(devExpr) {
+  return `(@acct IS NULL
+    OR NOT EXISTS (SELECT 1 FROM device_account_periods p0 WHERE p0.device_id = ${devExpr})
+    OR EXISTS (SELECT 1 FROM device_account_periods p WHERE p.device_id = ${devExpr}
+      AND p.ended_at IS NULL AND p.account_uuid = @acct))`;
+}
+// Device spent some of its history on another account. Daily rows can't be split
+// at a switch, so these devices read hourly rows instead; everyone else keeps the
+// daily source and their numbers stay exactly as before.
+function hasOtherAccount(devExpr) {
+  return `(@acct IS NOT NULL AND EXISTS (SELECT 1 FROM device_account_periods px
+    WHERE px.device_id = ${devExpr} AND px.account_uuid != @acct))`;
+}
+// ISO timestamp ('2026-09-30T11:50:00.000Z') → 'YYYY-MM-DD HH:MM'
+const isoSlot = col => `replace(substr(${col}, 1, 16), 'T', ' ')`;
+function teamAcct(db, teamId) {
+  const t = db.prepare('SELECT claude_account_uuid FROM teams WHERE id = ?').get(teamId);
+  return { acct: (t && t.claude_account_uuid) || null };
+}
+
 // GET /api/teams — list teams the user belongs to (super admin sees all)
 router.get('/', requireAuth, (req, res) => {
   const db = getDb();
@@ -65,6 +103,7 @@ router.get('/:id/devices', requireTeamMember, (req, res) => {
   const db = getDb();
   const team = db.prepare('SELECT id, name FROM teams WHERE id = ?').get(req.params.id);
   if (!team) return res.status(404).json({ error: 'Not found' });
+  const acct = teamAcct(db, req.params.id);
   const rows = db.prepare(`
     SELECT
       d.id, d.device_name, d.hostname, d.platform, d.client_version,
@@ -74,7 +113,13 @@ router.get('/:id/devices', requireTeamMember, (req, res) => {
       (SELECT MAX(ur.reported_at) FROM usage_reports ur WHERE ur.device_id = d.id) AS last_report_at,
       (SELECT MAX(s.last) FROM sessions s WHERE s.device_id = d.id) AS last_session_at,
       (SELECT COUNT(*) FROM sessions s WHERE s.device_id = d.id) AS session_count,
-      (SELECT IFNULL(SUM(ur.total_tokens), 0) FROM usage_reports ur WHERE ur.device_id = d.id) AS total_tokens,
+      CASE WHEN ${hasOtherAccount('d.id')}
+        THEN (SELECT IFNULL(SUM(hr.total_tokens), 0) FROM hourly_reports hr
+              WHERE hr.device_id = d.id AND ${inTeamAccount('d.id', 'hr.hour_slot')})
+        ELSE (SELECT IFNULL(SUM(ur.total_tokens), 0) FROM usage_reports ur WHERE ur.device_id = d.id)
+      END AS total_tokens,
+      cur.account_uuid AS current_account_uuid, cur.account_name AS current_account_name,
+      CASE WHEN ${currentlyOnTeamAccount('d.id')} THEN 1 ELSE 0 END AS on_team_account,
       rls.fetched_at AS rl_fetched_at,
       rls.session_utilization, rls.session_resets_at,
       rls.weekly_utilization, rls.weekly_resets_at
@@ -82,9 +127,11 @@ router.get('/:id/devices', requireTeamMember, (req, res) => {
     JOIN users u ON d.user_id = u.id
     JOIN team_members tm ON tm.user_id = u.id AND tm.team_id = ?
     LEFT JOIN rate_limit_snapshots rls ON rls.device_id = d.id
+    LEFT JOIN device_account_periods cur ON cur.device_id = d.id AND cur.ended_at IS NULL
     WHERE d.is_active = 1
     ORDER BY d.last_seen IS NULL, d.last_seen DESC
-  `).all(req.params.id);
+  `).all(req.params.id, acct);
+  for (const d of rows) d.on_team_account = !!d.on_team_account;
 
   // Recent (14d) per-model token breakdown per device, for cost monitoring
   const modelRows = db.prepare(`
@@ -92,9 +139,17 @@ router.get('/:id/devices', requireTeamMember, (req, res) => {
     FROM usage_reports ur
     JOIN devices d ON ur.device_id = d.id
     JOIN team_members tm ON tm.user_id = d.user_id AND tm.team_id = ?
-    WHERE d.is_active = 1 AND ur.date >= date('now', '-14 days')
+    WHERE d.is_active = 1 AND ur.date >= date('now', '-14 days') AND NOT ${hasOtherAccount('d.id')}
     GROUP BY ur.device_id, ur.model
-  `).all(req.params.id);
+    UNION ALL
+    SELECT hr.device_id, hr.model, SUM(hr.total_tokens) AS tokens
+    FROM hourly_reports hr
+    JOIN devices d ON hr.device_id = d.id
+    JOIN team_members tm ON tm.user_id = d.user_id AND tm.team_id = ?
+    WHERE d.is_active = 1 AND hr.hour_slot >= date('now', '-14 days') AND ${hasOtherAccount('d.id')}
+      AND ${inTeamAccount('d.id', 'hr.hour_slot')}
+    GROUP BY hr.device_id, hr.model
+  `).all(req.params.id, req.params.id, acct);
   const byDevice = {};
   for (const r of modelRows) {
     if (!byDevice[r.device_id]) byDevice[r.device_id] = [];
@@ -116,7 +171,8 @@ router.get('/:id/devices', requireTeamMember, (req, res) => {
     JOIN team_members tm ON tm.user_id = d.user_id AND tm.team_id = ?
     WHERE d.is_active = 1 AND mr.model NOT LIKE '%synthetic%'
       AND mr.minute_slot >= strftime('%Y-%m-%d %H:%M', 'now', '-${RECENT_LOOKBACK_HOURS} hours')
-  `).all(req.params.id);
+      AND ${inTeamAccount('d.id', 'mr.minute_slot')}
+  `).all(req.params.id, acct);
   if (!recentRows.length) {
     // Fallback: sessions (pre-v1.2.0 clients) — chat-lifetime totals, latest activity.
     recentRows = db.prepare(`
@@ -127,7 +183,8 @@ router.get('/:id/devices', requireTeamMember, (req, res) => {
       JOIN team_members tm ON tm.user_id = d.user_id AND tm.team_id = ?
       WHERE d.is_active = 1 AND s.model NOT LIKE '%synthetic%'
         AND s.last >= strftime('%Y-%m-%d %H:%M', 'now', '-${RECENT_LOOKBACK_HOURS} hours')
-    `).all(req.params.id);
+        AND ${inTeamAccount('d.id', isoSlot('s.last'))}
+    `).all(req.params.id, acct);
   }
   const recentByDevice = {};
   for (const r of recentRows) {
@@ -161,6 +218,7 @@ router.get('/:id/hourly', requireTeamMember, (req, res) => {
   const rangeStart = targetDate + ' 00:00';
   // 30-hour window covers any timezone offset (UTC-12 to UTC+14)
   const rangeEnd = new Date(new Date(targetDate + 'T00:00:00Z').getTime() + 30 * 3600000).toISOString().replace('T', ' ').slice(0, 16);
+  const acct = teamAcct(db, req.params.id);
 
   // Per-user resolution: minute_reports (v1.2.0+) where available, hourly for the rest
   const minRows = db.prepare(`
@@ -171,9 +229,10 @@ router.get('/:id/hourly', requireTeamMember, (req, res) => {
     JOIN users u ON d.user_id = u.id
     JOIN team_members tm ON tm.user_id = u.id AND tm.team_id = ?
     WHERE d.is_active = 1 AND mr.minute_slot >= ? AND mr.minute_slot < ?
+      AND ${inTeamAccount('d.id', 'mr.minute_slot')}
     GROUP BY d.user_id, mr.minute_slot
     ORDER BY mr.minute_slot
-  `).all(req.params.id, rangeStart, rangeEnd);
+  `).all(req.params.id, rangeStart, rangeEnd, acct);
 
   if (minRows.length > 0) {
     // Fetch hourly data for users that have NO minute_reports (legacy clients on same team)
@@ -185,15 +244,17 @@ router.get('/:id/hourly', requireTeamMember, (req, res) => {
       JOIN users u ON d.user_id = u.id
       JOIN team_members tm ON tm.user_id = u.id AND tm.team_id = ?
       WHERE d.is_active = 1 AND hr.hour_slot >= ? AND hr.hour_slot < ?
+        AND ${inTeamAccount('d.id', 'hr.hour_slot')}
         AND d.user_id NOT IN (
           SELECT DISTINCT d2.user_id FROM minute_reports mr2
           JOIN devices d2 ON mr2.device_id = d2.id
           JOIN team_members tm2 ON tm2.user_id = d2.user_id AND tm2.team_id = ?
           WHERE d2.is_active = 1 AND mr2.minute_slot >= ? AND mr2.minute_slot < ?
+            AND ${inTeamAccount('d2.id', 'mr2.minute_slot')}
         )
       GROUP BY d.user_id, hr.hour_slot
       ORDER BY hr.hour_slot
-    `).all(req.params.id, rangeStart, rangeEnd, req.params.id, rangeStart, rangeEnd);
+    `).all(req.params.id, rangeStart, rangeEnd, req.params.id, rangeStart, rangeEnd, acct);
     const rows = [...minRows, ...hrRows].sort((a, b) => a.slot < b.slot ? -1 : 1);
     return res.json({ team, rows, resolution: 'minute', date: targetDate });
   }
@@ -207,9 +268,10 @@ router.get('/:id/hourly', requireTeamMember, (req, res) => {
     JOIN users u ON d.user_id = u.id
     JOIN team_members tm ON tm.user_id = u.id AND tm.team_id = ?
     WHERE d.is_active = 1 AND hr.hour_slot >= ? AND hr.hour_slot < ?
+      AND ${inTeamAccount('d.id', 'hr.hour_slot')}
     GROUP BY d.user_id, hr.hour_slot
     ORDER BY hr.hour_slot
-  `).all(req.params.id, rangeStart, rangeEnd);
+  `).all(req.params.id, rangeStart, rangeEnd, acct);
   res.json({ team, rows, resolution: 'hour', date: targetDate });
 });
 
@@ -368,18 +430,20 @@ function aggregateCosts(rows) {
 // Prevents legacy-client devices from vanishing when only some team devices have upgraded.
 // minuteEnd/slotEnd: null means open-ended (no upper bound).
 function coalesceUsageRows(db, teamId, minuteStart, minuteEnd, slotStart, slotEnd) {
+  const acct = teamAcct(db, teamId);
   const minEndClause = minuteEnd ? 'AND mr.minute_slot < ?' : '';
   const hrEndClause  = slotEnd   ? 'AND hr.hour_slot < ?'  : '';
-  const checkArgs = [teamId, minuteStart, ...(minuteEnd ? [minuteEnd] : [])];
+  const checkArgs = [teamId, minuteStart, ...(minuteEnd ? [minuteEnd] : []), acct];
   const minuteDevices = db.prepare(`
     SELECT DISTINCT mr.device_id FROM minute_reports mr
     JOIN devices d ON mr.device_id = d.id
     JOIN team_members tm ON tm.user_id = d.user_id AND tm.team_id = ?
     WHERE d.is_active = 1 AND mr.minute_slot >= ? ${minEndClause}
+      AND ${inTeamAccount('d.id', 'mr.minute_slot')}
   `).all(...checkArgs).map(r => r.device_id);
 
   if (minuteDevices.length === 0) {
-    const args = [teamId, slotStart, ...(slotEnd ? [slotEnd] : [])];
+    const args = [teamId, slotStart, ...(slotEnd ? [slotEnd] : []), acct];
     return db.prepare(`
       SELECT u.id as user_id, u.name, u.email, u.avatar, hr.model,
         SUM(hr.input_tokens) as input_tokens, SUM(hr.output_tokens) as output_tokens,
@@ -392,6 +456,7 @@ function coalesceUsageRows(db, teamId, minuteStart, minuteEnd, slotStart, slotEn
       JOIN users u ON d.user_id = u.id
       JOIN team_members tm ON tm.user_id = u.id AND tm.team_id = ?
       WHERE d.is_active = 1 AND hr.hour_slot >= ? ${hrEndClause}
+        AND ${inTeamAccount('d.id', 'hr.hour_slot')}
       GROUP BY u.id, hr.model ORDER BY total_tokens DESC
     `).all(...args);
   }
@@ -399,7 +464,7 @@ function coalesceUsageRows(db, teamId, minuteStart, minuteEnd, slotStart, slotEn
   const ph = minuteDevices.map(() => '?').join(',');
   const args = [
     ...minuteDevices, minuteStart, ...(minuteEnd ? [minuteEnd] : []),
-    teamId, ...minuteDevices, slotStart, ...(slotEnd ? [slotEnd] : []),
+    teamId, ...minuteDevices, slotStart, ...(slotEnd ? [slotEnd] : []), acct,
   ];
   return db.prepare(`
     SELECT u.id as user_id, u.name, u.email, u.avatar, src.model,
@@ -414,6 +479,7 @@ function coalesceUsageRows(db, teamId, minuteStart, minuteEnd, slotStart, slotEn
         mr.cache_creation_1h_tokens, mr.cache_read_tokens, mr.total_tokens, mr.api_calls
       FROM minute_reports mr
       WHERE mr.device_id IN (${ph}) AND mr.minute_slot >= ? ${minEndClause}
+        AND ${inTeamAccount('mr.device_id', 'mr.minute_slot')}
       UNION ALL
       SELECT hr.device_id, hr.model,
         hr.input_tokens, hr.output_tokens, hr.cache_creation_tokens,
@@ -423,6 +489,7 @@ function coalesceUsageRows(db, teamId, minuteStart, minuteEnd, slotStart, slotEn
       JOIN team_members tm ON tm.user_id = d.user_id AND tm.team_id = ?
       WHERE d.is_active = 1 AND hr.device_id NOT IN (${ph})
         AND hr.hour_slot >= ? ${hrEndClause}
+        AND ${inTeamAccount('d.id', 'hr.hour_slot')}
     ) src
     JOIN devices d ON src.device_id = d.id
     JOIN users u ON d.user_id = u.id
@@ -432,12 +499,14 @@ function coalesceUsageRows(db, teamId, minuteStart, minuteEnd, slotStart, slotEn
 
 // Like coalesceUsageRows but returns per-user totals (no model column) for window endpoints.
 function coalesceWindowTotals(db, teamId, start, slotStart) {
+  const acct = teamAcct(db, teamId);
   const minuteDevices = db.prepare(`
     SELECT DISTINCT mr.device_id FROM minute_reports mr
     JOIN devices d ON mr.device_id = d.id
     JOIN team_members tm ON tm.user_id = d.user_id AND tm.team_id = ?
     WHERE d.is_active = 1 AND mr.minute_slot >= ?
-  `).all(teamId, start).map(r => r.device_id);
+      AND ${inTeamAccount('d.id', 'mr.minute_slot')}
+  `).all(teamId, start, acct).map(r => r.device_id);
 
   if (minuteDevices.length === 0) {
     return db.prepare(`
@@ -452,8 +521,9 @@ function coalesceWindowTotals(db, teamId, start, slotStart) {
       JOIN users u ON d.user_id = u.id
       JOIN team_members tm ON tm.user_id = u.id AND tm.team_id = ?
       WHERE d.is_active = 1 AND hr.hour_slot >= ?
+        AND ${inTeamAccount('d.id', 'hr.hour_slot')}
       GROUP BY u.id ORDER BY total_tokens DESC
-    `).all(teamId, slotStart);
+    `).all(teamId, slotStart, acct);
   }
 
   const ph = minuteDevices.map(() => '?').join(',');
@@ -469,6 +539,7 @@ function coalesceWindowTotals(db, teamId, start, slotStart) {
         mr.cache_creation_tokens, mr.cache_creation_1h_tokens, mr.cache_read_tokens, mr.api_calls
       FROM minute_reports mr
       WHERE mr.device_id IN (${ph}) AND mr.minute_slot >= ?
+        AND ${inTeamAccount('mr.device_id', 'mr.minute_slot')}
       UNION ALL
       SELECT hr.device_id, hr.total_tokens, hr.input_tokens, hr.output_tokens,
         hr.cache_creation_tokens, hr.cache_creation_1h_tokens, hr.cache_read_tokens, hr.api_calls
@@ -476,11 +547,12 @@ function coalesceWindowTotals(db, teamId, start, slotStart) {
       JOIN devices d ON hr.device_id = d.id
       JOIN team_members tm ON tm.user_id = d.user_id AND tm.team_id = ?
       WHERE d.is_active = 1 AND hr.device_id NOT IN (${ph}) AND hr.hour_slot >= ?
+        AND ${inTeamAccount('d.id', 'hr.hour_slot')}
     ) src
     JOIN devices d ON src.device_id = d.id
     JOIN users u ON d.user_id = u.id
     GROUP BY u.id ORDER BY total_tokens DESC
-  `).all(...minuteDevices, start, teamId, ...minuteDevices, slotStart);
+  `).all(...minuteDevices, start, teamId, ...minuteDevices, slotStart, acct);
 }
 
 // GET /api/teams/:id/limits-usage — rate limit snapshot + per-user leaderboard for current session & week
@@ -496,10 +568,10 @@ router.get('/:id/limits-usage', requireTeamMember, (req, res) => {
     JOIN devices d ON rls.device_id = d.id
     JOIN users u ON d.user_id = u.id
     JOIN team_members tm ON tm.user_id = u.id AND tm.team_id = ?
-    WHERE d.is_active = 1
+    WHERE d.is_active = 1 AND ${currentlyOnTeamAccount('d.id')}
     ORDER BY rls.fetched_at DESC
     LIMIT 1
-  `).get(req.params.id);
+  `).get(req.params.id, teamAcct(db, req.params.id));
 
   const sessionOffset = Math.max(0, parseInt(req.query.session_offset, 10) || 0);
   const weeklyOffset  = Math.max(0, parseInt(req.query.weekly_offset,  10) || 0);
@@ -560,10 +632,10 @@ router.get('/:id/sessions', requireTeamMember, (req, res) => {
     JOIN devices d ON sw.device_id = d.id
     JOIN users u ON d.user_id = u.id
     JOIN team_members tm ON tm.user_id = u.id AND tm.team_id = ?
-    WHERE d.is_active = 1
+    WHERE d.is_active = 1 AND ${inTeamAccount('d.id', isoSlot('sw.window_start'))}
     GROUP BY sw.window_start, u.id
     ORDER BY sw.window_start DESC
-  `).all(req.params.id);
+  `).all(req.params.id, teamAcct(db, req.params.id));
 
   // Merge individual device windows into shared account session windows:
   // Two windows overlap (are in the same shared session) when one window_start

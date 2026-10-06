@@ -130,6 +130,28 @@ input[type=checkbox]{accent-color:var(--primary);width:15px;height:15px;cursor:p
 .btn-primary:hover{opacity:.9}
 .btn-ghost{background:none;border:1px solid var(--border);color:var(--muted-foreground)}
 .btn-ghost:hover{color:var(--foreground);border-color:oklch(0.72 0.22 295/0.4)}
+.ap-device{border:1px solid var(--border);border-radius:10px;padding:14px;margin-top:14px}
+.ap-device h4{font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ap-meta{font-size:12px;color:var(--muted-foreground);margin-top:2px}
+.ap-row{display:grid;grid-template-columns:minmax(140px,1.2fr) 1fr 1fr auto;gap:8px;align-items:center;margin-top:8px}
+.ap-row .form-input{padding:7px 10px;font-size:13px}
+.ap-row .mono{font-family:'JetBrains Mono',monospace;font-size:12px}
+.ap-head{font-size:11px;color:var(--muted-foreground);text-transform:uppercase;letter-spacing:.04em;margin-top:12px}
+.ap-actions{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap}
+.ap-msg{font-size:12px}
+.ap-msg.err{color:oklch(0.78 0.20 25)}
+.ap-msg.ok{color:var(--success)}
+.ap-x{background:none;border:1px solid var(--border);color:var(--muted-foreground);border-radius:8px;width:32px;height:32px;cursor:pointer;font-size:16px;line-height:1}
+.ap-x:hover{color:oklch(0.78 0.20 25);border-color:oklch(0.68 0.22 25/0.4)}
+.badge-warn{background:oklch(0.82 0.16 80/0.12);color:var(--warning);border:1px solid oklch(0.82 0.16 80/0.3)}
+@media (max-width:640px){
+  .ap-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"acct acct" "from to"}
+  .ap-row select{grid-area:acct;width:calc(100% - 40px)}.ap-row .ap-x{grid-area:acct;justify-self:end}
+  .ap-row input:nth-of-type(1){grid-area:from}.ap-row input:nth-of-type(2){grid-area:to}
+  .ap-row .mono{font-size:11px;padding:7px 8px}
+  .ap-row.ap-head{display:none}
+  .ap-rows .ap-row{padding-top:8px;border-top:1px solid var(--border)}
+}
 </style>
 </head>
 <body>
@@ -319,6 +341,20 @@ input[type=checkbox]{accent-color:var(--primary);width:15px;height:15px;cursor:p
           <tbody id="update-history-body"></tbody>
         </table>
       </div>
+    </section>
+
+    <!-- Account periods -->
+    <section class="glass-card section-card" style="margin-top:20px">
+      <header>
+        <div>
+          <h3>Account Periods</h3>
+          <p>Which Claude account each device was on, and when. Team usage counts a device only inside periods on that team's account. Times are UTC.</p>
+        </div>
+        <select class="form-input" id="ap-user" style="max-width:320px" onchange="loadAccountPeriods(this.value)">
+          <option value="">Loading…</option>
+        </select>
+      </header>
+      <div id="ap-body" class="ap-meta" style="padding-top:4px">Pick a user. People who appear in more than one account team are listed first (⚠).</div>
     </section>
 
   </div>
@@ -628,7 +664,83 @@ async function updateAllOutdated(){
   setTimeout(()=>{loadUpdates();loadUpdateHistory();},600);
 }
 
-loadUser();loadUsers();loadUpdates();loadUpdateHistory();
+// ── Account periods editor ────────────────────────────────────────────────
+const AP_EPOCH='0000-01-01 00:00';
+let apAccounts=[],apData=null;
+async function loadAccountPeriodUsers(){
+  try{
+    const r=await fetch('/api/admin/account-periods');
+    if(!r.ok)return;
+    const j=await r.json();
+    apAccounts=j.accounts||[];
+    const sel=document.getElementById('ap-user');
+    sel.innerHTML='<option value="">Select user…</option>'+(j.users||[]).map(u=>{
+      const multi=u.account_team_count>1||u.period_account_count>1;
+      return`<option value="${u.id}">${multi?'⚠ ':''}${esc(u.name||u.email)} — ${esc(u.claude_account_name||'no profile')}</option>`;
+    }).join('');
+  }catch(_){}
+}
+function apAccountOptions(sel){
+  return apAccounts.map(a=>`<option value="${esc(a.account_uuid)}" ${a.account_uuid===sel?'selected':''}>${esc(a.account_name||a.team_name)}</option>`).join('');
+}
+function apRowHtml(p){
+  const start=p.started_at===AP_EPOCH?'':(p.started_at||'');
+  return`<div class="ap-row">
+    <select class="form-input">${apAccountOptions(p.account_uuid)}</select>
+    <input class="form-input mono" placeholder="beginning" value="${esc(start)}" title="Start, YYYY-MM-DD HH:MM UTC — blank = from the beginning">
+    <input class="form-input mono" placeholder="now (open)" value="${esc(p.ended_at||'')}" title="End, YYYY-MM-DD HH:MM UTC — blank = still on this account">
+    <button class="ap-x" title="Remove period" onclick="this.parentElement.remove()">×</button>
+  </div>`;
+}
+async function loadAccountPeriods(userId){
+  const body=document.getElementById('ap-body');
+  if(!userId){body.innerHTML='Pick a user.';return;}
+  body.innerHTML='Loading…';
+  const r=await fetch('/api/admin/account-periods?user_id='+encodeURIComponent(userId));
+  if(!r.ok){body.innerHTML='<span class="ap-msg err">Failed to load.</span>';return;}
+  apData=await r.json();
+  const joins=(apData.joins||[]).map(j=>`<span class="team-chip">${esc(j.team_name)} · joined ${esc(String(j.added_at||'').slice(0,16))}</span>`).join(' ');
+  body.innerHTML=`<div class="ap-meta">Current account: <b style="color:var(--foreground)">${esc(apData.user.claude_account_name||'—')}</b>. Team joins happen on the first sync from a new account, so they mark switch times: ${joins||'none'}</div>`+
+    (apData.devices||[]).map(d=>`<div class="ap-device" data-device="${d.id}">
+      <h4>${esc(d.device_name||d.hostname||('Device '+d.id))}${d.is_active?'':' <span class="badge badge-warn">inactive</span>'}</h4>
+      <div class="ap-meta">Usage ${esc(d.first_usage||'—')} → ${esc(d.last_usage||'—')} · last seen ${esc(fmtAgo(d.last_seen))}</div>
+      <div class="ap-row ap-head"><span>Account</span><span>From (UTC)</span><span>To (UTC)</span><span></span></div>
+      <div class="ap-rows">${d.periods.length?d.periods.map(apRowHtml).join(''):''}</div>
+      ${d.periods.length?'':'<div class="ap-meta" style="margin-top:8px">No periods — this device counts in every team its owner belongs to (legacy).</div>'}
+      <div class="ap-actions">
+        <button class="btn btn-ghost" onclick="apAddRow(${d.id})">+ Add period</button>
+        <button class="btn btn-primary" onclick="apSave(${d.id},this)">Save</button>
+        <span class="ap-msg"></span>
+      </div>
+    </div>`).join('');
+}
+function apAddRow(deviceId){
+  const box=document.querySelector(`.ap-device[data-device="${deviceId}"] .ap-rows`);
+  const now=new Date().toISOString().slice(0,16).replace('T',' ');
+  // Close the currently-open row at the new row's start so the list stays valid.
+  const rows=box.querySelectorAll('.ap-row');
+  const last=rows[rows.length-1];
+  if(last){const end=last.querySelectorAll('input')[1];if(!end.value)end.value=now;}
+  box.insertAdjacentHTML('beforeend',apRowHtml({account_uuid:(apAccounts[0]||{}).account_uuid,started_at:rows.length?now:AP_EPOCH,ended_at:null}));
+}
+async function apSave(deviceId,btn){
+  const card=document.querySelector(`.ap-device[data-device="${deviceId}"]`);
+  const msg=card.querySelector('.ap-msg');
+  const periods=[...card.querySelectorAll('.ap-rows .ap-row')].map(row=>{
+    const [start,end]=row.querySelectorAll('input');
+    return{account_uuid:row.querySelector('select').value,started_at:start.value.trim()||AP_EPOCH,ended_at:end.value.trim()||null};
+  });
+  msg.className='ap-msg';msg.textContent='Saving…';btn.disabled=true;
+  try{
+    const r=await fetch('/api/admin/devices/'+deviceId+'/account-periods',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({periods})});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok){msg.className='ap-msg err';msg.textContent=j.error||'Save failed';return;}
+    msg.className='ap-msg ok';msg.textContent='Saved — team totals now use these periods.';
+  }catch(e){msg.className='ap-msg err';msg.textContent='Save failed';}
+  finally{btn.disabled=false;}
+}
+
+loadUser();loadUsers();loadUpdates();loadUpdateHistory();loadAccountPeriodUsers();
 setInterval(loadUsers,60000);
 setInterval(()=>{loadUpdates();loadUpdateHistory();},30000);
 </script>

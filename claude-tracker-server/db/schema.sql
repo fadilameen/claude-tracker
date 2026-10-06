@@ -182,3 +182,17 @@ CREATE TABLE IF NOT EXISTS minute_reports (
 CREATE INDEX IF NOT EXISTS idx_minute_reports_slot ON minute_reports(minute_slot);
 CREATE INDEX IF NOT EXISTS idx_minute_reports_device ON minute_reports(device_id);
 CREATE INDEX IF NOT EXISTS idx_minute_reports_device_slot ON minute_reports(device_id, minute_slot);
+
+-- Which Claude account each device was on, and when ('YYYY-MM-DD HH:MM' UTC, ended_at NULL = current).
+-- Team usage counts a device's rows only inside periods on the team's account.
+CREATE TABLE IF NOT EXISTS device_account_periods (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  device_id INTEGER NOT NULL REFERENCES devices(id) ON DELETE CASCADE,
+  account_uuid TEXT NOT NULL,
+  account_name TEXT,
+  started_at TEXT NOT NULL,
+  ended_at TEXT,
+  source TEXT DEFAULT 'sync',
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_dap_device ON device_account_periods(device_id, started_at);

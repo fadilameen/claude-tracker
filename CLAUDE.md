@@ -49,6 +49,8 @@ Two separate packages in one repo:
 **Path B — multi-device → SQLite → admin** (team view):
 `claude-tracker sync` on each engineer's machine POSTs aggregated daily rows to `POST /api/report`. The admin dashboard at `admin.html` reads `/api/stats/*` which queries SQLite. These are token counts only — no session/hourly/project detail.
 
+**Team attribution — membership ≠ usage.** A user joins every team whose Claude account they sync from (auto-join in `routes/report.js`) and is never removed, so team queries must not count usage by membership alone. `device_account_periods` records which account each device was on and when (`'YYYY-MM-DD HH:MM'` UTC, `ended_at` NULL = current); `report.js` opens/closes periods on account switch. Every usage query in `routes/teams.js` filters through `inTeamAccount(dev, ts)` (bind `@acct` = `teams.claude_account_uuid`); devices with no periods (clients that never send a profile) fall back to membership-only. Super admins correct history in Admin → Account Periods.
+
 ## Scanner (`lib/scanner.js`)
 
 Direct JavaScript port of ccusage's Rust logic (`adapter/claude/mod.rs`, `paths.rs`). **Do not rewrite from scratch — verify changes against ccusage output.**

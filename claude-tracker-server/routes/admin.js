@@ -197,4 +197,92 @@ router.post('/notify-users', requireSuperAdmin, (req, res) => {
   res.json({ ok: true, sent: devices.length });
 });
 
+// ── Account periods (which Claude account each device was on, and when) ─────
+// Team usage is attributed by these periods (see routes/teams.js inTeamAccount),
+// so these endpoints let a super admin correct history after an account switch.
+const SLOT_RE = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/;
+
+// GET /api/admin/account-periods — users with periods; people in 2+ account teams first
+// GET /api/admin/account-periods?user_id=N — that user's devices, periods, team joins
+router.get('/account-periods', requireSuperAdmin, (req, res) => {
+  const db = getDb();
+  const accounts = db.prepare(`
+    SELECT claude_account_uuid AS account_uuid, claude_account_name AS account_name, name AS team_name
+    FROM teams WHERE claude_account_uuid IS NOT NULL ORDER BY name
+  `).all();
+  const userId = parseInt(req.query.user_id, 10);
+  if (!userId) {
+    const users = db.prepare(`
+      SELECT u.id, u.name, u.email, u.avatar, u.claude_account_name,
+        (SELECT COUNT(*) FROM team_members tm JOIN teams t ON t.id = tm.team_id
+          WHERE tm.user_id = u.id AND t.claude_account_uuid IS NOT NULL) AS account_team_count,
+        (SELECT COUNT(DISTINCT p.account_uuid) FROM device_account_periods p
+          JOIN devices d ON d.id = p.device_id WHERE d.user_id = u.id) AS period_account_count
+      FROM users u
+      WHERE EXISTS (SELECT 1 FROM devices d WHERE d.user_id = u.id)
+      ORDER BY (account_team_count > 1 OR period_account_count > 1) DESC, u.name
+    `).all();
+    return res.json({ users, accounts });
+  }
+  const user = db.prepare('SELECT id, name, email, avatar, claude_account_uuid, claude_account_name FROM users WHERE id = ?').get(userId);
+  if (!user) return res.status(404).json({ error: 'User not found' });
+  const devices = db.prepare(`
+    SELECT d.id, d.device_name, d.hostname, d.is_active, d.last_seen,
+      (SELECT MIN(hour_slot) FROM hourly_reports WHERE device_id = d.id) AS first_usage,
+      (SELECT MAX(hour_slot) FROM hourly_reports WHERE device_id = d.id) AS last_usage
+    FROM devices d WHERE d.user_id = ? ORDER BY d.is_active DESC, d.last_seen DESC
+  `).all(userId);
+  const periodsStmt = db.prepare(`
+    SELECT id, account_uuid, account_name, started_at, ended_at, source
+    FROM device_account_periods WHERE device_id = ? ORDER BY started_at, id
+  `);
+  for (const d of devices) d.periods = periodsStmt.all(d.id);
+  const joins = db.prepare(`
+    SELECT t.id AS team_id, t.name AS team_name, t.claude_account_uuid AS account_uuid, tm.added_at
+    FROM team_members tm JOIN teams t ON t.id = tm.team_id
+    WHERE tm.user_id = ? ORDER BY tm.added_at
+  `).all(userId);
+  res.json({ user, devices, joins, accounts });
+});
+
+// PUT /api/admin/devices/:id/account-periods — replace a device's whole period list.
+// Body: { periods: [{ account_uuid, started_at, ended_at|null }] }, times 'YYYY-MM-DD HH:MM' UTC.
+// The first period may start at '0000-01-01 00:00' (= all earlier history).
+router.put('/devices/:id/account-periods', requireSuperAdmin, (req, res) => {
+  const db = getDb();
+  const deviceId = parseInt(req.params.id, 10);
+  if (!db.prepare('SELECT 1 FROM devices WHERE id = ?').get(deviceId)) return res.status(404).json({ error: 'Device not found' });
+  const periods = req.body && req.body.periods;
+  if (!Array.isArray(periods)) return res.status(400).json({ error: 'periods must be an array' });
+  const names = {};
+  for (const a of db.prepare('SELECT claude_account_uuid, claude_account_name FROM teams WHERE claude_account_uuid IS NOT NULL').all()) {
+    names[a.claude_account_uuid] = a.claude_account_name;
+  }
+  const clean = [];
+  for (const [i, p] of periods.entries()) {
+    const n = i + 1;
+    const start = String((p && p.started_at) || '').trim();
+    const end = p && p.ended_at ? String(p.ended_at).trim() : null;
+    if (!p || !names.hasOwnProperty(p.account_uuid)) return res.status(400).json({ error: `Row ${n}: unknown account` });
+    if (!SLOT_RE.test(start)) return res.status(400).json({ error: `Row ${n}: start must be YYYY-MM-DD HH:MM` });
+    if (end !== null && !SLOT_RE.test(end)) return res.status(400).json({ error: `Row ${n}: end must be YYYY-MM-DD HH:MM or empty` });
+    if (end !== null && end <= start) return res.status(400).json({ error: `Row ${n}: end must be after start` });
+    clean.push({ account_uuid: p.account_uuid, account_name: names[p.account_uuid], started_at: start, ended_at: end });
+  }
+  clean.sort((a, b) => a.started_at.localeCompare(b.started_at));
+  for (let i = 0; i < clean.length; i++) {
+    const p = clean[i];
+    if (p.ended_at === null && i < clean.length - 1) return res.status(400).json({ error: 'Only the latest period can be open-ended' });
+    if (i > 0 && clean[i - 1].ended_at > p.started_at) {
+      return res.status(400).json({ error: `Periods overlap: ${clean[i - 1].account_name} ends ${clean[i - 1].ended_at}, ${p.account_name} starts ${p.started_at}` });
+    }
+  }
+  db.transaction(() => {
+    db.prepare('DELETE FROM device_account_periods WHERE device_id = ?').run(deviceId);
+    const ins = db.prepare("INSERT INTO device_account_periods (device_id, account_uuid, account_name, started_at, ended_at, source) VALUES (?, ?, ?, ?, ?, 'admin')");
+    for (const p of clean) ins.run(deviceId, p.account_uuid, p.account_name, p.started_at, p.ended_at);
+  })();
+  res.json({ ok: true, periods: db.prepare('SELECT id, account_uuid, account_name, started_at, ended_at, source FROM device_account_periods WHERE device_id = ? ORDER BY started_at').all(deviceId) });
+});
+
 module.exports = router;

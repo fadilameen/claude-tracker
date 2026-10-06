@@ -1848,8 +1848,9 @@ async function renderTLDevices(){
     if(!devs.length){body.innerHTML='<tr><td colspan="8" style="text-align:center;color:var(--muted-foreground);padding:24px">No member devices have synced yet.</td></tr>';return;}
     // Team rate limit comes from the most-recently-fetched snapshot among members — mark & float it to top.
     let sourceId=null,sourceTs=null;
+    // Devices now logged into another Claude account report THAT account's limits — never the team's source.
     for(const d of devs){
-      if(d.rl_fetched_at&&(!sourceTs||d.rl_fetched_at>sourceTs)){sourceTs=d.rl_fetched_at;sourceId=d.id;}
+      if(d.on_team_account!==false&&d.rl_fetched_at&&(!sourceTs||d.rl_fetched_at>sourceTs)){sourceTs=d.rl_fetched_at;sourceId=d.id;}
     }
     const ordered=devs.slice().sort((a,b)=>(a.id===sourceId?-1:b.id===sourceId?1:0));
     body.innerHTML=ordered.map(d=>{
@@ -1865,12 +1866,15 @@ async function renderTLDevices(){
         rl=`<div style="font-size:12px;font-weight:${isSource?'600':'400'};color:${col}">S ${sp} · W ${wp}</div><div style="font-size:10px;color:var(--muted-foreground)">${tlAgo(d.rl_fetched_at)}</div>`;
       }
       const sourceHint=isSource?` <span title="Team rate limit is read from this device" style="display:inline-flex;align-items:center;gap:4px;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:oklch(0.78 0.17 155);background:oklch(0.78 0.17 155/0.12);border:1px solid oklch(0.78 0.17 155/0.3);border-radius:20px;padding:1px 7px;vertical-align:middle"><span class="dv-dot dv-online"></span>rate source</span>`:'';
-      return`<tr>
+      // Switched to another Claude account: row stays (their in-period usage still counts here), muted.
+      const offAcct=d.on_team_account===false;
+      const offHint=offAcct?` <span title="This device is now logged into another Claude account. Only its usage from while it was on this team's account is counted here." style="display:inline-flex;align-items:center;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted-foreground);background:oklch(0.68 0.03 270/0.12);border:1px solid oklch(0.68 0.03 270/0.3);border-radius:20px;padding:1px 7px;vertical-align:middle">now on ${esc(d.current_account_name||'another account')}</span>`:'';
+      return`<tr${offAcct?' style="opacity:.55"':''}>
         <td>
           <div style="display:flex;align-items:center;gap:10px">
             ${tlDevAvatar(d)}
             <div style="min-width:0">
-              <div style="font-weight:500">${esc(d.name||d.email)}${sourceHint}</div>
+              <div style="font-weight:500">${esc(d.name||d.email)}${sourceHint}${offHint}</div>
               <div style="font-size:11px;color:var(--muted-foreground)">${esc(devLine||d.email)}</div>
               ${isOutdated&&(window._meIsAdmin||isTeamAdmin)?`<button onclick="tlUpdateDevice(${d.id},${JSON.stringify(latestVer)})" style="margin-top:3px;font-size:10px;padding:2px 7px;border-radius:10px;border:1px solid oklch(0.78 0.17 210/0.4);background:oklch(0.78 0.17 210/0.1);color:oklch(0.78 0.17 210);cursor:pointer;font-family:inherit">↑ update</button>`:''}
             </div>
