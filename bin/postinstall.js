@@ -3,7 +3,14 @@
 
 const { configExists, getConfig } = require('../lib/config');
 
+// npm sets npm_config_global=true for `npm install -g`. Any other install (a project's
+// node_modules, a transitive dependency) must not touch the user's sync schedule:
+// re-pointing cron + the systemd/launchd daemon at that copy breaks auto-sync the
+// moment the project's node_modules is cleaned or rebuilt.
+const isGlobal = process.env.npm_config_global === 'true';
+
 if (configExists()) {
+  if (!isGlobal) process.exit(0);
   // Already configured — refresh cron/daemon so node path stays current after npm update.
   try {
     const config = getConfig();
