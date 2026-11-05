@@ -153,6 +153,9 @@ router.get('/leaderboard', requireAuth, (req, res) => {
 
 
 const _MODEL_PRICES = {
+  'claude-opus-5-5':           { inp: 4,  out: 20,  cw: 5.00,  cw1h: 8.00,  cr: 0.20 }, // cache read 0.05x on Opus 5.5
+  'claude-sonnet-5-5':         { inp: 2,  out: 10,  cw: 2.50,  cw1h: 4.00,  cr: 0.20 },
+  'claude-haiku-5-5':          { inp: 0.10,out: 0.50,cw: 0.125,cw1h: 0.20, cr: 0.01 }, // ≤100K-prompt tier; >100K is 5x
   'claude-opus-5':             { inp: 5,  out: 25,  cw: 6.25,  cw1h: 10.00, cr: 0.50 },
   'claude-sonnet-5':           { inp: 2,  out: 10,  cw: 2.50,  cw1h: 4.00,  cr: 0.20 },
   'claude-fable-5-1':          { inp: 10, out: 50,  cw: 12.50, cw1h: 20.00, cr: 0.25 }, // cache read 0.025x on Fable 5.1
@@ -180,16 +183,19 @@ const _MODEL_PRICES = {
 const _FAMILY_PRICES = [
   ['fable',  _MODEL_PRICES['claude-fable-5-1']],
   ['mythos', _MODEL_PRICES['claude-mythos-5-1']],
-  ['opus',   _MODEL_PRICES['claude-opus-5']],
-  ['haiku',  _MODEL_PRICES['claude-haiku-4-5']],
-  ['sonnet', _MODEL_PRICES['claude-sonnet-5']],
+  ['opus',   _MODEL_PRICES['claude-opus-5-5']],
+  ['haiku',  _MODEL_PRICES['claude-haiku-5-5']],
+  ['sonnet', _MODEL_PRICES['claude-sonnet-5-5']],
 ];
 const _DEFAULT_PRICES = { inp: 3, out: 15, cw: 3.75, cw1h: 6.00, cr: 0.30 };
+const _MODEL_PRICES_KEYS = Object.keys(_MODEL_PRICES).sort((a, b) => b.length - a.length);
 function _getModelPrices(model) {
   if (!model) return _DEFAULT_PRICES;
   if (_MODEL_PRICES[model]) return _MODEL_PRICES[model];
   const base = model.replace(/-fast$/, '');
   if (_MODEL_PRICES[base]) return _MODEL_PRICES[base];
+  const pk = _MODEL_PRICES_KEYS.find(k => base.startsWith(k));
+  if (pk) return _MODEL_PRICES[pk];
   for (const [fam, p] of _FAMILY_PRICES) { if (base.includes(fam)) return p; }
   return _DEFAULT_PRICES;
 }
