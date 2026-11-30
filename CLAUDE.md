@@ -69,13 +69,13 @@ Key invariants:
 
 ## Cost calculation
 
-Cost is computed **only in the browser** (dashboard.html / admin.html), never server-side. Formula:
+Cost is computed in the browser (dashboard.html / leaderboard.html), plus server-side for team cost breakdowns in `routes/teams.js`. Formula:
 
 ```js
 (inp * p.input + out * p.output + cr * p.cache_read + cc * p.cache_write + (cc1h||0) * p.input * 2) / 1e6
 ```
 
-`PRICING` table in dashboard.html is the single source of truth — update there if model prices change. `isBillable(model)` returns false for non-Claude models; those rows show `—` cost. Pricing is duplicated in admin.html — keep both in sync.
+`PRICING` table in dashboard.html is the primary source of truth — update there if model prices change (official rates: https://platform.claude.com/docs/en/about-claude/pricing). `isBillable(model)` returns false for non-Claude models; those rows show `—` cost. Pricing is duplicated in `leaderboard.html` (`PRICING`) and server-side in `routes/teams.js` (`MODEL_PRICES`, team cost breakdowns) — keep all three in sync.
 
 ## Auth
 
