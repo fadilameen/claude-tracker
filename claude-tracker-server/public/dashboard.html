@@ -858,15 +858,12 @@ const PRICING={
   'claude-opus-4-1':{input:15,output:75,cache_write:18.75,cache_read:1.5},
   'claude-opus-4':{input:15,output:75,cache_write:18.75,cache_read:1.5},
   'claude-3-opus':{input:15,output:75,cache_write:18.75,cache_read:1.5},
-  'claude-sonnet-4-7':{input:3,output:15,cache_write:3.75,cache_read:.3},
   'claude-sonnet-4-6':{input:3,output:15,cache_write:3.75,cache_read:.3},
   'claude-sonnet-4-5':{input:3,output:15,cache_write:3.75,cache_read:.3},
   'claude-sonnet-4':{input:3,output:15,cache_write:3.75,cache_read:.3},
   'claude-3-7-sonnet':{input:3,output:15,cache_write:3.75,cache_read:.3},
   'claude-3-5-sonnet':{input:3,output:15,cache_write:3.75,cache_read:.3},
-  'claude-haiku-4-6':{input:1,output:5,cache_write:1.25,cache_read:.1},
   'claude-haiku-4-5':{input:1,output:5,cache_write:1.25,cache_read:.1},
-  'claude-haiku-4':{input:1,output:5,cache_write:1.25,cache_read:.1},
   'claude-3-5-haiku':{input:.8,output:4,cache_write:1,cache_read:.08},
   'claude-3-haiku':{input:.25,output:1.25,cache_write:.3,cache_read:.03},
   'claude-fable-5-2':{input:8,output:40,cache_write:10,cache_read:.2},
@@ -875,7 +872,6 @@ const PRICING={
   'claude-mythos-5-1':{input:10,output:50,cache_write:12.5,cache_read:.25},
   'claude-fable-5':{input:10,output:50,cache_write:12.5,cache_read:1},
   'claude-mythos-5':{input:10,output:50,cache_write:12.5,cache_read:1},
-  'claude-fable-4':{input:3,output:15,cache_write:3.75,cache_read:.3},
 };
 const _PK=Object.keys(PRICING).sort((a,b)=>b.length-a.length);
 function isBillable(m){if(!m)return false;const ml=m.toLowerCase();return ml.includes('opus')||ml.includes('sonnet')||ml.includes('haiku')||ml.includes('fable')||ml.includes('mythos');}
