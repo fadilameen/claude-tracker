@@ -154,10 +154,12 @@ router.get('/leaderboard', requireAuth, (req, res) => {
 
 const _MODEL_PRICES = {
   'claude-opus-5-5':           { inp: 4,  out: 20,  cw: 5.00,  cw1h: 8.00,  cr: 0.20 }, // cache read 0.05x on Opus 5.5
-  'claude-sonnet-5-5':         { inp: 2,  out: 10,  cw: 2.50,  cw1h: 4.00,  cr: 0.20 },
+  'claude-sonnet-5-5':         { inp: 2,  out: 10,  cw: 2.50,  cw1h: 4.00,  cr: 0.10 }, // cache read 0.05x on Sonnet 5.5
   'claude-haiku-5-5':          { inp: 0.10,out: 0.50,cw: 0.125,cw1h: 0.20, cr: 0.01 }, // ≤100K-prompt tier; >100K is 5x
   'claude-opus-5':             { inp: 5,  out: 25,  cw: 6.25,  cw1h: 10.00, cr: 0.50 },
   'claude-sonnet-5':           { inp: 2,  out: 10,  cw: 2.50,  cw1h: 4.00,  cr: 0.20 },
+  'claude-fable-5-2':          { inp: 8,  out: 40,  cw: 10.00, cw1h: 16.00, cr: 0.20 }, // cache read 0.025x on Fable 5.2
+  'claude-mythos-5-2':         { inp: 8,  out: 40,  cw: 10.00, cw1h: 16.00, cr: 0.20 },
   'claude-fable-5-1':          { inp: 10, out: 50,  cw: 12.50, cw1h: 20.00, cr: 0.25 }, // cache read 0.025x on Fable 5.1
   'claude-mythos-5-1':         { inp: 10, out: 50,  cw: 12.50, cw1h: 20.00, cr: 0.25 },
   'claude-fable-5':            { inp: 10, out: 50,  cw: 12.50, cw1h: 20.00, cr: 1.00 },
@@ -169,20 +171,18 @@ const _MODEL_PRICES = {
   'claude-opus-4-1':           { inp: 15, out: 75,  cw: 18.75, cw1h: 30.00, cr: 1.50 },
   'claude-opus-4':             { inp: 15, out: 75,  cw: 18.75, cw1h: 30.00, cr: 1.50 },
   'claude-3-opus':             { inp: 15, out: 75,  cw: 18.75, cw1h: 30.00, cr: 1.50 },
-  'claude-sonnet-4-7':         { inp: 3,  out: 15,  cw: 3.75,  cw1h: 6.00,  cr: 0.30 },
   'claude-sonnet-4-6':         { inp: 3,  out: 15,  cw: 3.75,  cw1h: 6.00,  cr: 0.30 },
   'claude-sonnet-4-5':         { inp: 3,  out: 15,  cw: 3.75,  cw1h: 6.00,  cr: 0.30 },
-  'claude-haiku-4-6':          { inp: 1,  out: 5,   cw: 1.25,  cw1h: 2.00,  cr: 0.10 },
+  'claude-sonnet-4':           { inp: 3,  out: 15,  cw: 3.75,  cw1h: 6.00,  cr: 0.30 },
   'claude-haiku-4-5-20251001': { inp: 1,  out: 5,   cw: 1.25,  cw1h: 2.00,  cr: 0.10 },
   'claude-haiku-4-5':          { inp: 1,  out: 5,   cw: 1.25,  cw1h: 2.00,  cr: 0.10 },
   'claude-3-5-haiku':          { inp: 0.8,out: 4,   cw: 1.00,  cw1h: 1.60,  cr: 0.08 },
   'claude-3-haiku':            { inp: 0.25,out: 1.25,cw: 0.30, cw1h: 0.50,  cr: 0.03 },
-  'claude-fable-4':            { inp: 3,  out: 15,  cw: 3.75,  cw1h: 6.00,  cr: 0.30 },
   '<synthetic>':               { inp: 0,  out: 0,   cw: 0,     cw1h: 0,     cr: 0    },
 };
 const _FAMILY_PRICES = [
-  ['fable',  _MODEL_PRICES['claude-fable-5-1']],
-  ['mythos', _MODEL_PRICES['claude-mythos-5-1']],
+  ['fable',  _MODEL_PRICES['claude-fable-5-2']],
+  ['mythos', _MODEL_PRICES['claude-mythos-5-2']],
   ['opus',   _MODEL_PRICES['claude-opus-5-5']],
   ['haiku',  _MODEL_PRICES['claude-haiku-5-5']],
   ['sonnet', _MODEL_PRICES['claude-sonnet-5-5']],
