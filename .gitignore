@@ -3,6 +3,7 @@ claude-tracker-server/node_modules/
 claude-tracker-server/data.db
 claude-tracker-server/.env
 *.log
-lovable-project-a6237cf5/
 *.db-shm
 *.db-wal
+.DS_Store
+.env

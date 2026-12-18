@@ -2,6 +2,25 @@
   "name": "claude-team-tracker",
   "version": "1.2.4",
   "description": "Track Claude Code token usage across your team",
+  "keywords": [
+    "claude",
+    "claude-code",
+    "anthropic",
+    "usage",
+    "tokens",
+    "tracker",
+    "team",
+    "cli"
+  ],
+  "homepage": "https://github.com/fadilameen/claude-tracker#readme",
+  "bugs": {
+    "url": "https://github.com/fadilameen/claude-tracker/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fadilameen/claude-tracker.git"
+  },
+  "license": "MIT",
   "main": "lib/scanner.js",
   "scripts": {
     "postinstall": "node ./bin/postinstall.js"
@@ -23,6 +42,5 @@
   },
   "engines": {
     "node": ">=18.0.0"
-  },
-  "license": "MIT"
+  }
 }

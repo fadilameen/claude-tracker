@@ -6,4 +6,6 @@ claude-tracker-server/.env
 *.log
 .git
 test
-lovable-project-a6237cf5
+docs
+deploy
+*.md
