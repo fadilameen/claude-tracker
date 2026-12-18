@@ -38,8 +38,12 @@ Keep each commit focused on one change, and use the body to explain *why*.
 
 ## Releasing
 
-> ⚠️ Client distribution is currently broken: the npm package was taken down on 2026-12-03, and remote client updates are disabled. The steps below update the server and the advertised version, but a new client has to be installed by hand (`npm install -g github:fadilameen/claude-tracker`). See [README → Known issues](README.md#known-issues).
+The client is distributed as a tarball on GitHub Releases (npm no longer hosts it; see [README → Known issues](README.md#known-issues)).
 
-1. Bump `version` in the root `package.json`. Clients report it as `client_version`, and admin "update clients" targets it.
-2. Commit, then push to `main`.
-3. Deploy the server as described in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+1. Bump `version` in the root `package.json` (`npm version <x.y.z> --no-git-tag-version`). Clients report it as `client_version`.
+2. Commit and push to `main`.
+3. Build the tarball: `npm pack --ignore-scripts`. Copy it to `claude-team-tracker.tgz` as well, because the stable name powers the `releases/latest/download/` install link.
+4. Create a GitHub release `v<x.y.z>` and attach **both** files. Put the output of `sha256sum` in the release notes.
+5. Deploy the server as described in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
+Existing clients don't update themselves (remote update is disabled), so tell users to re-run the install command from the README.

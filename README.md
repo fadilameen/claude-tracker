@@ -99,25 +99,43 @@ Full details, including the data model, deduplication rules, cost formula and te
 
 **Requirements:** Node.js ≥ 18, and Claude Code already in use on the machine. Linux and macOS are supported. Windows is not supported: there is no scheduler integration for it, so you'd have to run `sync` yourself.
 
-```bash
-# Install from GitHub
-npm install -g --allow-scripts=claude-team-tracker github:fadilameen/claude-tracker
-```
+### Install
 
-> ⚠️ **Do not install `claude-team-tracker` from the public npm registry.** The registry name now holds npm's `0.0.1-security` placeholder and is no longer this tool.
-
-The postinstall hook starts the setup wizard. You can also start it yourself:
+Releases are published as a tarball on [GitHub Releases](https://github.com/fadilameen/claude-tracker/releases). Install the latest one:
 
 ```bash
-claude-team-tracker setup
+npm install -g --allow-scripts=claude-team-tracker \
+  https://github.com/fadilameen/claude-tracker/releases/latest/download/claude-team-tracker.tgz
 ```
 
-1. The CLI asks the server for a pairing code and prints an approval URL.
-2. Open the URL, sign in with Google and approve the device. The code expires in 10 minutes.
-3. The CLI receives its device API key, saves `~/.claude-tracker/config.json` and installs:
-   - **Linux:** a crontab entry for `sync` every 10 minutes, plus a `systemd --user` service (`claude-team-tracker.service`) for the command daemon.
-   - **macOS:** LaunchAgents `com.claudetracker.plist` (sync) and `com.claudetracker.poll.plist` (daemon).
-4. A first sync runs straight away.
+- **Pin a version:** use `https://github.com/fadilameen/claude-tracker/releases/download/v1.2.5/claude-team-tracker-1.2.5.tgz`. Each release page lists the SHA-256 of the tarball, so you can check it first with `sha256sum`.
+- **From source instead:** `npm install -g --allow-scripts=claude-team-tracker github:fadilameen/claude-tracker`.
+- **`--allow-scripts`:** recent npm versions skip install scripts unless you allow them. If the setup wizard doesn't start by itself after install, run `claude-team-tracker setup`.
+
+> ⚠️ **Do not install `claude-team-tracker` from the public npm registry** (`npm i claude-team-tracker`). The registry name now holds npm's `0.0.1-security` placeholder and is no longer this tool.
+
+**What the install does.** Be aware of this before you run it. After installing, the setup wizard:
+
+1. asks the server for a pairing code and prints an approval URL;
+2. waits while you open the URL, sign in with Google and approve the device (the code expires in 10 minutes);
+3. saves `~/.claude-tracker/config.json` with a per-device API key;
+4. installs a background schedule:
+   - **Linux:** a crontab entry that runs `sync` every 10 minutes, and a `systemd --user` service (`claude-team-tracker.service`) for the command daemon. It also runs `loginctl enable-linger` so the service survives logout.
+   - **macOS:** LaunchAgents `com.claudetracker.plist` (sync) and `com.claudetracker.poll.plist` (daemon);
+5. runs a first sync.
+
+The server can ask the daemon to rescan or show a desktop notification. It cannot install software on your machine (remote updates are disabled; see [Known issues](#known-issues)). What gets uploaded is listed under [What data leaves your machine](#what-data-leaves-your-machine).
+
+**Update:** run the install command again. If a config already exists, the postinstall step only refreshes the schedule.
+
+**Uninstall:**
+
+```bash
+claude-team-tracker uninstall      # removes the cron/systemd/launchd entries and ~/.claude-tracker/
+npm uninstall -g claude-team-tracker
+```
+
+**Check it works:** `claude-team-tracker status` shows the server, device name, sync interval, last sync and your Claude profile.
 
 ### Commands
 
@@ -238,7 +256,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the full workflow.
 
 > ⚠️ **Remote client updates are disabled.** npm took the `claude-team-tracker` package down on 2026-12-03 (the registry now serves only a `0.0.1-security` placeholder), and the update feature installed from the registry. The feature is commented out everywhere (client handler, server routes, admin and dashboard UI), and the server never hands an `update_client` command to a device. Re-enabling it needs a new distribution channel first. Search the code for `DISABLED: remote client update`.
 >
-> Until then, update clients by hand with `npm install -g github:fadilameen/claude-tracker`. The onboarding command shown on the dashboard still points at the registry and should not be used.
+> Until then, update clients by hand by re-running the [install command](#install).
 
 ---
 

@@ -1,6 +1,6 @@
 {
   "name": "claude-team-tracker",
-  "version": "1.2.4",
+  "version": "1.2.5",
   "description": "Track Claude Code token usage across your team",
   "keywords": [
     "claude",
