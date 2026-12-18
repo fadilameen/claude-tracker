@@ -1,0 +1,49 @@
+# Production compose file (tracker.clawodoo.com, Hetzner host `ssh assista`).
+#
+# Live copy: /home/ubuntu/deploy/claude-tracker/docker-compose.yml
+# Layout on the server:
+#   /home/ubuntu/deploy/claude-tracker/
+#     docker-compose.yml   <- this file
+#     .env                 <- secrets (GOOGLE_CLIENT_ID/SECRET, SESSION_SECRET, ADMIN_EMAILS, BASE_URL) — never commit
+#     repo/                <- git clone of this repository (build context)
+#
+# Deploy:
+#   cd /home/ubuntu/deploy/claude-tracker/repo && git pull --ff-only origin main
+#   cd .. && docker compose up -d --build
+#
+# TLS + routing via Traefik on the external `web` network. SQLite lives in the ct-data volume.
+
+services:
+  claude-tracker:
+    build:
+      context: ./repo
+      dockerfile: Dockerfile
+    container_name: claude-tracker
+    restart: unless-stopped
+    env_file: .env
+
+    environment:
+      - DB_PATH=/data/data.db
+      - PORT=3050
+
+    volumes:
+      - ct-data:/data
+
+    networks:
+      - web
+
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.claude-tracker.rule=Host(`tracker.clawodoo.com`)"
+      - "traefik.http.routers.claude-tracker.entrypoints=websecure"
+      - "traefik.http.routers.claude-tracker.tls=true"
+      - "traefik.http.routers.claude-tracker.tls.certresolver=letsencrypt"
+      - "traefik.http.services.claude-tracker.loadbalancer.server.port=3050"
+      - "traefik.docker.network=web"
+
+volumes:
+  ct-data:
+
+networks:
+  web:
+    external: true
