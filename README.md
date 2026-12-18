@@ -8,7 +8,7 @@ A lightweight client runs on each engineer's machine. It reads the local Claude 
 - **Cost estimates.** Costs are calculated per model from official Claude API pricing, including 5-minute and 1-hour cache writes.
 - **Rate-limit visibility.** The tracker shows each device's 5-hour and 7-day utilisation, taken from the account's Claude OAuth usage endpoint.
 - **Teams.** Usage is attributed to a team by the Claude account it came from, not just by membership (see [Team attribution](docs/ARCHITECTURE.md#team-attribution)).
-- **Remote control.** Admins can trigger syncs, push desktop notifications and update clients through a long-poll command channel.
+- **Remote control.** Admins can trigger syncs, push desktop notifications and update clients through a long-poll command channel. Remote client updates are currently broken; see [Known issues](#known-issues).
 
 ---
 
@@ -20,6 +20,7 @@ A lightweight client runs on each engineer's machine. It reads the local Claude 
 - [Server: self-hosting](#server-self-hosting)
 - [What data leaves your machine](#what-data-leaves-your-machine)
 - [Development](#development)
+- [Known issues](#known-issues)
 - [Documentation](#documentation)
 - [License](#license)
 
@@ -230,6 +231,17 @@ Conventions:
 - Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat(teams): …`, `fix(pricing): …`).
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the full workflow.
+
+---
+
+## Known issues
+
+> ⚠️ **Client distribution is broken.** npm took the `claude-team-tracker` package down on 2026-12-03, and the registry now serves only the `0.0.1-security` placeholder. Two parts of the system still install from the registry:
+>
+> - **Admin → Update clients** (and the team and per-device update buttons) make clients run `npm install -g claude-team-tracker@latest`. That installs the placeholder over the real client and breaks sync and the daemon on every targeted machine. **Don't use these buttons until distribution is fixed.**
+> - The onboarding command shown on the dashboard installs from the registry.
+>
+> Until then, install from GitHub as described above.
 
 ---
 

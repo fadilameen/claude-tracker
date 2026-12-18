@@ -38,6 +38,8 @@ Keep each commit focused on one change, and use the body to explain *why*.
 
 ## Releasing
 
+> ⚠️ Client distribution is currently broken: the npm package was taken down on 2026-12-03. The steps below update the server and the advertised version, but they can't deliver a new client to machines until distribution is restored (see [README → Known issues](README.md#known-issues)).
+
 1. Bump `version` in the root `package.json`. Clients report it as `client_version`, and admin "update clients" targets it.
 2. Commit, then push to `main`.
 3. Deploy the server as described in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).

@@ -148,7 +148,8 @@ Every usage query in `routes/teams.js` filters through `inTeamAccount(dev, ts)`,
 
   The client acknowledges each one with `POST /api/commands/:id/result`.
 - **Live UI (server → browser):** `GET /api/events` is a server-sent events stream (`lib/sse.js`). Pages refresh when `data_updated` arrives.
-- **`update_client`** runs `npm install -g claude-team-tracker@<version>`, re-points the scheduler at the new global copy and exits. systemd or launchd then restarts the daemon.
+- **`update_client`** runs `npm install -g claude-team-tracker@<version>` from the **npm registry**, re-points the scheduler at the new global copy and exits. systemd or launchd then restarts the daemon. If no version is given, it installs `@latest`.
+  - ⚠️ **Not working right now.** npm took the package down on 2026-12-03. `@latest` now resolves to the `0.0.1-security` placeholder, and a pinned version no longer exists. `POST /api/admin/update-clients` queues the command without a version, so it would install the placeholder and break the targeted clients.
 
 ## Authentication and roles
 
