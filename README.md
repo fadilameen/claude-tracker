@@ -8,7 +8,7 @@ A lightweight client runs on each engineer's machine. It reads the local Claude 
 - **Cost estimates.** Costs are calculated per model from official Claude API pricing, including 5-minute and 1-hour cache writes.
 - **Rate-limit visibility.** The tracker shows each device's 5-hour and 7-day utilisation, taken from the account's Claude OAuth usage endpoint.
 - **Teams.** Usage is attributed to a team by the Claude account it came from, not just by membership (see [Team attribution](docs/ARCHITECTURE.md#team-attribution)).
-- **Remote control.** Admins can trigger syncs, push desktop notifications and update clients through a long-poll command channel. Remote client updates are currently broken; see [Known issues](#known-issues).
+- **Remote control.** Admins can trigger syncs and push desktop notifications through a long-poll command channel. Remote client updates are disabled (see [Known issues](#known-issues)).
 
 ---
 
@@ -56,7 +56,7 @@ flowchart LR
 | `lib/scanner.js` | Parses Claude Code JSONL logs, deduplicates messages and aggregates usage by day, hour, minute and session |
 | `lib/reporter.js` | Sends the aggregated report to `POST /api/report` |
 | `lib/rate-limits.js` | Fetches 5-hour and 7-day utilisation plus the account profile from Anthropic's OAuth endpoints |
-| `lib/poller.js` | Long-poll daemon that runs server commands (sync, notify, update) |
+| `lib/poller.js` | Long-poll daemon that runs server commands (rescan, notify) |
 | `lib/setup.js` | Pairs the device with the server in the browser and installs cron/systemd (Linux) or launchd (macOS) |
 | `claude-tracker-server/` | Express 5 API, Google OAuth (Passport), SQLite (`better-sqlite3`), static frontend |
 
@@ -187,7 +187,7 @@ The schema is created automatically on first start, and migrations run on every 
 | `/teams.html` | team members | Team usage, limits, sessions, per-device breakdown |
 | `/team-management.html` | team admins | Members, roles and limits |
 | `/leaderboard.html` | users | Rankings by cost or tokens over rolling windows |
-| `/admin.html` | admins | All users and devices, client updates, notifications, account periods |
+| `/admin.html` | admins | All users and devices, notifications, account periods |
 
 The API reference is in [docs/API.md](docs/API.md).
 
@@ -236,12 +236,9 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the full workflow.
 
 ## Known issues
 
-> ⚠️ **Client distribution is broken.** npm took the `claude-team-tracker` package down on 2026-12-03, and the registry now serves only the `0.0.1-security` placeholder. Two parts of the system still install from the registry:
+> ⚠️ **Remote client updates are disabled.** npm took the `claude-team-tracker` package down on 2026-12-03 (the registry now serves only a `0.0.1-security` placeholder), and the update feature installed from the registry. The feature is commented out everywhere (client handler, server routes, admin and dashboard UI), and the server never hands an `update_client` command to a device. Re-enabling it needs a new distribution channel first. Search the code for `DISABLED: remote client update`.
 >
-> - **Admin → Update clients** (and the team and per-device update buttons) make clients run `npm install -g claude-team-tracker@latest`. That installs the placeholder over the real client and breaks sync and the daemon on every targeted machine. **Don't use these buttons until distribution is fixed.**
-> - The onboarding command shown on the dashboard installs from the registry.
->
-> Until then, install from GitHub as described above.
+> Until then, update clients by hand with `npm install -g github:fadilameen/claude-tracker`. The onboarding command shown on the dashboard still points at the registry and should not be used.
 
 ---
 

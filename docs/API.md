@@ -45,6 +45,8 @@ All endpoints are relative to `BASE_URL`. Request and response bodies are JSON u
 |---|---|---|---|
 | POST | `/api/report` | device | Upload a usage report. See [Report payload](#report-payload). |
 
+> **Removed:** the remote client-update endpoints (`POST /api/commands/update-client/:deviceId`, `POST /api/teams/:id/update-clients`, `POST /api/admin/update-clients`, `GET /api/admin/update-history`) are commented out; they return 404. See the README's Known issues.
+
 ## Commands — `/api/commands`
 
 | Method | Path | Auth | Description |
@@ -52,7 +54,6 @@ All endpoints are relative to `BASE_URL`. Request and response bodies are JSON u
 | GET | `/api/commands` | device | Long-poll for up to 29 s and return pending commands |
 | POST | `/api/commands/:id/result` | device | Acknowledge a command with its result |
 | POST | `/api/commands/sync-mine` | user | Queue a rescan on the current user's devices |
-| POST | `/api/commands/update-client/:deviceId` | user | Queue a client update for one device (team admin of the owner, or admin) |
 | POST | `/api/commands/update-all` | admin | Queue a rescan on every active device |
 | POST | `/api/commands/broadcast` | admin | Queue a desktop notification on every active device |
 
@@ -97,7 +98,6 @@ All endpoints are relative to `BASE_URL`. Request and response bodies are JSON u
 | GET | `/api/teams/:id/limits-usage` | team-member | Rate-limit snapshot plus per-user usage for the current session and week |
 | GET | `/api/teams/:id/sessions` | team-member | Merged session windows for the shared account |
 | POST | `/api/teams/:id/sync` | team-member | Queue a rescan on all team devices |
-| POST | `/api/teams/:id/update-clients` | team-admin | Queue a client update for outdated team devices |
 | POST | `/api/teams/:id/notify` | admin | Send a desktop notification to team devices |
 
 Every usage query in this group is filtered by account period. See [Team attribution](ARCHITECTURE.md#team-attribution).
@@ -109,8 +109,6 @@ Every usage query in this group is filtered by account period. See [Team attribu
 | GET | `/api/admin/users` | admin | Per-user overview |
 | GET | `/api/admin/devices` | admin | Per-device activity across all users |
 | GET | `/api/admin/users/search?q=` | user | Find users by email or name (used when adding team members) |
-| POST | `/api/admin/update-clients` | admin | Queue updates for outdated devices, or for `{ device_ids: [...] }` |
-| GET | `/api/admin/update-history` | admin | Log of `update_client` commands |
 | POST | `/api/admin/notify-users` | admin | Send a desktop notification to specific users' devices |
 | GET | `/api/admin/account-periods[?user_id=N]` | admin | Account-period overview, or one user's devices and periods |
 | PUT | `/api/admin/devices/:id/account-periods` | admin | Replace a device's periods. Body `{ periods: [{ account_uuid, started_at, ended_at \| null }] }`, times `'YYYY-MM-DD HH:MM'` UTC. The list must not be empty. |

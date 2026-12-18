@@ -297,6 +297,7 @@ input[type=checkbox]{accent-color:var(--primary);width:15px;height:15px;cursor:p
     </section>
 
     <!-- Client updates -->
+    <!-- DISABLED: remote client update (npm package taken down 2026-12-03; see README -> Known issues).
     <section class="glass-card section-card" style="margin-top:20px">
       <header>
         <div>
@@ -322,7 +323,7 @@ input[type=checkbox]{accent-color:var(--primary);width:15px;height:15px;cursor:p
       </div>
     </section>
 
-    <!-- Update command history -->
+    [Update command history]
     <section class="glass-card section-card" style="margin-top:20px">
       <header>
         <div>
@@ -342,6 +343,7 @@ input[type=checkbox]{accent-color:var(--primary);width:15px;height:15px;cursor:p
         </table>
       </div>
     </section>
+    -->
 
     <!-- Account periods -->
     <section class="glass-card section-card" style="margin-top:20px">
@@ -590,6 +592,7 @@ function resultPill(result){
   return`<span style="display:inline-flex;align-items:center;gap:5px;font-size:11px"><span class="status-dot ${m.cls}"></span>${esc(m.label)}</span>`;
 }
 
+/* DISABLED: remote client update (npm package taken down 2026-12-03; see README -> Known issues).
 async function loadUpdates(){
   try{
     const r=await fetch('/api/admin/devices');
@@ -663,6 +666,7 @@ async function updateAllOutdated(){
   }catch(e){console.error(e);btn.textContent=prev;}
   setTimeout(()=>{loadUpdates();loadUpdateHistory();},600);
 }
+*/
 
 // ── Account periods editor ────────────────────────────────────────────────
 const AP_EPOCH='0000-01-01 00:00';
@@ -740,9 +744,9 @@ async function apSave(deviceId,btn){
   finally{btn.disabled=false;}
 }
 
-loadUser();loadUsers();loadUpdates();loadUpdateHistory();loadAccountPeriodUsers();
+loadUser();loadUsers();/* loadUpdates();loadUpdateHistory(); */loadAccountPeriodUsers();
 setInterval(loadUsers,60000);
-setInterval(()=>{loadUpdates();loadUpdateHistory();},30000);
+// setInterval(()=>{loadUpdates();loadUpdateHistory();},30000); // DISABLED: remote client update (npm package taken down 2026-12-03; see README -> Known issues).
 </script>
 </body>
 </html>

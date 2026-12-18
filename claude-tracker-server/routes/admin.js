@@ -122,6 +122,7 @@ router.get('/devices', requireSuperAdmin, (req, res) => {
   res.json({ devices: rows, latest_client_version: latestClientVersion });
 });
 
+/* DISABLED: remote client update (npm package taken down 2026-12-03; see README -> Known issues).
 // POST /api/admin/update-clients — queue update_client for every active device not
 // already on the latest published version (super admin only). Body: {} for all
 // outdated devices, or { device_ids: [...] } to target specific ones regardless
@@ -165,6 +166,7 @@ router.get('/update-history', requireSuperAdmin, (req, res) => {
   `).all(limit);
   res.json(rows);
 });
+*/
 
 // GET /api/admin/users/search?q= — find users by email/name (for adding to teams)
 router.get('/users/search', requireAuth, (req, res) => {

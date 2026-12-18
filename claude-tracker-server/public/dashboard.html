@@ -609,7 +609,9 @@ tbody tr:hover td{background:oklch(0.72 0.22 295/0.04)}
           <span style="display:inline-flex;align-items:center;gap:5px"><span class="dv-dot dv-idle"></span>Idle</span>
           <span style="display:inline-flex;align-items:center;gap:5px"><span class="dv-dot dv-offline"></span>Offline</span>
         </div>
+        <!-- DISABLED: remote client update (npm package taken down 2026-12-03; see README -> Known issues).
         <button id="tl-update-all-btn" style="display:none;font-size:11px;padding:4px 12px;border-radius:20px;border:1px solid oklch(0.78 0.17 210/0.5);background:oklch(0.78 0.17 210/0.1);color:oklch(0.78 0.17 210);cursor:pointer;font-family:inherit">&#8593; Update All Outdated</button>
+        -->
       </header>
       <div style="overflow-x:auto">
         <table style="width:100%;border-collapse:collapse;min-width:1000px">
@@ -1811,6 +1813,7 @@ async function renderTLUsageTime(){
 async function tlNavSession(delta){tlSessionOffset=Math.max(0,tlSessionOffset+delta);await fetchAndRenderTL();}
 async function tlNavWeekly(delta){tlWeeklyOffset=Math.max(0,tlWeeklyOffset+delta);await fetchAndRenderTL();}
 async function tlNavChart(delta){tlChartDateOffset=Math.max(0,tlChartDateOffset+delta);await renderTLUsageTime();}
+/* DISABLED: remote client update (npm package taken down 2026-12-03; see README -> Known issues).
 async function tlUpdateDevice(deviceId,version){
   if(!confirm('Send update command to this device?'))return;
   try{
@@ -1828,6 +1831,7 @@ async function tlUpdateAllDevices(version){
     alert('Update queued for '+d.queued+' device(s).');
   }catch(_){alert('Failed to queue updates.');}
 }
+*/
 async function renderTLDevices(){
   if(!tlCurrentTeamId)return;
   const sec=document.getElementById('tl-devices-section');
@@ -1843,8 +1847,9 @@ async function renderTLDevices(){
     sec.style.display='';
     const online=devs.filter(d=>tlDevStatus(d.last_seen).label==='Online').length;
     document.getElementById('tl-devices-sub').textContent=devs.length+' device'+(devs.length===1?'':'s')+' · '+online+' online now';
-    const updateAllBtn=document.getElementById('tl-update-all-btn');
-    if(updateAllBtn){const hasOut=latestVer&&devs.some(d=>d.client_version&&d.client_version!==latestVer);updateAllBtn.style.display=hasOut&&(window._meIsAdmin||isTeamAdmin)?'':'none';if(hasOut)updateAllBtn.onclick=()=>tlUpdateAllDevices(latestVer);}
+    // DISABLED: remote client update (npm package taken down 2026-12-03; see README -> Known issues).
+    // const updateAllBtn=document.getElementById('tl-update-all-btn');
+    // if(updateAllBtn){const hasOut=latestVer&&devs.some(d=>d.client_version&&d.client_version!==latestVer);updateAllBtn.style.display=hasOut&&(window._meIsAdmin||isTeamAdmin)?'':'none';if(hasOut)updateAllBtn.onclick=()=>tlUpdateAllDevices(latestVer);}
     const body=document.getElementById('tl-devices-body');
     if(!devs.length){body.innerHTML='<tr><td colspan="8" style="text-align:center;color:var(--muted-foreground);padding:24px">No member devices have synced yet.</td></tr>';return;}
     // Team rate limit comes from the most-recently-fetched snapshot among members — mark & float it to top.
@@ -1877,7 +1882,7 @@ async function renderTLDevices(){
             <div style="min-width:0">
               <div style="font-weight:500">${esc(d.name||d.email)}${sourceHint}${offHint}</div>
               <div style="font-size:11px;color:var(--muted-foreground)">${esc(devLine||d.email)}</div>
-              ${isOutdated&&(window._meIsAdmin||isTeamAdmin)?`<button onclick="tlUpdateDevice(${d.id},${JSON.stringify(latestVer)})" style="margin-top:3px;font-size:10px;padding:2px 7px;border-radius:10px;border:1px solid oklch(0.78 0.17 210/0.4);background:oklch(0.78 0.17 210/0.1);color:oklch(0.78 0.17 210);cursor:pointer;font-family:inherit">↑ update</button>`:''}
+              ${''/* DISABLED: remote client update (npm package taken down 2026-12-03; see README -> Known issues). ${isOutdated&&(window._meIsAdmin||isTeamAdmin)?`<button onclick="tlUpdateDevice(${d.id},${JSON.stringify(latestVer)})" style="margin-top:3px;font-size:10px;padding:2px 7px;border-radius:10px;border:1px solid oklch(0.78 0.17 210/0.4);background:oklch(0.78 0.17 210/0.1);color:oklch(0.78 0.17 210);cursor:pointer;font-family:inherit">↑ update</button>`:''} */}
             </div>
           </div>
         </td>

@@ -54,7 +54,7 @@ There are two cooperating processes per machine:
 | `lib/scanner.js` | JSONL parsing, deduplication and aggregation |
 | `lib/reporter.js` | Builds the report payload and uploads it |
 | `lib/rate-limits.js` | `GET api.anthropic.com/api/oauth/usage` and `/api/oauth/profile`, authenticated with the local Claude Code OAuth token. The profile is cached for 24 h in `~/.claude/claude-tracker-profile.json`. |
-| `lib/poller.js` | Runs commands: `rescan`, `notification` (desktop notification via `node-notifier`) and `update_client` |
+| `lib/poller.js` | Runs commands: `rescan` and `notification` (desktop notification via `node-notifier`). The `update_client` handler is commented out. |
 
 ### Pairing flow
 
@@ -144,12 +144,10 @@ Every usage query in `routes/teams.js` filters through `inTeamAccount(dev, ts)`,
 - **Commands (server → client):** `GET /api/commands` is a long-poll request held for up to 29 s. Commands are queued by:
   - *Sync now* (`/api/commands/sync-mine`, `/api/teams/:id/sync`);
   - notifications (`/api/commands/broadcast`, `/api/admin/notify-users`, `/api/teams/:id/notify`);
-  - client updates (`/api/commands/update-all`, `/api/admin/update-clients`, `/api/teams/:id/update-clients`).
 
   The client acknowledges each one with `POST /api/commands/:id/result`.
 - **Live UI (server → browser):** `GET /api/events` is a server-sent events stream (`lib/sse.js`). Pages refresh when `data_updated` arrives.
-- **`update_client`** runs `npm install -g claude-team-tracker@<version>` from the **npm registry**, re-points the scheduler at the new global copy and exits. systemd or launchd then restarts the daemon. If no version is given, it installs `@latest`.
-  - ⚠️ **Not working right now.** npm took the package down on 2026-12-03. `@latest` now resolves to the `0.0.1-security` placeholder, and a pinned version no longer exists. `POST /api/admin/update-clients` queues the command without a version, so it would install the placeholder and break the targeted clients.
+- **`update_client` (disabled):** the client handler ran `npm install -g claude-team-tracker@<version>` from the npm registry. npm removed that package on 2026-12-03, so the handler, the server routes that queued the command and the admin and dashboard buttons are all commented out (search for `DISABLED: remote client update`). As a second guard, `GET /api/commands` filters any queued `update_client` row out before delivery.
 
 ## Authentication and roles
 

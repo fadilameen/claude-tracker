@@ -4,7 +4,7 @@ const express = require('express');
 const { getDb } = require('../db/database');
 const { requireAuth, requireAdmin } = require('../middleware/auth');
 const { requireDeviceAuth } = require('../middleware/device-auth');
-const { isValidVersion } = require('../lib/semver');
+// const { isValidVersion } = require('../lib/semver'); // DISABLED: remote client update (npm package taken down 2026-12-03; see README -> Known issues).
 
 const router = express.Router();
 
@@ -73,6 +73,8 @@ router.get('/', requireDeviceAuth, async (req, res) => {
     pending = getPending(db, deviceId);
   }
 
+  // DISABLED: remote client update (npm package taken down 2026-12-03; see README -> Known issues). Never hand a queued update_client to a device.
+  pending = pending.filter(c => c.type !== 'update_client');
   markDelivered(db, pending);
   res.json(pending.map(c => ({ id: c.id, type: c.type, payload: c.payload ? JSON.parse(c.payload) : null })));
 });
@@ -126,6 +128,7 @@ router.post('/broadcast', requireAdmin, (req, res) => {
   res.json({ ok: true, sent: devices.length });
 });
 
+/* DISABLED: remote client update (npm package taken down 2026-12-03; see README -> Known issues).
 // POST /api/commands/update-client/:deviceId — queue update for one device (team admin or super admin)
 router.post('/update-client/:deviceId', requireAuth, (req, res) => {
   const db = getDb();
@@ -146,6 +149,7 @@ router.post('/update-client/:deviceId', requireAuth, (req, res) => {
   notifyDevice(deviceId);
   res.json({ ok: true });
 });
+*/
 
 module.exports = router;
 module.exports.notifyDevice = notifyDevice;

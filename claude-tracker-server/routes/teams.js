@@ -3,7 +3,7 @@
 const express = require('express');
 const { getDb } = require('../db/database');
 const { requireAuth, requireTeamMember, requireTeamAdmin, requireAdmin } = require('../middleware/auth');
-const { isValidVersion } = require('../lib/semver');
+// const { isValidVersion } = require('../lib/semver'); // DISABLED: remote client update (npm package taken down 2026-12-03; see README -> Known issues).
 
 const router = express.Router();
 
@@ -736,6 +736,7 @@ router.post('/:id/notify', requireAdmin, (req, res) => {
   res.json({ ok: true, sent: devices.length });
 });
 
+/* DISABLED: remote client update (npm package taken down 2026-12-03; see README -> Known issues).
 // POST /api/teams/:id/update-clients — queue client update for all team devices not on target version
 router.post('/:id/update-clients', requireTeamAdmin, (req, res) => {
   const { notifyDevice } = require('./commands');
@@ -761,5 +762,6 @@ router.post('/:id/update-clients', requireTeamAdmin, (req, res) => {
   for (const d of devices) notifyDevice(d.id);
   res.json({ ok: true, queued: devices.length });
 });
+*/
 
 module.exports = router;
