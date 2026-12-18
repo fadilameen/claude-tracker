@@ -110,7 +110,7 @@ npm install -g --allow-scripts=claude-team-tracker \
 
 - **Pin a version:** use `https://github.com/fadilameen/claude-tracker/releases/download/v1.2.5/claude-team-tracker-1.2.5.tgz`. Each release page lists the SHA-256 of the tarball, so you can check it first with `sha256sum`.
 - **From source instead:** `npm install -g --allow-scripts=claude-team-tracker github:fadilameen/claude-tracker`.
-- **`--allow-scripts`:** recent npm versions skip install scripts unless you allow them. If the setup wizard doesn't start by itself after install, run `claude-team-tracker setup`.
+- **`--allow-scripts`:** npm may warn about install scripts, and newer versions can skip them unless you allow them. The flag above allows this package's `postinstall`, which starts the setup wizard. If the wizard doesn't start by itself, run `claude-team-tracker setup`.
 
 > ⚠️ **Do not install `claude-team-tracker` from the public npm registry** (`npm i claude-team-tracker`). The registry name now holds npm's `0.0.1-security` placeholder and is no longer this tool.
 
