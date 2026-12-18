@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | URL | <https://tracker.clawodoo.com> |
-| Host | Hetzner VPS (SSH alias `assista`) |
+| Host | Single VPS running Docker |
 | Reverse proxy | Traefik on the external Docker network `web`, Let's Encrypt TLS (`certresolver=letsencrypt`) |
 | Container | `claude-tracker` |
 | Database | Docker volume `claude-tracker_ct-data` → `/data/data.db` |
@@ -26,7 +26,7 @@
 ### Deploy
 
 ```bash
-ssh assista '
+ssh <prod-host> '
   set -e
   cd /home/ubuntu/deploy/claude-tracker/repo && git pull --ff-only origin main
   cd /home/ubuntu/deploy/claude-tracker      && docker compose up -d --build
@@ -38,7 +38,7 @@ ssh assista '
 ### Verify
 
 ```bash
-ssh assista 'docker ps --filter name=claude-tracker; docker logs --tail 20 claude-tracker'
+ssh <prod-host> 'docker ps --filter name=claude-tracker; docker logs --tail 20 claude-tracker'
 curl -s -o /dev/null -w "%{http_code}\n" https://tracker.clawodoo.com/   # expect 200
 ```
 
@@ -46,7 +46,7 @@ Check that the deployed code matches the commit:
 
 ```bash
 md5sum claude-tracker-server/routes/api.js
-ssh assista 'docker exec claude-tracker md5sum routes/api.js'
+ssh <prod-host> 'docker exec claude-tracker md5sum routes/api.js'
 ```
 
 ### Backups
@@ -54,7 +54,7 @@ ssh assista 'docker exec claude-tracker md5sum routes/api.js'
 Take a snapshot before any risky deploy or data migration:
 
 ```bash
-ssh assista 'docker exec claude-tracker node -e "
+ssh <prod-host> 'docker exec claude-tracker node -e "
   const D=require(\"better-sqlite3\");
   new D(\"/data/data.db\").backup(\"/data/backup-$(date +%Y%m%d-%H%M%S).db\").then(()=>console.log(\"ok\"))"'
 ```
@@ -64,7 +64,7 @@ Snapshots stay in the `ct-data` volume, next to the live database.
 ### Inspect the live database
 
 ```bash
-ssh assista "docker exec claude-tracker sh -c 'DB_PATH=/data/data.db node -e \"...\"'"
+ssh <prod-host> "docker exec claude-tracker sh -c 'DB_PATH=/data/data.db node -e \"...\"'"
 ```
 
 Always set `DB_PATH=/data/data.db` explicitly inside `docker exec`. Without it, `getDb()` falls back to an empty `data.db` in the working directory.
@@ -72,7 +72,7 @@ Always set `DB_PATH=/data/data.db` explicitly inside `docker exec`. Without it, 
 ### Rollback
 
 ```bash
-ssh assista '
+ssh <prod-host> '
   cd /home/ubuntu/deploy/claude-tracker/repo && git checkout <good-sha>
   cd .. && docker compose up -d --build
 '

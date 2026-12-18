@@ -100,7 +100,7 @@ Full details, including the data model, deduplication rules, cost formula and te
 **Requirements:** Node.js ≥ 18, and Claude Code already in use on the machine. Linux and macOS are supported. Windows is not supported: there is no scheduler integration for it, so you'd have to run `sync` yourself.
 
 ```bash
-# Install from GitHub (requires read access to this repository)
+# Install from GitHub
 npm install -g --allow-scripts=claude-team-tracker github:fadilameen/claude-tracker
 ```
 

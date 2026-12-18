@@ -14,7 +14,7 @@ Report vulnerabilities privately to the repository owner through GitHub. Please 
 
 ## Known weaknesses
 
-- **Shell injection in `update_client`:** `lib/poller.js` puts `payload.version` straight into an `execSync` shell string, and the server doesn't validate it as semver (`routes/commands.js` `/update-client/:deviceId`, `routes/teams.js` `/:id/update-clients`). A **team admin**, not just a server admin, can therefore run arbitrary commands on team members' machines. The fix is to validate `version` against a strict semver pattern on the server and the client, and to call `execFileSync` with an argument array.
+- **Shell command in `update_client`:** `lib/poller.js` still builds `npm install -g <pkg>@<version>` as a shell string. The server now rejects any `version` that is not strict semver (`claude-tracker-server/lib/semver.js`, used by `/api/commands/update-client/:deviceId` and `/api/teams/:id/update-clients`), so a team admin can no longer inject commands through it. Clients should also validate the version and use `execFileSync` with an argument array; that needs a client release.
 - **Admin rights persist** after removal from `ADMIN_EMAILS` (see above).
 - **Client distribution:** the npm registry name is a security placeholder (see [README → Known issues](README.md#known-issues)). Never point `update_client` at a registry package you don't control.
 

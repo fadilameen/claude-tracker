@@ -3,6 +3,7 @@
 const express = require('express');
 const { getDb } = require('../db/database');
 const { requireAuth, requireTeamMember, requireTeamAdmin, requireAdmin } = require('../middleware/auth');
+const { isValidVersion } = require('../lib/semver');
 
 const router = express.Router();
 
@@ -739,7 +740,8 @@ router.post('/:id/notify', requireAdmin, (req, res) => {
 router.post('/:id/update-clients', requireTeamAdmin, (req, res) => {
   const { notifyDevice } = require('./commands');
   const db = getDb();
-  const { version } = req.body;
+  const { version } = req.body || {};
+  if (version != null && !isValidVersion(version)) return res.status(400).json({ error: 'Invalid version' });
   const devices = version
     ? db.prepare(`
         SELECT d.id FROM devices d

@@ -4,6 +4,7 @@ const express = require('express');
 const { getDb } = require('../db/database');
 const { requireAuth, requireAdmin } = require('../middleware/auth');
 const { requireDeviceAuth } = require('../middleware/device-auth');
+const { isValidVersion } = require('../lib/semver');
 
 const router = express.Router();
 
@@ -138,7 +139,8 @@ router.post('/update-client/:deviceId', requireAuth, (req, res) => {
     `).get(req.user.id, deviceId);
     if (!allowed) return res.status(403).json({ error: 'Forbidden' });
   }
-  const { version } = req.body;
+  const { version } = req.body || {};
+  if (version != null && !isValidVersion(version)) return res.status(400).json({ error: 'Invalid version' });
   const payload = version ? JSON.stringify({ version }) : null;
   db.prepare('INSERT INTO commands (device_id, type, payload) VALUES (?, ?, ?)').run(deviceId, 'update_client', payload);
   notifyDevice(deviceId);

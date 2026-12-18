@@ -1,4 +1,4 @@
-# Production compose file (tracker.clawodoo.com, Hetzner host `ssh assista`).
+# Production compose file (tracker.clawodoo.com).
 #
 # Live copy: /home/ubuntu/deploy/claude-tracker/docker-compose.yml
 # Layout on the server:
