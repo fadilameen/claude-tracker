@@ -372,6 +372,8 @@ const MODEL_PRICES = {
   'claude-sonnet-4-6':        { inp: 3,  out: 15,  cw: 3.75,  cw1h: 6.00,  cr: 0.30 },
   'claude-sonnet-4-5':        { inp: 3,  out: 15,  cw: 3.75,  cw1h: 6.00,  cr: 0.30 },
   'claude-sonnet-4':          { inp: 3,  out: 15,  cw: 3.75,  cw1h: 6.00,  cr: 0.30 },
+  'claude-3-7-sonnet':        { inp: 3,  out: 15,  cw: 3.75,  cw1h: 6.00,  cr: 0.30 },
+  'claude-3-5-sonnet':        { inp: 3,  out: 15,  cw: 3.75,  cw1h: 6.00,  cr: 0.30 },
   'claude-haiku-4-5-20251001':{ inp: 1,  out: 5,   cw: 1.25,  cw1h: 2.00,  cr: 0.10 },
   'claude-haiku-4-5':         { inp: 1,  out: 5,   cw: 1.25,  cw1h: 2.00,  cr: 0.10 },
   'claude-3-5-haiku':         { inp: 0.8,out: 4,   cw: 1.00,  cw1h: 1.60,  cr: 0.08 },

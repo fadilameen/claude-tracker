@@ -28,7 +28,7 @@ claude-tracker-server     → AWS Node.js server, Google OAuth, admin dashboard
 
 **Distribution:**
 ```bash
-npm install -g github:yourorg/claude-tracker
+npm install -g github:fadilameen/claude-tracker
 ```
 
 **Scheduling:** cron (user-level, no root needed)
